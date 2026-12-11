@@ -1044,11 +1044,11 @@
     bowTimer: 1.5,
     fyRingTimer: 1.8,
     auraTick: 0.35,
-    chestMarks: [28, 62],
+    chestMarks: [45, 105],
     chestIdx: 0,
-    riftMarks: [18, 46, 72],
+    riftMarks: [28, 72, 118],
     riftIdx: 0,
-    eliteMarks: [{ time: 34, kind: 'grunt', name: '精英鳄鱼兽王' }, { time: 66, kind: 'brute', name: '精英魔牛兽王' }],
+    eliteMarks: [{ time: 55, kind: 'grunt', name: '精英鳄鱼兽王' }, { time: 110, kind: 'brute', name: '精英魔牛兽王' }],
     eliteIdx: 0,
     bossSpawned: false,
     bossRef: null,
@@ -1554,7 +1554,7 @@
     const pt = World.findClearSpawn(p.x, p.z, minD, maxD, isBoss ? 2.2 : 1.2, arena);
     const x = pt.x, z = pt.z;
 
-    const waveScale = 1 + Math.floor(state.elapsed / 30) * 0.16;
+    const waveScale = 1 + Math.floor(state.elapsed / 45) * 0.16;
     const spec = isBoss
       ? { hp: 1350, speed: 2.35, height: 4.15, shadow: 1.48, radius: 1.5 }
       : kind === 'brute'
@@ -2529,7 +2529,7 @@
     }
 
     // Wave Enemy Spawner
-    const wave = state.bossSpawned ? 4 : state.elapsed < 30 ? 1 : state.elapsed < 60 ? 2 : 3;
+    const wave = state.bossSpawned ? 4 : state.elapsed < 45 ? 1 : state.elapsed < 90 ? 2 : 3;
     state.spawnTimer -= dt;
     const maxCap = state.bossSpawned ? 8 : wave === 1 ? 9 : wave === 2 ? 13 : 16;
     if (state.spawnTimer <= 0 && enemies.length < maxCap && !state.bossSealMode) {
@@ -3248,7 +3248,7 @@
       $('clock-meta').textContent = state.bossSealMode ? '按 R 封印黑魔兽！' : `黑魔兽决战 · 杀 ${state.kills}`;
     } else {
       const left = Math.max(0, Math.ceil(state.nextBossTime - state.elapsed));
-      const wave = 1 + Math.floor(state.elapsed / 30);
+      const wave = 1 + Math.floor(state.elapsed / 45);
       const tag = state.runMode === 'endless' ? '无尽' : `波次 ${wave}`;
       $('clock-meta').textContent = `${tag} · ${left}s 黑魔兽 · 杀 ${state.kills}`;
     }
