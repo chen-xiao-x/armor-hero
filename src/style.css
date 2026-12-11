@@ -19,9 +19,13 @@
 
 html,
 body {
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
   background: var(--bg-night);
   color: var(--silver-ink);
   font-family: "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
@@ -34,6 +38,7 @@ body {
   width: 100vw;
   height: 100vh;
   overflow: hidden;
+  touch-action: none;
 }
 
 #game-canvas {
@@ -389,6 +394,13 @@ body.mode-auto #game-canvas {
 }
 
 .top-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.top-actions-group {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -872,17 +884,18 @@ body.mode-auto #game-canvas {
   flex-wrap: wrap;
 }
 
-/* Mobile & Tablet Touch / Landscape Circular Skill Wheel Layout */
+/* Mobile & Tablet Touch / Landscape Circular Skill Wheel & Slim Non-Intrusive Top HUD */
 @media (pointer: coarse), (max-width: 960px) and (max-height: 560px) {
   .skill-deck {
     left: auto;
-    right: max(14px, env(safe-area-inset-right));
-    bottom: max(14px, env(safe-area-inset-bottom));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
     transform: none;
     width: 196px;
     height: 196px;
     display: block;
     pointer-events: none;
+    touch-action: none;
   }
 
   .skill-deck .skill-slot {
@@ -899,11 +912,14 @@ body.mode-auto #game-canvas {
     border-width: 2.5px;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.52);
     background: radial-gradient(circle at 35% 30%, rgba(30, 46, 70, 0.94), rgba(10, 17, 29, 0.92));
-    touch-action: manipulation;
+    touch-action: none;
+    transition: transform 0.08s ease;
   }
 
-  .skill-deck .skill-slot:active {
-    transform: scale(0.92);
+  .skill-deck .skill-slot:active,
+  .skill-deck .skill-slot.is-pressed {
+    transform: scale(0.9);
+    filter: brightness(1.18);
   }
 
   .skill-deck .skill-slot strong {
@@ -964,79 +980,187 @@ body.mode-auto #game-canvas {
     border-color: #ffd23f;
   }
 
+  .top-bar {
+    top: max(6px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    gap: 6px;
+  }
+
+  .status-cluster {
+    min-width: 146px;
+    gap: 3px;
+  }
+
+  .hero-hud {
+    padding: 4px 8px;
+    gap: 6px;
+    background: rgba(11, 18, 30, 0.72);
+  }
+
+  .emblem {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+
+  .bars {
+    gap: 3px;
+  }
+
+  .bar-row {
+    font-size: 10.5px;
+    gap: 6px;
+  }
+
+  .bar-row strong {
+    font-size: 12px;
+  }
+
+  .bar-row strong em {
+    font-size: 9.5px;
+    padding: 0 4px;
+    margin-left: 3px;
+  }
+
+  .meter {
+    height: 6px;
+  }
+
+  .meter-thin {
+    height: 3.5px;
+  }
+
+  .energy-row,
+  .energy-meter,
+  .control-switch {
+    display: none;
+  }
+
+  .wuxing-bar {
+    gap: 3px;
+  }
+
+  .wx-pip {
+    padding: 1px 4px;
+    font-size: 9.5px;
+  }
+
+  .build-strip {
+    max-width: 200px;
+    gap: 3px;
+  }
+
+  .build-chip {
+    padding: 1px 5px;
+    font-size: 9.5px;
+  }
+
+  .match-clock {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 7px;
+    padding: 3px 10px;
+    border-top-width: 2px;
+    background: rgba(11, 18, 30, 0.72);
+  }
+
+  .match-clock strong {
+    font-size: 14px;
+  }
+
+  .match-clock span {
+    font-size: 10.5px;
+  }
+
+  .boss-hud {
+    width: min(260px, 44%);
+    padding: 4px 9px 6px;
+  }
+
+  .boss-row {
+    font-size: 10.5px;
+    margin-bottom: 3px;
+  }
+
+  .boss-meter {
+    height: 7px;
+  }
+
+  .top-actions {
+    gap: 4px;
+  }
+
+  .top-actions-group {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    padding: 6px;
+    min-width: 122px;
+    background: rgba(10, 17, 30, 0.94);
+    border: 1px solid rgba(188, 208, 232, 0.34);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+    z-index: 30;
+  }
+
+  .top-actions-group.is-open {
+    display: flex;
+  }
+
+  .hud-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+    background: rgba(11, 18, 30, 0.74);
+  }
+
   .minimap-wrap {
-    top: 56px;
-    right: max(12px, env(safe-area-inset-right));
+    top: 38px;
+    right: max(8px, env(safe-area-inset-right));
     bottom: auto;
-    width: 90px;
+    width: 72px;
+    opacity: 0.82;
   }
 
   .minimap-wrap canvas {
-    width: 86px;
-    height: 86px;
+    width: 68px;
+    height: 68px;
+  }
+
+  .minimap-wrap span {
+    font-size: 8.5px;
+    top: 2px;
+    left: 4px;
   }
 
   .combo-badge {
     right: auto;
     left: 50%;
-    top: 64px;
+    top: 40px;
     transform: translateX(-50%);
-    padding: 5px 11px;
-  }
-
-  .combo-badge strong {
-    font-size: 22px;
-  }
-
-  .top-bar {
-    top: max(8px, env(safe-area-inset-top));
-    left: max(10px, env(safe-area-inset-left));
-    right: max(10px, env(safe-area-inset-right));
+    padding: 3px 9px;
     gap: 6px;
   }
 
-  .status-cluster {
-    min-width: 170px;
-    gap: 5px;
-  }
-
-  .hero-hud {
-    padding: 6px 9px;
-    gap: 7px;
-  }
-
-  .emblem {
-    width: 28px;
-    height: 28px;
-    font-size: 15px;
-  }
-
-  .control-switch {
-    padding: 4px 8px;
-    font-size: 11px;
-  }
-
-  .control-switch kbd {
-    display: none;
-  }
-
-  .match-clock {
-    padding: 5px 12px;
-  }
-
-  .match-clock strong {
+  .combo-badge strong {
     font-size: 18px;
   }
 
-  .hud-btn {
-    padding: 6px 9px;
-    font-size: 11.5px;
+  .combo-badge span {
+    font-size: 11px;
   }
 
-  .modal-box,
-  .upgrade-modal,
-  .base-modal {
-    padding: 16px 18px;
+  .combo-badge small {
+    font-size: 9.5px;
+  }
+
+  .toast-banner {
+    top: 42px;
+    padding: 4px 10px;
+    font-size: 11px;
   }
 
   .key-grid {
@@ -1044,16 +1168,17 @@ body.mode-auto #game-canvas {
   }
 }
 
-/* Also force circular wheel when JS detects touchstart on hybrid devices */
+/* Also apply slim HUD + circular wheel when JS enables touch UI on hybrid touchscreens */
 body.is-touch-ui .skill-deck {
   left: auto;
-  right: max(14px, env(safe-area-inset-right));
-  bottom: max(14px, env(safe-area-inset-bottom));
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
   transform: none;
   width: 196px;
   height: 196px;
   display: block;
   pointer-events: none;
+  touch-action: none;
 }
 body.is-touch-ui .skill-deck .skill-slot {
   position: absolute;
@@ -1069,7 +1194,10 @@ body.is-touch-ui .skill-deck .skill-slot {
   border-width: 2.5px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.52);
   background: radial-gradient(circle at 35% 30%, rgba(30, 46, 70, 0.94), rgba(10, 17, 29, 0.92));
+  touch-action: none;
 }
+body.is-touch-ui .skill-deck .skill-slot:active,
+body.is-touch-ui .skill-deck .skill-slot.is-pressed { transform: scale(0.9); filter: brightness(1.18); }
 body.is-touch-ui .skill-deck .skill-slot strong { font-size: 12.5px; line-height: 1.15; padding: 0 4px; white-space: normal; }
 body.is-touch-ui .skill-deck .skill-slot small { display: none; }
 body.is-touch-ui .skill-deck .skill-slot .cd-mask { border-radius: 50%; font-size: 14px; }
@@ -1079,25 +1207,60 @@ body.is-touch-ui #slot-ult strong { font-size: 13.5px; color: #fff6dc; }
 body.is-touch-ui #slot-dash { right: 98px; bottom: 8px; width: 58px; height: 58px; border-color: #56d4e8; }
 body.is-touch-ui #slot-boom { right: 84px; bottom: 78px; width: 60px; height: 60px; border-color: #ff7a26; }
 body.is-touch-ui #slot-punch { right: 12px; bottom: 98px; width: 58px; height: 58px; border-color: #ffd23f; }
-body.is-touch-ui .minimap-wrap { top: 56px; right: max(12px, env(safe-area-inset-right)); bottom: auto; width: 90px; }
-body.is-touch-ui .minimap-wrap canvas { width: 86px; height: 86px; }
-body.is-touch-ui .combo-badge { right: auto; left: 50%; top: 64px; transform: translateX(-50%); padding: 5px 11px; }
+body.is-touch-ui .energy-row,
+body.is-touch-ui .energy-meter,
+body.is-touch-ui .control-switch { display: none; }
+body.is-touch-ui .top-actions-group { display: none; position: absolute; top: calc(100% + 6px); right: 0; flex-direction: column; align-items: stretch; gap: 5px; padding: 6px; min-width: 122px; background: rgba(10, 17, 30, 0.94); border: 1px solid rgba(188, 208, 232, 0.34); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65); z-index: 30; }
+body.is-touch-ui .top-actions-group.is-open { display: flex; }
+body.is-touch-ui .minimap-wrap { top: 38px; right: max(8px, env(safe-area-inset-right)); bottom: auto; width: 72px; opacity: 0.82; }
+body.is-touch-ui .minimap-wrap canvas { width: 68px; height: 68px; }
+body.is-touch-ui .combo-badge { right: auto; left: 50%; top: 40px; transform: translateX(-50%); padding: 3px 9px; }
 
-/* Ultra-compact modals on mobile landscape (height <= 500px) */
+/* Zero-Scroll Single-Screen Modals on Native Mobile Landscape (height <= 500px) */
 @media (max-height: 500px) {
-  .overlay-backdrop { padding: 8px 12px; }
-  .modal-box, .upgrade-modal, .base-modal { padding: 12px 16px; max-height: calc(100% - 16px); }
-  .modal-box h1, .modal-box h2 { font-size: 20px; }
-  .modal-lead { margin-top: 4px; font-size: 12px; line-height: 1.4; }
-  .hero-select-grid { margin-top: 8px; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .hero-pick { padding: 6px 8px; gap: 2px; }
+  .overlay-backdrop { padding: 6px 10px; }
+  .modal-box, .modal-wide, .upgrade-modal, .base-modal {
+    width: min(740px, 98%);
+    padding: 10px 14px;
+    max-height: calc(100% - 10px);
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal-box h1, .modal-box h2, .upgrade-head h2, .base-head h2 { font-size: 16px; line-height: 1.15; }
+  .modal-lead { display: none; }
+  .hero-select-grid { margin-top: 7px; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .hero-pick { flex-direction: row; align-items: center; gap: 7px; padding: 6px 8px; }
+  .hero-pick strong { font-size: 12.5px; }
+  .hero-pick small { display: none; }
+  .hp-badge { width: 22px; height: 22px; font-size: 11px; flex-shrink: 0; }
   .arena-select-strip { margin-top: 6px; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .modal-actions { margin-top: 10px; gap: 8px; }
-  .btn-primary, .btn-secondary { padding: 8px 14px; font-size: 13px; }
-  .upgrade-cards { margin-top: 10px; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .u-card { padding: 10px; gap: 6px; }
-  .u-card h3 { font-size: 14px; }
-  .u-card p { font-size: 11.5px; line-height: 1.4; }
+  .arena-pill { padding: 5px 8px; }
+  .arena-pill strong { font-size: 11.5px; }
+  .arena-pill span { font-size: 9.5px; margin-top: 1px; }
+  .mode-select-row { margin-top: 6px; gap: 6px; }
+  .mode-pill { padding: 5px 8px; }
+  .mode-pill strong { font-size: 11.5px; }
+  .mode-pill span { font-size: 9.5px; margin-top: 1px; }
+  .modal-actions { margin-top: 8px; gap: 7px; }
+  .btn-primary, .btn-secondary { padding: 6px 13px; font-size: 12.5px; }
+  .upgrade-cards { margin-top: 7px; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .u-card { padding: 8px 9px; gap: 4px; }
+  .u-icon { width: 24px; height: 24px; font-size: 13px; }
+  .u-card h3 { font-size: 13px; }
+  .u-card p { font-size: 10.5px; line-height: 1.35; }
+  .u-pick { padding-top: 4px; font-size: 10.5px; }
+  .upgrade-foot { margin-top: 7px; }
+  .result-stats { margin-top: 8px; gap: 7px; }
+  .stat-cell { padding: 6px 9px; }
+  .stat-cell strong { font-size: 16px; margin-top: 2px; }
+  .base-tabs { margin-top: 7px; padding-bottom: 6px; }
+  .tab-pill { padding: 4px 10px; font-size: 11.5px; }
+  .base-records-bar { margin-top: 6px; padding: 5px 8px; font-size: 10.5px; gap: 8px; }
+  .base-grid { margin-top: 7px; gap: 7px; }
+  .b-card { padding: 8px; gap: 4px; }
+  .b-thumb { width: 46px; height: 46px; }
+  .b-card h3 { font-size: 12.5px; }
+  .b-card p { font-size: 10.5px; line-height: 1.35; }
 }
 
 /* Forced CSS 90° Soft-Landscape Mode (Works on iOS Safari, WeChat, & Portrait-Locked Android!) */
@@ -1119,40 +1282,48 @@ body.force-landscape .dmg-pop {
 }
 
 body.force-landscape .overlay-backdrop {
-  padding: 8px 14px;
+  padding: 6px 10px;
 }
 
 body.force-landscape .modal-box,
 body.force-landscape .modal-wide,
 body.force-landscape .upgrade-modal,
 body.force-landscape .base-modal {
-  padding: 12px 16px;
-  max-height: calc(100% - 14px);
+  width: min(740px, 98%);
+  padding: 10px 14px;
+  max-height: calc(100% - 10px);
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 
 body.force-landscape .modal-box h1,
 body.force-landscape .modal-box h2,
 body.force-landscape .upgrade-head h2,
 body.force-landscape .base-head h2 {
-  font-size: 19px;
+  font-size: 16px;
+  line-height: 1.15;
 }
 
 body.force-landscape .modal-lead {
-  margin-top: 4px;
-  font-size: 11.5px;
-  line-height: 1.4;
+  display: none;
 }
 
 body.force-landscape .hero-select-grid {
-  margin-top: 8px;
+  margin-top: 7px;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
 }
 
 body.force-landscape .hero-pick {
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
   padding: 6px 8px;
-  gap: 2px;
 }
+
+body.force-landscape .hero-pick strong { font-size: 12.5px; }
+body.force-landscape .hero-pick small { display: none; }
+body.force-landscape .hp-badge { width: 22px; height: 22px; font-size: 11px; flex-shrink: 0; }
 
 body.force-landscape .arena-select-strip {
   margin-top: 6px;
@@ -1160,10 +1331,18 @@ body.force-landscape .arena-select-strip {
   gap: 6px;
 }
 
+body.force-landscape .arena-pill { padding: 5px 8px; }
+body.force-landscape .arena-pill strong { font-size: 11.5px; }
+body.force-landscape .arena-pill span { font-size: 9.5px; margin-top: 1px; }
+body.force-landscape .mode-select-row { margin-top: 6px; gap: 6px; }
+body.force-landscape .mode-pill { padding: 5px 8px; }
+body.force-landscape .mode-pill strong { font-size: 11.5px; }
+body.force-landscape .mode-pill span { font-size: 9.5px; margin-top: 1px; }
+
 body.force-landscape .upgrade-cards {
-  margin-top: 8px;
+  margin-top: 7px;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 7px;
 }
 
 body.force-landscape .bestiary-grid,
@@ -1175,40 +1354,45 @@ body.force-landscape .talents-grid {
   grid-template-columns: repeat(2, 1fr);
 }
 
-body.force-landscape .u-card {
-  padding: 9px 10px;
-  gap: 5px;
-}
-
-body.force-landscape .u-card h3 {
-  font-size: 13.5px;
-}
-
-body.force-landscape .u-card p {
-  font-size: 11px;
-  line-height: 1.35;
-}
+body.force-landscape .u-card { padding: 8px 9px; gap: 4px; }
+body.force-landscape .u-icon { width: 24px; height: 24px; font-size: 13px; }
+body.force-landscape .u-card h3 { font-size: 13px; }
+body.force-landscape .u-card p { font-size: 10.5px; line-height: 1.35; }
+body.force-landscape .u-pick { padding-top: 4px; font-size: 10.5px; }
+body.force-landscape .upgrade-foot { margin-top: 7px; }
+body.force-landscape .result-stats { margin-top: 8px; gap: 7px; }
+body.force-landscape .stat-cell { padding: 6px 9px; }
+body.force-landscape .stat-cell strong { font-size: 16px; margin-top: 2px; }
+body.force-landscape .base-tabs { margin-top: 7px; padding-bottom: 6px; }
+body.force-landscape .tab-pill { padding: 4px 10px; font-size: 11.5px; }
+body.force-landscape .base-records-bar { margin-top: 6px; padding: 5px 8px; font-size: 10.5px; gap: 8px; }
+body.force-landscape .base-grid { margin-top: 7px; gap: 7px; }
+body.force-landscape .b-card { padding: 8px; gap: 4px; }
+body.force-landscape .b-thumb { width: 46px; height: 46px; }
+body.force-landscape .b-card h3 { font-size: 12.5px; }
+body.force-landscape .b-card p { font-size: 10.5px; line-height: 1.35; }
 
 body.force-landscape .modal-actions {
-  margin-top: 10px;
-  gap: 8px;
+  margin-top: 8px;
+  gap: 7px;
 }
 
 body.force-landscape .btn-primary,
 body.force-landscape .btn-secondary {
-  padding: 8px 14px;
-  font-size: 13px;
+  padding: 6px 13px;
+  font-size: 12.5px;
 }
 
 body.force-landscape .studio-drawer {
-  top: 52px;
-  bottom: 10px;
-  width: min(300px, calc(100% - 20px));
-  padding: 12px;
+  top: 42px;
+  bottom: 8px;
+  width: min(290px, calc(100% - 16px));
+  padding: 10px;
+  touch-action: pan-y;
 }
 
 body.force-landscape .boss-hud {
-  width: min(320px, 46%);
+  width: min(260px, 44%);
 }
 
 body.force-landscape .top-actions {
@@ -1216,7 +1400,7 @@ body.force-landscape .top-actions {
 }
 
 body.force-landscape .hud-btn {
-  padding: 5px 7px;
+  padding: 4px 8px;
   font-size: 11px;
 }
 
