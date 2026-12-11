@@ -1,0 +1,397 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680">
+  <defs>
+    <!-- Studio / Night Arena Backdrop -->
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="55%" stop-color="#131e30"/>
+      <stop offset="100%" stop-color="#090e18"/>
+    </linearGradient>
+    <radialGradient id="floorGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff6b2b" stop-opacity="0.22"/>
+      <stop offset="70%" stop-color="#1e3148" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#090e18" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Yanlong Armor Materials -->
+    <linearGradient id="helmetMetal" x1="0.2" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#b9c6d4"/>
+      <stop offset="35%" stop-color="#768394"/>
+      <stop offset="78%" stop-color="#434d5b"/>
+      <stop offset="100%" stop-color="#2c3440"/>
+    </linearGradient>
+    <linearGradient id="silverPlate" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="28%" stop-color="#e5edf5"/>
+      <stop offset="68%" stop-color="#b1bfce"/>
+      <stop offset="100%" stop-color="#7a8899"/>
+    </linearGradient>
+    <linearGradient id="silverBlade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="40%" stop-color="#e8f1fa"/>
+      <stop offset="80%" stop-color="#9fb0c4"/>
+      <stop offset="100%" stop-color="#69788b"/>
+    </linearGradient>
+    <linearGradient id="redArmor" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#ff4949"/>
+      <stop offset="38%" stop-color="#df1e28"/>
+      <stop offset="82%" stop-color="#a51019"/>
+      <stop offset="100%" stop-color="#6e0910"/>
+    </linearGradient>
+    <linearGradient id="redBright" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#ff5f57"/>
+      <stop offset="50%" stop-color="#e4222c"/>
+      <stop offset="100%" stop-color="#9e0e18"/>
+    </linearGradient>
+    <linearGradient id="visorBlue" x1="0.15" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#6ee0ff"/>
+      <stop offset="22%" stop-color="#1e80ff"/>
+      <stop offset="62%" stop-color="#0a3bd6"/>
+      <stop offset="100%" stop-color="#051975"/>
+    </linearGradient>
+    <radialGradient id="goldCore" cx="38%" cy="34%" r="65%">
+      <stop offset="0%" stop-color="#fff9cc"/>
+      <stop offset="35%" stop-color="#ffd23f"/>
+      <stop offset="75%" stop-color="#f29a13"/>
+      <stop offset="100%" stop-color="#b55904"/>
+    </radialGradient>
+    <linearGradient id="goldRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff0a6"/>
+      <stop offset="50%" stop-color="#ebb026"/>
+      <stop offset="100%" stop-color="#9c600b"/>
+    </linearGradient>
+    <linearGradient id="suitDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2f3542"/>
+      <stop offset="55%" stop-color="#181c24"/>
+      <stop offset="100%" stop-color="#0d1016"/>
+    </linearGradient>
+    <linearGradient id="slashGlow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff6b8" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#ff7c24" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#e01a24" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="sealCard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff4e4e" stop-opacity="0.34"/>
+      <stop offset="50%" stop-color="#ff2636" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#ff7a30" stop-opacity="0.38"/>
+    </linearGradient>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="visorGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+
+    <!-- Reusable Signature Yanlong Chibi Helmet (centered around 0,0; width ~178, height ~172) -->
+    <g id="yanlong-head">
+      <!-- Back helmet dome shadow -->
+      <ellipse cx="-2" cy="-2" rx="76" ry="70" fill="url(#helmetMetal)" stroke="#0b101b" stroke-width="5.5"/>
+      <!-- Side ear armor plates -->
+      <path d="M-74,-10 L-82,14 L-66,34 L-56,16 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M68,-12 L80,10 L66,32 L56,14 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- Red cheek temple side sweeps -->
+      <path d="M-67,-26 C-76,-8 -72,12 -58,28 L-48,18 C-56,6 -58,-10 -54,-22 Z" fill="url(#redArmor)" stroke="#0b101b" stroke-width="3.5"/>
+      <path d="M63,-28 C72,-10 70,12 58,28 L49,18 C57,6 57,-10 52,-22 Z" fill="url(#redArmor)" stroke="#0b101b" stroke-width="3.5"/>
+
+      <!-- Left & Right Swept-Back Silver Dragon Horns / Antennae -->
+      <path d="M-36,-54 L-54,-104 L-40,-98 L-22,-58 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M-43,-85 L-52,-101 L-44,-97 L-37,-80 Z" fill="url(#redBright)"/>
+      <path d="M36,-54 L58,-108 L44,-100 L22,-58 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M44,-86 L55,-104 L46,-98 L37,-80 Z" fill="url(#redBright)"/>
+
+      <!-- Forehead Red Flame Markings flanking central crest -->
+      <path d="M-34,-49 C-38,-35 -31,-24 -22,-22 C-22,-31 -19,-39 -26,-53 Z" fill="url(#redBright)" stroke="#0b101b" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M34,-49 C38,-35 31,-24 22,-22 C22,-31 19,-39 26,-53 Z" fill="url(#redBright)" stroke="#0b101b" stroke-width="3" stroke-linejoin="round"/>
+
+      <!-- Central Raised Silver Dragon Ridge (龙脊) -->
+      <path d="M-11,-74 L0,-86 L12,-74 L10,-18 L0,-10 L-10,-18 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M-4,-70 L0,-79 L5,-70 L4,-22 L0,-17 L-4,-22 Z" fill="#ffffff" opacity="0.65"/>
+
+      <!-- Lower Silver Jaw & Chin Armor -->
+      <path d="M-48,26 L-32,58 L-10,67 L16,67 L38,56 L50,26 L36,36 L14,48 L-10,48 L-34,36 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- Red central chin guard -->
+      <path d="M-18,46 L3,52 L22,46 L15,67 L3,71 L-11,67 Z" fill="url(#redArmor)" stroke="#0b101b" stroke-width="4" stroke-linejoin="round"/>
+      <!-- Jaw dark mechanical vents -->
+      <path d="M-33,44 L-20,55 L-23,60 L-36,48 Z" fill="#18202c"/>
+      <path d="M35,43 L22,55 L26,60 L38,48 Z" fill="#18202c"/>
+
+      <!-- ICONIC JAGGED FLAME RED VISOR FRAME (锯齿火焰红面罩框 - sharper heroic V-flare) -->
+      <path d="
+        M-86,-28
+        L-52,-18 L-45,-38 L-24,-18 L-14,-36 L2,-15 L18,-36 L28,-18 L49,-38 L56,-18 L90,-28
+        L72,-1 L82,11 L60,18 L52,32 L32,35 L18,48 L2,54 L-14,48 L-28,35 L-48,32 L-56,18 L-78,11 L-68,-1
+        Z"
+        fill="url(#redBright)" stroke="#0b101b" stroke-width="5" stroke-linejoin="round"/>
+
+      <!-- ICONIC LARGE DEEP SAPPHIRE POLYHEDRAL VISOR (大块深宝石蓝面罩 - sleeker heroic V) -->
+      <path d="
+        M-64,-12
+        L-40,-8 L-32,-20 L-15,-7 L2,-19 L19,-7 L36,-20 L44,-8 L68,-12
+        L56,10 L41,24 L20,32 L2,43 L-16,32 L-37,24 L-52,10
+        Z"
+        fill="url(#visorBlue)" stroke="#07123a" stroke-width="3.5" stroke-linejoin="round" filter="url(#visorGlow)"/>
+
+      <!-- Faceted Visor Specular Highlights (crystal depth) -->
+      <path d="M-47,-6 L-28,-5 L-16,12 L-36,16 Z" fill="#82e6ff" opacity="0.48"/>
+      <path d="M-12,-4 L2,-13 L18,-3 L8,18 L-6,14 Z" fill="#52b8ff" opacity="0.32"/>
+      <path d="M26,-7 L52,-6 L43,10 L23,12 Z" fill="#8be8ff" opacity="0.38"/>
+      <!-- Sharp white glint streaks -->
+      <path d="M-40,-1 L-24,-1 L-28,6 L-42,6 Z" fill="#ffffff" opacity="0.72"/>
+      <path d="M31,-2 L46,-2 L43,4 L29,4 Z" fill="#ffffff" opacity="0.55"/>
+
+      <!-- Helmet top glossy rim highlight -->
+      <path d="M-46,-48 C-26,-66 26,-66 46,-48" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+    </g>
+
+    <!-- Reusable True Crescent Moon Flame Dragon Blade (烈焰刀: C-shaped sweeping crescent bow-blade per zoom/off10.jpg) -->
+    <g id="flame-blade">
+      <!-- Inner grip handle bar (where fist holds inside the crescent belly) -->
+      <rect x="-10" y="-26" width="12" height="52" rx="5" fill="#1e2430" stroke="#0b101b" stroke-width="4"/>
+      <line x1="-8" y1="-12" x2="0" y2="-12" stroke="#b9c6d6" stroke-width="2.5"/>
+      <line x1="-8" y1="0" x2="0" y2="0" stroke="#b9c6d6" stroke-width="2.5"/>
+      <line x1="-8" y1="12" x2="0" y2="12" stroke="#b9c6d6" stroke-width="2.5"/>
+
+      <!-- Upper Crescent Silver Blade (curves continuously inward like a crescent moon) -->
+      <path d="M10,-26 C34,-66 36,-116 -24,-166 C6,-118 14,-74 -4,-28 Z" fill="url(#silverBlade)" stroke="#0b101b" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- Upper blade inner crimson flame vein & golden edge highlight -->
+      <path d="M4,-34 C20,-68 20,-106 -14,-146 C4,-110 8,-74 -2,-36 Z" fill="url(#redBright)" opacity="0.92"/>
+      <path d="M12,-58 C18,-80 14,-104 -2,-128" fill="none" stroke="#ffe066" stroke-width="2.6" stroke-linecap="round"/>
+
+      <!-- Lower Crescent Silver Blade (symmetric inward crescent curve forming one grand C-moon arc) -->
+      <path d="M10,26 C34,66 36,116 -24,166 C6,118 14,74 -4,28 Z" fill="url(#silverBlade)" stroke="#0b101b" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- Lower blade inner crimson flame vein -->
+      <path d="M4,34 C20,68 20,106 -14,146 C4,110 8,74 -2,36 Z" fill="url(#redBright)" opacity="0.92"/>
+      <path d="M12,58 C18,80 14,104 -2,128" fill="none" stroke="#ffe066" stroke-width="2.6" stroke-linecap="round"/>
+
+      <!-- Outer Swept Red-Silver Dragon Knuckle Guard (wraps outer belly of the crescent) -->
+      <path d="M-2,-46 L22,-32 L34,0 L22,32 L-2,46 L6,22 L12,0 L6,-22 Z" fill="url(#redArmor)" stroke="#0b101b" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M4,-32 L18,-22 L25,0 L18,22 L4,32 L10,14 L13,0 L10,-14 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="3" stroke-linejoin="round"/>
+      <!-- Central Amber-Gold Dragon Core Crystal on Guard -->
+      <ellipse cx="19" cy="0" rx="8" ry="11" fill="url(#goldCore)" stroke="#0b101b" stroke-width="3"/>
+      <circle cx="15" cy="-21" r="4.2" fill="url(#goldCore)" stroke="#0b101b" stroke-width="2.2"/>
+      <circle cx="15" cy="21" r="4.2" fill="url(#goldCore)" stroke="#0b101b" stroke-width="2.2"/>
+    </g>
+
+    <!-- Reusable Banded Forearm (银黑分节护臂) -->
+    <g id="forearm-banded">
+      <rect x="-15" y="-6" width="30" height="44" rx="12" fill="url(#suitDark)" stroke="#0b101b" stroke-width="4.5"/>
+      <!-- 3 horizontal silver armor bands -->
+      <rect x="-16" y="1" width="32" height="8" rx="3" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="2.6"/>
+      <rect x="-16" y="13" width="32" height="8" rx="3" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="2.6"/>
+      <rect x="-15" y="25" width="30" height="8" rx="3" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="2.6"/>
+      <!-- Red outer dorsal blade fin -->
+      <path d="M13,0 L24,6 L19,14 L25,20 L18,28 L12,32 Z" fill="url(#redBright)" stroke="#0b101b" stroke-width="3" stroke-linejoin="round"/>
+      <!-- Fist -->
+      <circle cx="0" cy="43" r="13.5" fill="url(#suitDark)" stroke="#0b101b" stroke-width="4.5"/>
+      <path d="M-8,38 L8,38 L7,44 L-7,44 Z" fill="url(#silverPlate)"/>
+    </g>
+
+    <!-- Reusable Chibi Leg (黑底 + 红膝黄圆扣 + 银黑分节护胫 + 红银战靴) -->
+    <g id="yanlong-leg">
+      <!-- Thigh -->
+      <path d="M-19,0 L19,0 L17,40 L-17,40 Z" fill="url(#suitDark)" stroke="#0b101b" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- Red-silver outer thigh plate -->
+      <path d="M-19,4 L-8,8 L-10,32 L-19,28 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="2.8"/>
+      <path d="M-18,10 L-11,13 L-12,26 L-18,24 Z" fill="url(#redBright)"/>
+      <!-- Banded Greave (护胫) -->
+      <path d="M-17,36 L17,36 L19,84 L-19,84 Z" fill="url(#suitDark)" stroke="#0b101b" stroke-width="4.5" stroke-linejoin="round"/>
+      <rect x="-18" y="45" width="36" height="9" rx="3" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="2.6"/>
+      <rect x="-18" y="58" width="36" height="9" rx="3" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="2.6"/>
+      <rect x="-19" y="71" width="38" height="9" rx="3" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="2.6"/>
+      <!-- Red outer greave fin -->
+      <path d="M-18,44 L-27,51 L-21,60 L-27,68 L-19,78 Z" fill="url(#redBright)" stroke="#0b101b" stroke-width="3" stroke-linejoin="round"/>
+      <!-- Iconic Red Knee Guard + Yellow Circular Knee Stud -->
+      <path d="M0,21 L18,34 L0,50 L-18,34 Z" fill="url(#redBright)" stroke="#0b101b" stroke-width="3.8" stroke-linejoin="round"/>
+      <circle cx="0" cy="35" r="9" fill="url(#goldCore)" stroke="#0b101b" stroke-width="2.8"/>
+      <!-- Red-Silver Chibi Boot -->
+      <path d="M-19,80 L19,80 L28,96 C29,104 22,108 10,108 L-18,108 C-23,108 -24,102 -21,95 Z" fill="url(#redArmor)" stroke="#0b101b" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- Silver boot toe strap -->
+      <path d="M-17,84 L18,84 L21,93 L-18,93 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="2.6"/>
+      <path d="M12,95 L25,95 L26,102 L12,102 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="2.2"/>
+    </g>
+
+    <!-- Reusable Iconic Yanlong Torso + Shoulders + Belt -->
+    <g id="yanlong-torso">
+      <!-- Black undersuit body -->
+      <path d="M-44,-36 L44,-36 L36,52 L-36,52 Z" fill="url(#suitDark)" stroke="#0b101b" stroke-width="5" stroke-linejoin="round"/>
+
+      <!-- Left & Right Layered Red-Silver Pauldrons + Flared Upturned Silver Shoulder Spikes -->
+      <!-- Left Shoulder -->
+      <g transform="translate(-58,-20)">
+        <!-- Upturned Flared Silver Wing Blade (visible clearly outside helmet cheeks) -->
+        <path d="M4,-6 L-34,-54 L-2,-30 L20,-8 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M-8,-22 L-28,-46 L-6,-30 Z" fill="url(#redBright)"/>
+        <!-- Layered Red Shoulder Cap -->
+        <path d="M-28,6 C-28,-18 -6,-28 18,-22 L20,16 C2,22 -20,20 -28,6 Z" fill="url(#redArmor)" stroke="#0b101b" stroke-width="4.5" stroke-linejoin="round"/>
+        <ellipse cx="-6" cy="6" rx="12" ry="11" fill="#252c38" stroke="#0b101b" stroke-width="3"/>
+        <path d="M-22,-10 L-6,-18 L8,-8 L-8,-1 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="2.6"/>
+        <path d="M-26,4 L-14,12 L-16,19 L-28,12 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="2.4"/>
+      </g>
+      <!-- Right Shoulder -->
+      <g transform="translate(58,-20) scale(-1,1)">
+        <path d="M4,-6 L-34,-54 L-2,-30 L20,-8 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M-8,-22 L-28,-46 L-6,-30 Z" fill="url(#redBright)"/>
+        <path d="M-28,6 C-28,-18 -6,-28 18,-22 L20,16 C2,22 -20,20 -28,6 Z" fill="url(#redArmor)" stroke="#0b101b" stroke-width="4.5" stroke-linejoin="round"/>
+        <ellipse cx="-6" cy="6" rx="12" ry="11" fill="#252c38" stroke="#0b101b" stroke-width="3"/>
+        <path d="M-22,-10 L-6,-18 L8,-8 L-8,-1 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="2.6"/>
+        <path d="M-26,4 L-14,12 L-16,19 L-28,12 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="2.4"/>
+      </g>
+
+      <!-- Red Center Chest Plate -->
+      <path d="M-34,-34 L34,-34 L28,20 L0,36 L-28,20 Z" fill="url(#redArmor)" stroke="#0b101b" stroke-width="4.5" stroke-linejoin="round"/>
+
+      <!-- Sweeping Silver Twin-Wing Chest Carapace (银色翼状胸甲包边) -->
+      <path d="M-54,-46 L-30,-22 L-12,2 L-24,22 L-46,8 L-42,-16 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M54,-46 L30,-22 L12,2 L24,22 L46,8 L42,-16 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="4" stroke-linejoin="round"/>
+      <!-- Lower Silver Collar/V-Bridge -->
+      <path d="M-36,8 L-12,18 L0,24 L12,18 L36,8 L28,24 L0,35 L-28,24 Z" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="3.6" stroke-linejoin="round"/>
+
+      <!-- Iconic Glowing Golden-Amber Chest Core (胸口金黄色圆形核心) -->
+      <circle cx="0" cy="4" r="19" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="4"/>
+      <circle cx="0" cy="4" r="13.5" fill="url(#goldCore)" stroke="#0b101b" stroke-width="2.8" filter="url(#softGlow)"/>
+      <ellipse cx="-4" cy="-1" rx="4.5" ry="2.8" fill="#ffffff" opacity="0.8"/>
+
+      <!-- Mechanical Wide Silver Belt + Yin-Yang Summoner Buckle -->
+      <rect x="-42" y="38" width="84" height="22" rx="6" fill="url(#silverPlate)" stroke="#0b101b" stroke-width="4.5"/>
+      <!-- Belt vertical mechanical ribs -->
+      <line x1="-29" y1="40" x2="-29" y2="58" stroke="#475569" stroke-width="3"/>
+      <line x1="-21" y1="40" x2="-21" y2="58" stroke="#475569" stroke-width="3"/>
+      <line x1="21" y1="40" x2="21" y2="58" stroke="#475569" stroke-width="3"/>
+      <line x1="29" y1="40" x2="29" y2="58" stroke="#475569" stroke-width="3"/>
+      <!-- Red side clips -->
+      <rect x="-47" y="42" width="10" height="14" rx="3" fill="url(#redBright)" stroke="#0b101b" stroke-width="3"/>
+      <rect x="37" y="42" width="10" height="14" rx="3" fill="url(#redBright)" stroke="#0b101b" stroke-width="3"/>
+      <!-- Central Gold-Red Buckle + Taiji Yin-Yang Orb -->
+      <circle cx="0" cy="49" r="16.5" fill="url(#redBright)" stroke="#0b101b" stroke-width="4"/>
+      <circle cx="0" cy="49" r="12.5" fill="url(#goldRim)" stroke="#0b101b" stroke-width="2.5"/>
+      <circle cx="0" cy="49" r="8.2" fill="#f1f5f9" stroke="#0b101b" stroke-width="2"/>
+      <!-- Yin-Yang dark half -->
+      <path d="M0,40.8 A8.2,8.2 0 0,1 0,57.2 A4.1,4.1 0 0,1 0,49 A4.1,4.1 0 0,0 0,40.8 Z" fill="#111827"/>
+      <circle cx="0" cy="44.9" r="1.5" fill="#111827"/>
+      <circle cx="0" cy="53.1" r="1.5" fill="#f1f5f9"/>
+    </g>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1200" height="680" fill="url(#bgGrad)"/>
+  <!-- Subtle perspective grid hints -->
+  <g stroke="#24354c" stroke-width="1" opacity="0.4">
+    <line x1="0" y1="530" x2="1200" y2="530"/>
+    <line x1="0" y1="575" x2="1200" y2="575"/>
+    <line x1="0" y1="628" x2="1200" y2="628"/>
+  </g>
+
+  <!-- Header -->
+  <text x="48" y="54" fill="#f1f5f9" font-family="'Microsoft YaHei UI','PingFang SC',sans-serif" font-size="26" font-weight="800" letter-spacing="1">炎龙铠甲 · 2.5 头身 Q 版矢量立绘预览（4 核心动作）</text>
+  <text x="48" y="82" fill="#94a3b8" font-family="'Microsoft YaHei UI','PingFang SC',sans-serif" font-size="14">严格对照 zoom/ 原作剧照：银灰龙脊双角头盔 · 锯齿红框宝石蓝面罩 · 银翼胸甲金核 · 太极腰带 · 分节护臂护胫 · 双刃烈焰刀</text>
+
+  <!-- 4 Stage Cards -->
+  <!-- POSE 1: IDLE (待机备战) -->
+  <g transform="translate(160, 120)">
+    <ellipse cx="0" cy="435" rx="95" ry="24" fill="url(#floorGlow)"/>
+    <ellipse cx="0" cy="435" rx="68" ry="15" fill="#050810" opacity="0.72"/>
+    <g transform="translate(0, 325) scale(0.95)">
+      <!-- Back Leg & Front Leg -->
+      <g transform="translate(-24, 4) rotate(7)"><use href="#yanlong-leg"/></g>
+      <g transform="translate(24, 4) rotate(-8) scale(-1,1)"><use href="#yanlong-leg"/></g>
+      <!-- Back Left Arm (holding guard forward) -->
+      <g transform="translate(-54, -46) rotate(24)"><use href="#forearm-banded"/></g>
+      <!-- Torso -->
+      <g transform="translate(0, -48)"><use href="#yanlong-torso"/></g>
+      <!-- Front Right Arm + Crescent Moon Flame Blade curving heroically forward -->
+      <g transform="translate(56, -44) rotate(-24)">
+        <g transform="translate(6, 44) rotate(20) scale(0.84)"><use href="#flame-blade"/></g>
+        <use href="#forearm-banded"/>
+      </g>
+      <!-- Head (2.5-head chibi ratio!) -->
+      <g transform="translate(4, -148) rotate(3) scale(1.06)"><use href="#yanlong-head"/></g>
+    </g>
+    <text x="0" y="492" text-anchor="middle" fill="#f8fafc" font-family="'Microsoft YaHei UI',sans-serif" font-size="17" font-weight="700">01 待机备战 (idle)</text>
+    <text x="0" y="514" text-anchor="middle" fill="#64748b" font-family="'Microsoft YaHei UI',sans-serif" font-size="12">3/4 微侧持烈焰刀</text>
+  </g>
+
+  <!-- POSE 2: RUN (冲刺奔跑) -->
+  <g transform="translate(445, 120)">
+    <ellipse cx="0" cy="435" rx="95" ry="24" fill="url(#floorGlow)"/>
+    <ellipse cx="0" cy="435" rx="74" ry="15" fill="#050810" opacity="0.72"/>
+    <g transform="translate(8, 322) scale(0.95)">
+      <!-- Speed lean + stride legs -->
+      <g transform="translate(-28, -2) rotate(32)"><use href="#yanlong-leg"/></g>
+      <g transform="translate(26, 2) rotate(-30) scale(-1,1)"><use href="#yanlong-leg"/></g>
+      <!-- Back Arm trailing behind with crescent blade swept cleanly backward -->
+      <g transform="translate(-52, -46) rotate(68)">
+        <g transform="translate(-4, 44) rotate(12) scale(0.82)"><use href="#flame-blade"/></g>
+        <use href="#forearm-banded"/>
+      </g>
+      <!-- Torso leaned forward -->
+      <g transform="translate(8, -50) rotate(12)"><use href="#yanlong-torso"/></g>
+      <!-- Front Arm pumping forward -->
+      <g transform="translate(58, -42) rotate(-42)"><use href="#forearm-banded"/></g>
+      <!-- Head forward lean -->
+      <g transform="translate(22, -144) rotate(9) scale(1.06)"><use href="#yanlong-head"/></g>
+    </g>
+    <text x="0" y="492" text-anchor="middle" fill="#f8fafc" font-family="'Microsoft YaHei UI',sans-serif" font-size="17" font-weight="700">02 冲刺奔跑 (run)</text>
+    <text x="0" y="514" text-anchor="middle" fill="#64748b" font-family="'Microsoft YaHei UI',sans-serif" font-size="12">前倾压低重心 · 刀随势后拉</text>
+  </g>
+
+  <!-- POSE 3: ATTACK (烈焰挥斩) -->
+  <g transform="translate(740, 120)">
+    <ellipse cx="0" cy="435" rx="105" ry="26" fill="url(#floorGlow)"/>
+    <ellipse cx="0" cy="435" rx="78" ry="16" fill="#050810" opacity="0.72"/>
+    <!-- Dynamic flame slash arc sweeping cleanly to the right -->
+    <path d="M55,155 C135,175 168,265 130,365 C118,290 95,235 45,210 Z" fill="url(#slashGlow)" opacity="0.92"/>
+    <g transform="translate(-26, 326) scale(0.95)">
+      <!-- Wide power stance -->
+      <g transform="translate(-32, 2) rotate(22)"><use href="#yanlong-leg"/></g>
+      <g transform="translate(32, 4) rotate(-24) scale(-1,1)"><use href="#yanlong-leg"/></g>
+      <!-- Back balancing arm -->
+      <g transform="translate(-58, -46) rotate(52)"><use href="#forearm-banded"/></g>
+      <!-- Torso twisted into slash -->
+      <g transform="translate(8, -48) rotate(13)"><use href="#yanlong-torso"/></g>
+      <!-- Head fierce forward angle (100% unobstructed!) -->
+      <g transform="translate(16, -146) rotate(7) scale(1.06)"><use href="#yanlong-head"/></g>
+      <!-- Sweeping front slash arm extended outward right with curved crescent blade -->
+      <g transform="translate(66, -42) rotate(-62)">
+        <g transform="translate(10, 46) rotate(36) scale(0.88)"><use href="#flame-blade"/></g>
+        <use href="#forearm-banded"/>
+      </g>
+    </g>
+    <text x="0" y="492" text-anchor="middle" fill="#f8fafc" font-family="'Microsoft YaHei UI',sans-serif" font-size="17" font-weight="700">03 烈焰挥斩 (attack)</text>
+    <text x="0" y="514" text-anchor="middle" fill="#64748b" font-family="'Microsoft YaHei UI',sans-serif" font-size="12">大幅跨步出刀 · 叠 3D 刀弧</text>
+  </g>
+
+  <!-- POSE 4: ULTIMATE (封魔斩 · 必杀帖) -->
+  <g transform="translate(1035, 120)">
+    <ellipse cx="0" cy="435" rx="115" ry="28" fill="url(#floorGlow)"/>
+    <ellipse cx="0" cy="435" rx="74" ry="15" fill="#050810" opacity="0.72"/>
+    <g transform="translate(-32, 325) scale(0.95)">
+      <!-- Grounded Heroic Stance -->
+      <g transform="translate(-26, 4) rotate(12)"><use href="#yanlong-leg"/></g>
+      <g transform="translate(26, 4) rotate(-14) scale(-1,1)"><use href="#yanlong-leg"/></g>
+      <!-- Left Arm on waist/guard -->
+      <g transform="translate(-58, -42) rotate(18)"><use href="#forearm-banded"/></g>
+      <!-- Right Arm holding Crescent Flame Blade upright beside shoulder (like off10.jpg & real1.jpg!) -->
+      <g transform="translate(60, -56) rotate(-118)">
+        <g transform="translate(6, 44) rotate(116) scale(0.88)"><use href="#flame-blade"/></g>
+        <use href="#forearm-banded"/>
+      </g>
+      <!-- Torso -->
+      <g transform="translate(0, -50) rotate(-3)"><use href="#yanlong-torso"/></g>
+      <!-- Head heroic slight tilt (100% unobstructed!) -->
+      <g transform="translate(2, -150) rotate(-3) scale(1.06)"><use href="#yanlong-head"/></g>
+    </g>
+    <!-- Floating Glowing Red 「斩」 Seal Card positioned cleanly in front-right (zero overlap with face!) -->
+    <g transform="translate(82, 236) skewY(-8)">
+      <rect x="-42" y="-66" width="84" height="132" rx="10" fill="url(#sealCard)" stroke="#ff7a7a" stroke-width="3.5" filter="url(#softGlow)"/>
+      <rect x="-34" y="-58" width="68" height="116" rx="6" fill="none" stroke="#ffd8b8" stroke-width="1.4" opacity="0.8"/>
+      <circle cx="-26" cy="-50" r="3.8" fill="none" stroke="#ffb4a8" stroke-width="1.5"/>
+      <circle cx="26" cy="-50" r="3.8" fill="none" stroke="#ffb4a8" stroke-width="1.5"/>
+      <circle cx="-26" cy="50" r="3.8" fill="none" stroke="#ffb4a8" stroke-width="1.5"/>
+      <circle cx="26" cy="50" r="3.8" fill="none" stroke="#ffb4a8" stroke-width="1.5"/>
+      <text x="0" y="20" text-anchor="middle" fill="#fff5e6" font-family="'KaiTi','STKaiti','Microsoft YaHei UI',serif" font-size="62" font-weight="900" filter="url(#softGlow)">斩</text>
+    </g>
+    <text x="0" y="492" text-anchor="middle" fill="#f8fafc" font-family="'Microsoft YaHei UI',sans-serif" font-size="17" font-weight="700">04 封魔必杀 (ult)</text>
+    <text x="0" y="514" text-anchor="middle" fill="#64748b" font-family="'Microsoft YaHei UI',sans-serif" font-size="12">竖刀蓄力 · 浮现「斩」字光帖</text>
+  </g>
+</svg>

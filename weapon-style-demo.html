@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>炎龙武器表现方案对比演示（三选一实时 3D 预览）</title>
+  <script src="vendor/three.js" defer></script>
+  <script src="src/sprites.js" defer></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #080d16; color: #eef4fb; font-family: "Microsoft YaHei UI", "PingFang SC", sans-serif; user-select: none; }
+    #demo-canvas { display: block; width: 100vw; height: 100vh; }
+
+    .demo-top {
+      position: fixed; top: 10px; left: 10px; right: 10px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+      z-index: 10; pointer-events: none;
+    }
+    .demo-top > * { pointer-events: auto; }
+    .tab-group { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tab-btn {
+      padding: 6px 10px; font-size: 12px; font-weight: 800; color: #cfdce9;
+      background: rgba(12, 20, 34, 0.9); border: 1px solid rgba(188, 208, 232, 0.25);
+      cursor: pointer; backdrop-filter: blur(8px); white-space: nowrap;
+    }
+    .tab-btn:hover { border-color: #ffd566; }
+    .tab-btn.is-active {
+      background: linear-gradient(135deg, rgba(224, 36, 44, 0.55), rgba(255, 118, 38, 0.35));
+      border-color: #ffd566; color: #fff8de;
+    }
+    .back-link {
+      padding: 6px 10px; font-size: 12px; font-weight: 700; color: #b8c9dc; text-decoration: none;
+      background: rgba(12, 20, 34, 0.9); border: 1px solid rgba(188, 208, 232, 0.25); white-space: nowrap;
+    }
+    .back-link:hover { border-color: #ffd566; color: #fff; }
+
+    /* Floating 3D-projected labels positioned cleanly below feet */
+    #label-layer { position: fixed; inset: 0; pointer-events: none; z-index: 8; }
+    .unit-tag {
+      position: absolute; transform: translate(-50%, 0);
+      padding: 4px 9px; background: rgba(10, 17, 30, 0.88);
+      border: 1px solid rgba(255, 200, 110, 0.4); border-top: 2px solid #ff7a26;
+      text-align: center; white-space: nowrap;
+    }
+    .unit-tag strong { display: block; font-size: 12px; color: #fff6dc; }
+    .unit-tag span { display: block; font-size: 10.5px; color: #9db2c9; margin-top: 1px; }
+
+    .demo-bottom {
+      position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 10px; background: rgba(10, 17, 30, 0.92);
+      border: 1px solid rgba(188, 208, 232, 0.24); backdrop-filter: blur(8px);
+      z-index: 10; max-width: calc(100vw - 16px);
+    }
+    .act-btn {
+      padding: 7px 10px; font-size: 12px; font-weight: 800; color: #eef4fb; white-space: nowrap;
+      background: rgba(24, 38, 58, 0.9); border: 1px solid rgba(188, 208, 232, 0.3); cursor: pointer;
+    }
+    .act-btn:hover { border-color: #ffd566; }
+    .act-btn.primary { background: linear-gradient(135deg, #e0242c, #ff7026); border-color: #ffd566; color: #fff; }
+    .caption-bar {
+      position: fixed; left: 50%; bottom: 56px; transform: translateX(-50%);
+      padding: 5px 12px; background: rgba(10, 16, 28, 0.88);
+      border: 1px solid rgba(255, 198, 102, 0.35); color: #ffecc4;
+      font-size: 11.5px; font-weight: 700; text-align: center; max-width: calc(100vw - 20px);
+      z-index: 9; pointer-events: none;
+    }
+    @media (max-width: 640px) {
+      .unit-tag span { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="demo-canvas"></canvas>
+  <div id="label-layer"></div>
+
+  <header class="demo-top">
+    <div class="tab-group">
+      <button class="tab-btn is-active" data-view="all">三方案同屏对比</button>
+      <button class="tab-btn" data-view="opt1">方案 1 · 出招光影显形</button>
+      <button class="tab-btn" data-view="opt2">方案 2 · 亲自换手拉弓/出拳</button>
+      <button class="tab-btn" data-view="opt3">方案 3 · 本体光翼觉醒</button>
+    </div>
+    <a class="back-link" href="index.html">← 返回实战</a>
+  </header>
+
+  <div id="caption-bar" class="caption-bar">三方案每 2.6 秒自动循环演示！可点上方按钮拉近单看某一方案，或点下方手动触发招式。</div>
+
+  <footer class="demo-bottom">
+    <button id="btn-fire-bow" class="act-btn primary" type="button">触发烈焰弓齐射</button>
+    <button id="btn-fire-punch" class="act-btn" type="button">触发火焰冲拳</button>
+    <button id="btn-cam" class="act-btn" type="button">视角：近景细看</button>
+  </footer>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const T = window.THREE;
+      const Sprites = window.YanlongSprites;
+      const canvas = document.getElementById('demo-canvas');
+      const labelLayer = document.getElementById('label-layer');
+      if (!T || !Sprites || !canvas) return;
+
+      const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      renderer.outputColorSpace = T.SRGBColorSpace;
+      renderer.toneMapping = T.ACESFilmicToneMapping;
+
+      const scene = new T.Scene();
+      scene.background = new T.Color('#080e19');
+      scene.fog = new T.Fog('#09101d', 26, 65);
+      const camera = new T.PerspectiveCamera(42, 1, 0.3, 120);
+
+      scene.add(new T.HemisphereLight('#7ba0d6', '#16111c', 1.3));
+      const moon = new T.DirectionalLight('#c4ddff', 1.4);
+      moon.position.set(-10, 20, 10);
+      scene.add(moon);
+
+      const sprites = Sprites.buildAll();
+
+      // Rooftop Floor
+      const floor = new T.Mesh(
+        new T.CylinderGeometry(20, 20, 1, 64),
+        new T.MeshStandardMaterial({ map: sprites.arenaFloor, roughness: 0.86, metalness: 0.16 })
+      );
+      floor.position.y = -0.5;
+      scene.add(floor);
+
+      const shadowGeo = new T.CircleGeometry(0.86, 24);
+      const shadowMat = new T.MeshBasicMaterial({ map: sprites.groundShadow, transparent: true, opacity: 0.88, depthWrite: false });
+
+      function createHeroUnit(x, title, subtitle) {
+        const root = new T.Group();
+        root.position.set(x, 0, 0);
+        scene.add(root);
+
+        const sh = new T.Mesh(shadowGeo, shadowMat);
+        sh.rotation.x = -Math.PI / 2;
+        sh.position.y = 0.025;
+        sh.scale.set(1, 0.65, 1);
+        root.add(sh);
+
+        const geo = new T.PlaneGeometry(2.65, 2.65);
+        geo.translate(0, 2.65 * 0.44, 0);
+        const mat = new T.MeshBasicMaterial({ map: sprites.hero.idle, transparent: true, alphaTest: 0.42, side: T.DoubleSide });
+        const sprite = new T.Mesh(geo, mat);
+        sprite.rotation.x = -0.28;
+        root.add(sprite);
+
+        const tag = document.createElement('div');
+        tag.className = 'unit-tag';
+        tag.innerHTML = `<strong>${title}</strong><span>${subtitle}</span>`;
+        labelLayer.appendChild(tag);
+
+        return {
+          root, sprite, mat, tag, x, poseTimer: 0, pose: 'idle',
+          setPose(p) {
+            this.pose = p;
+            const tex = sprites.hero[p] || sprites.hero.idle;
+            if (mat.map !== tex) { mat.map = tex; mat.needsUpdate = true; }
+          }
+        };
+      }
+
+      // Build the 3 side-by-side showcase units on the rooftop
+      const u1 = createHeroUnit(-3.8, '方案 1 · 光影显形', '平时零悬浮，射箭瞬间召出红金光影弓');
+      const u2 = createHeroUnit(0,    '方案 2 · 亲自换手', '零漂浮物，炎龙本人切双手拉弓或火焰拳');
+      const u3 = createHeroUnit(3.8,  '方案 3 · 光翼觉醒', '背后展开龙焰光翼 + 炎纹阵，羽尖齐射');
+
+      // ---- Option 1 Special: Holographic Summon Bow (only visible briefly during shot!) ----
+      const holoBowMat = new T.MeshBasicMaterial({
+        map: sprites.weapons.bowHolo, transparent: true, opacity: 0,
+        blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false
+      });
+      const holoBow = new T.Mesh(new T.PlaneGeometry(2.1, 2.1), holoBowMat);
+      holoBow.rotation.x = -0.28;
+      holoBow.position.set(1.25, 1.48, 0.25);
+      u1.root.add(holoBow);
+
+      const holoRingMat = new T.MeshBasicMaterial({
+        color: '#ff5c26', transparent: true, opacity: 0,
+        side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      });
+      const holoRing = new T.Mesh(new T.RingGeometry(0.6, 0.82, 28), holoRingMat);
+      holoRing.rotation.x = -0.28;
+      holoRing.position.set(1.25, 1.48, 0.2);
+      u1.root.add(holoRing);
+      let opt1HoloTimer = 0;
+
+      // ---- Option 3 Special: Awakened Translucent Dragon Flame Wings + Rotating 「炎」 Ground Seal ----
+      const wingsMat = new T.MeshBasicMaterial({
+        map: sprites.weapons.flameWings, transparent: true, opacity: 0.92,
+        blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false
+      });
+      const wingsMesh = new T.Mesh(new T.PlaneGeometry(4.4, 3.1), wingsMat);
+      wingsMesh.rotation.x = -0.28;
+      wingsMesh.position.set(0, 1.62, -0.34);
+      u3.root.add(wingsMesh);
+
+      const floorSealMat = new T.MeshBasicMaterial({
+        map: sprites.sealFloor, transparent: true, opacity: 0.42,
+        blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false
+      });
+      const floorSeal = new T.Mesh(new T.PlaneGeometry(3.2, 3.2), floorSealMat);
+      floorSeal.rotation.x = -Math.PI / 2;
+      floorSeal.position.set(0, 0.045, 0);
+      u3.root.add(floorSeal);
+
+      // Rising fiery aura particles around Option 3
+      const pCount = 26;
+      const pPos = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        const a = Math.random() * Math.PI * 2, r = 0.55 + Math.random() * 1.15;
+        pPos[i * 3] = Math.cos(a) * r;
+        pPos[i * 3 + 1] = Math.random() * 2.8;
+        pPos[i * 3 + 2] = Math.sin(a) * r;
+      }
+      const pGeo = new T.BufferGeometry();
+      pGeo.setAttribute('position', new T.BufferAttribute(pPos, 3));
+      const pPts = new T.Points(pGeo, new T.PointsMaterial({ color: '#ffbd42', size: 0.14, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false }));
+      u3.root.add(pPts);
+
+      // ---- Active Projectiles & VFX ----
+      const vfx = [];
+      function spawnArrow(x, y, z, angle) {
+        const g = new T.Group();
+        g.position.set(x, y, z);
+        g.rotation.y = -angle;
+        const c1 = new T.ConeGeometry(0.13, 1.15, 8); c1.rotateZ(-Math.PI / 2);
+        const m1 = new T.MeshBasicMaterial({ color: '#fff2a6', transparent: true, opacity: 1 });
+        g.add(new T.Mesh(c1, m1));
+        const c2 = new T.ConeGeometry(0.24, 1.35, 8); c2.rotateZ(-Math.PI / 2);
+        const m2 = new T.MeshBasicMaterial({ color: '#ff541c', transparent: true, opacity: 0.72, blending: T.AdditiveBlending, depthWrite: false });
+        g.add(new T.Mesh(c2, m2));
+        scene.add(g);
+        vfx.push({ mesh: g, vx: Math.cos(angle) * 10, vz: Math.sin(angle) * 10, life: 0.55, maxLife: 0.55, geos: [c1, c2], mats: [m1, m2] });
+      }
+
+      function spawnPunchCone(x, z) {
+        const g = new T.Group();
+        g.position.set(x + 0.6, 1.05, z);
+        const c1 = new T.ConeGeometry(0.85, 3.4, 14, 1, true); c1.rotateZ(Math.PI / 2); c1.translate(1.7, 0, 0);
+        const m1 = new T.MeshBasicMaterial({ color: '#ff8a24', transparent: true, opacity: 0.86, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false });
+        g.add(new T.Mesh(c1, m1));
+        const c2 = new T.ConeGeometry(0.4, 3.0, 12, 1, true); c2.rotateZ(Math.PI / 2); c2.translate(1.5, 0, 0);
+        const m2 = new T.MeshBasicMaterial({ color: '#fff8c4', transparent: true, opacity: 0.95, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false });
+        g.add(new T.Mesh(c2, m2));
+        scene.add(g);
+        vfx.push({ mesh: g, vx: 0, vz: 0, life: 0.36, maxLife: 0.36, scaleUp: true, geos: [c1, c2], mats: [m1, m2] });
+      }
+
+      function triggerBowAll() {
+        // Option 1: Summon glowing red-gold holographic bow for 0.68s, fire 3 arrows, dissolve!
+        opt1HoloTimer = 0.68;
+        [-0.22, 0, 0.22].forEach(a => spawnArrow(u1.x + 1.4, 1.48, 0.25, a));
+
+        // Option 2: Hero himself switches into canon drawn Flame Bow pose cleanly!
+        u2.setPose('bow');
+        u2.poseTimer = 0.85;
+        [-0.22, 0, 0.22].forEach(a => spawnArrow(u2.x + 1.15, 1.35, 0.1, a));
+
+        // Option 3: Awakened Flame Wings flare & launch arrows straight from wing tips!
+        u3.setPose('attack');
+        u3.poseTimer = 0.42;
+        u3.wingFlare = 0.45;
+        spawnArrow(u3.x + 1.45, 2.25, -0.2, -0.18);
+        spawnArrow(u3.x + 1.6,  1.65, -0.2,  0.0);
+        spawnArrow(u3.x + 1.45, 1.15, -0.2,  0.18);
+      }
+
+      function triggerPunchAll() {
+        // Option 1: Clean flash punch + golden cone
+        u1.setPose('attack'); u1.poseTimer = 0.45;
+        spawnPunchCone(u1.x, 0);
+        // Option 2: Dedicated Canon Flame Punch Pose!
+        u2.setPose('punch'); u2.poseTimer = 0.72;
+        spawnPunchCone(u2.x, 0);
+        // Option 3: Awakened Wing Flare + Flame Punch!
+        u3.setPose('punch'); u3.poseTimer = 0.62; u3.wingFlare = 0.5;
+        spawnPunchCone(u3.x, 0);
+      }
+
+      // ---- View State & Controls ----
+      let activeView = 'all';
+      let combatAngle = false;
+      const CAPTIONS = {
+        all:  '三方案同屏对比：左（方案1 光影瞬间显形） · 中（方案2 炎龙亲自换手拉弓/出拳） · 右（方案3 本体火焰光翼觉醒）',
+        opt1: '方案 1（出招瞬间光影显形）：平时炎龙身边完全干净，只在烈焰弓射箭那一刻闪出红金能量光影弓，射完即散。',
+        opt2: '方案 2（角色亲自换手拉弓/出拳）：零漂浮物！炎龙本人直接切换为「双手拉满烈焰弓」与「火焰冲拳」专属立绘姿势。',
+        opt3: '方案 3（炎龙本体觉醒光翼）：不挂武器贴纸，进化后炎龙背后展开动态燃烧龙焰光翼 + 脚底旋转「炎」纹阵，羽尖齐射火矢。'
+      };
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeView = btn.dataset.view;
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+          document.getElementById('caption-bar').textContent = CAPTIONS[activeView];
+          triggerBowAll();
+        });
+      });
+
+      document.getElementById('btn-fire-bow').addEventListener('click', triggerBowAll);
+      document.getElementById('btn-fire-punch').addEventListener('click', triggerPunchAll);
+      document.getElementById('btn-cam').addEventListener('click', () => {
+        combatAngle = !combatAngle;
+        document.getElementById('btn-cam').textContent = combatAngle ? '视角：48° 实战距离' : '视角：近景细看';
+      });
+
+      function onResize() {
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+      }
+      window.addEventListener('resize', onResize);
+      onResize();
+
+      // Auto-loop demo so differences are immediately obvious!
+      let autoTimer = 0.9;
+      let autoToggle = 0;
+      let lastTs = performance.now();
+
+      function tick(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        const now = ts / 1000;
+
+        autoTimer -= dt;
+        if (autoTimer <= 0) {
+          autoTimer = 2.4;
+          if (autoToggle % 3 === 2) triggerPunchAll();
+          else triggerBowAll();
+          autoToggle++;
+        }
+
+        // Update 3 units
+        for (const u of [u1, u2, u3]) {
+          if (u.poseTimer > 0) {
+            u.poseTimer -= dt;
+            if (u.poseTimer <= 0) u.setPose('idle');
+          }
+          const breath = 1 + Math.sin(now * 3.4 + u.x) * 0.02;
+          u.sprite.scale.set(1, breath, 1);
+        }
+
+        // Option 1 Holo Bow fade-in/out
+        if (opt1HoloTimer > 0) {
+          opt1HoloTimer = Math.max(0, opt1HoloTimer - dt);
+          const p = opt1HoloTimer / 0.68;
+          const alpha = p > 0.78 ? (1 - p) / 0.22 : Math.min(1, p * 2.2);
+          holoBowMat.opacity = alpha * 0.94;
+          holoBow.scale.setScalar(0.85 + (1 - p) * 0.25);
+          holoRingMat.opacity = alpha * 0.7;
+          holoRing.scale.setScalar(0.7 + (1 - p) * 0.85);
+          holoRing.rotation.z += dt * 4;
+        } else {
+          holoBowMat.opacity = 0;
+          holoRingMat.opacity = 0;
+        }
+
+        // Option 3 Wing flapping & rising flame particles
+        u3.wingFlare = Math.max(0, (u3.wingFlare || 0) - dt);
+        const flap = 1 + Math.sin(now * 5.2) * 0.07 + u3.wingFlare * 0.45;
+        wingsMesh.scale.set(flap, 1 + Math.sin(now * 5.2) * 0.04 + u3.wingFlare * 0.25, 1);
+        floorSeal.rotation.z -= dt * 0.65;
+        const arr = pGeo.attributes.position;
+        for (let i = 0; i < arr.count; i++) {
+          let y = arr.getY(i) + dt * 1.15;
+          if (y > 2.9) y = 0.15;
+          arr.setY(i, y);
+        }
+        arr.needsUpdate = true;
+
+        // Update VFX
+        for (let i = vfx.length - 1; i >= 0; i--) {
+          const v = vfx[i];
+          v.life -= dt;
+          v.mesh.position.x += v.vx * dt;
+          v.mesh.position.z += v.vz * dt;
+          const t = 1 - v.life / v.maxLife;
+          if (v.scaleUp) v.mesh.scale.setScalar(0.7 + t * 0.5);
+          v.mats.forEach(m => m.opacity = Math.max(0, (1 - t) * 0.95));
+          if (v.life <= 0) {
+            scene.remove(v.mesh); v.geos.forEach(g => g.dispose()); v.mats.forEach(m => m.dispose());
+            vfx.splice(i, 1);
+          }
+        }
+
+        // Camera target per tab (auto-fits all 3 units cleanly even on narrow preview panels!)
+        const tanHalfV = Math.tan((21 * Math.PI) / 180);
+        const fitAllDist = Math.max(10.6, 6.9 / Math.max(0.35, tanHalfV * camera.aspect));
+        let targetX = 0, dist = combatAngle ? Math.max(14.5, fitAllDist) : fitAllDist;
+        let pitch = combatAngle ? (48 * Math.PI) / 180 : (22 * Math.PI) / 180;
+        if (activeView === 'opt1') { targetX = u1.x; dist = combatAngle ? 12.2 : 6.6; }
+        else if (activeView === 'opt2') { targetX = u2.x; dist = combatAngle ? 12.2 : 6.6; }
+        else if (activeView === 'opt3') { targetX = u3.x; dist = combatAngle ? 12.2 : 6.6; }
+
+        const desired = new T.Vector3(targetX, 1.05 + Math.sin(pitch) * dist, Math.cos(pitch) * dist);
+        camera.position.lerp(desired, 1 - Math.exp(-dt * 8));
+        camera.lookAt(targetX, 1.05, 0);
+        renderer.render(scene, camera);
+
+        // Project labels cleanly above each unit's head so bottom bar never overlaps them!
+        const proj = new T.Vector3();
+        const vw = window.innerWidth, vh = window.innerHeight;
+        for (const [key, u] of [['opt1', u1], ['opt2', u2], ['opt3', u3]]) {
+          const visible = activeView === 'all' || activeView === key;
+          u.tag.style.display = visible ? 'block' : 'none';
+          if (visible) {
+            proj.set(u.x, 2.85, 0).project(camera);
+            u.tag.style.left = `${(proj.x * 0.5 + 0.5) * vw}px`;
+            u.tag.style.top = `${(-proj.y * 0.5 + 0.5) * vh - 34}px`;
+          }
+        }
+
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+  </script>
+</body>
+</html>

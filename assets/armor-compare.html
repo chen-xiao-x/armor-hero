@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>风鹰侠 & 黑犀侠 · 原作设定重绘审图</title>
+  <script src="../src/armor-roster.js" defer></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh; padding: 18px;
+      background: radial-gradient(circle at 50% 20%, #152236, #080d16);
+      color: #eef4fb; font-family: "Microsoft YaHei UI", "PingFang SC", sans-serif;
+    }
+    h1 { font-size: 20px; font-weight: 900; margin-bottom: 6px; }
+    .sub { font-size: 12.5px; color: #95a8c0; margin-bottom: 16px; line-height: 1.5; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; max-width: 960px; margin: 0 auto; }
+    .card {
+      background: rgba(12, 20, 34, 0.9); border: 1px solid rgba(188, 208, 232, 0.24);
+      padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .card img { width: 100%; max-width: 260px; height: auto; display: block; }
+    .card strong { font-size: 14px; color: #fff6dc; }
+    .card span { font-size: 11.5px; color: #96aac2; text-align: center; }
+  </style>
+</head>
+<body>
+  <h1>风鹰侠 &amp; 黑犀侠 · 对照 12 张实拍图 1:1 重绘审图</h1>
+  <p class="sub">完全对照你发的 12 张剧照与手办图精绘：风鹰侠（大红鹰眼 + 银白双耳冠 + 正中蓝额鳍 + 右肩金银锯齿拱架与黄肩球 + 银黄V胸甲 + 蓝金银风鹰剑）；黑犀侠（尖锐V冠灰银大角 + 额头银菱钻 + 上下分节亮黄双眼 + 巨型双角盾右肩甲 + 八角黄核与双黄下胸灯 + 镂空三叉流星枪 + 双角犀首水甲盾）。</p>
+  <div id="grid" class="grid"></div>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const R = window.ArmorRoster;
+      const items = [
+        { title: '风鹰侠 · 待机（蓝金银风鹰剑）', note: '大红鹰眼 · 银白双耳冠+蓝额鳍 · 右肩金银风鹰环拱架与黄肩球', defs: R.FENGYING_DEFS, body: R.FENGYING_POSES.idle },
+        { title: '风鹰侠 · 风鹰弩姿态', note: '臂载蓝银风鹰弩 · 蓝色光弦光箭', defs: R.FENGYING_DEFS, body: R.FENGYING_POSES.bow },
+        { title: '黑犀侠 · 待机（镂空三叉流星枪）', note: '分节亮黄双眼 · 灰银中置大角 · 巨型双角盾右肩 · 八角黄核', defs: R.HEIXI_DEFS, body: R.HEIXI_POSES.idle },
+        { title: '黑犀侠 · 双角犀首水甲盾', note: '对照图 10：黑银犀牛头护手盾 + 双象牙犀角 + 梯形黄晶', defs: R.HEIXI_DEFS, body: R.HEIXI_POSES.bow }
+      ];
+      const host = document.getElementById('grid');
+      for (const it of items) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${it.defs}${it.body}</svg>`;
+        const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `<img src="${src}" alt="${it.title}"><strong>${it.title}</strong><span>${it.note}</span>`;
+        host.appendChild(div);
+      }
+    });
+  </script>
+</body>
+</html>

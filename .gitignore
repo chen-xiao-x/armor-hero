@@ -1,0 +1,16 @@
+# Local reference photos, temp screenshots, and generated release zips
+zoom/
+refs/
+.screenshots/
+release/
+*.zip
+cleanup-old-files.bat
+cleanup-old-files.ps1
+vendor/three.module.source.js
+
+# OS / Editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
