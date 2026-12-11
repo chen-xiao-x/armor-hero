@@ -4,8 +4,6 @@
   const T = window.THREE;
   if (!T) throw new Error('YanlongSprites requires window.THREE');
 
-  // Shared SVG material definitions & reusable Yanlong 2.5-head chibi armor parts
-  // Strictly grounded in zoom/yanlong-reference.jpg, zoom/ref_head1.png, zoom/real1.jpg, zoom/u1.png
   const YANLONG_DEFS = `
     <defs>
       <linearGradient id="helmetMetal" x1="0.2" y1="0" x2="0.85" y2="1">
@@ -174,7 +172,6 @@
     </defs>
   `;
 
-  // All 4 Yanlong poses share exact 512x512 canvas with foot baseline at y = 472 (92.2%)
   const YANLONG_POSE_BODIES = {
     idle: `
       <g transform="translate(244, 362) scale(1.0)">
@@ -230,16 +227,11 @@
     `,
     bow: `
       <g transform="translate(232, 362) scale(1.0)">
-        <!-- Grounded Archer Stance -->
         <g transform="translate(-28, 3) rotate(16)"><use href="#yh-leg"/></g>
         <g transform="translate(28, 4) rotate(-18) scale(-1,1)"><use href="#yh-leg"/></g>
-        <!-- Torso turned slightly sideways into bow draw -->
         <g transform="translate(0, -48) rotate(-4)"><use href="#yh-torso"/></g>
-        <!-- Back Arm pulling glowing golden energy bowstring -->
         <g transform="translate(-44, -48) rotate(-52)"><use href="#yh-arm"/></g>
-        <!-- Front Extended Arm holding Canon 烈焰弓 -->
         <g transform="translate(52, -46) rotate(-84)"><use href="#yh-arm"/></g>
-        <!-- Canon Symmetrical Red-Silver 烈焰弓 held right in front fist + Drawn Golden Energy String & Flame Arrow -->
         <g transform="translate(106, -54) scale(0.84)">
           <polyline points="-18,-102 -82,0 -18,102" fill="none" stroke="#ffe570" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M12,-18 C52,-46 46,-88 -24,-114 C6,-84 18,-52 -6,-20 Z" fill="url(#silverBlade)" stroke="#090e18" stroke-width="5" stroke-linejoin="round"/>
@@ -254,23 +246,18 @@
           <line x1="-82" y1="0" x2="78" y2="0" stroke="#fff6b8" stroke-width="7.5" stroke-linecap="round"/>
           <polygon points="62,-15 104,0 62,15 74,0" fill="#ff7324" stroke="#fff7c2" stroke-width="2.5"/>
         </g>
-        <!-- Focused Head aiming along arrow -->
         <g transform="translate(8, -148) rotate(4) scale(1.06)"><use href="#yh-head"/></g>
       </g>
     `,
     punch: `
       <g transform="translate(226, 362) scale(1.0)">
-        <!-- Explosive Forward Punch Lunge (homage to zoom/real3.jpg!) -->
         <g transform="translate(-34, 0) rotate(28)"><use href="#yh-leg"/></g>
         <g transform="translate(34, 4) rotate(-26) scale(-1,1)"><use href="#yh-leg"/></g>
         <g transform="translate(-54, -46) rotate(48)"><use href="#yh-arm"/></g>
         <g transform="translate(10, -48) rotate(14)"><use href="#yh-torso"/></g>
         <g transform="translate(22, -145) rotate(8) scale(1.06)"><use href="#yh-head"/></g>
-        <!-- Blazing Flame Plume behind Thrusting Fist -->
         <path d="M58,-52 L-22,-84 L16,-56 L-34,-44 L16,-32 L-16,-10 L62,-32 Z" fill="#ff7b24" opacity="0.88"/>
-        <!-- Forward Thrusting Right Banded Arm -->
         <g transform="translate(56, -46) rotate(-86)"><use href="#yh-arm"/></g>
-        <!-- Incandescent Golden-White Fireball around Punching Fist -->
         <circle cx="110" cy="-42" r="36" fill="#ff6b24" opacity="0.52"/>
         <circle cx="110" cy="-42" r="24" fill="url(#goldCore)" opacity="0.92"/>
         <circle cx="112" cy="-42" r="13" fill="#fffbe6"/>
@@ -282,13 +269,11 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${YANLONG_DEFS}${YANLONG_POSE_BODIES[pose] || YANLONG_POSE_BODIES.idle}</svg>`;
   }
 
-  // 4 Canon Season 1 铠甲勇士 异能兽 (鳄鱼兽 / 魔蛛兽 / 魔牛兽 / 黑魔兽)
   function enemySvg(kind, windup = false) {
     const glowEye = windup ? '#ff2a5f' : '#ffcf40';
     const auraRing = windup ? `<circle cx="128" cy="136" r="82" fill="none" stroke="#ff3366" stroke-width="8" stroke-dasharray="18 10" opacity="0.75"/>` : '';
 
     if (kind === 'grunt') {
-      // 鳄鱼兽 (Crocodile Yineng Beast - Season 1 Ep.1 classic!)
       const clawRot = windup ? -58 : -16;
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
         <defs>
@@ -298,42 +283,30 @@
         </defs>
         ${auraRing}
         <g transform="translate(122,174)">
-          <!-- Sweeping Armored Crocodile Tail -->
           <path d="M-24,10 C-68,26 -96,8 -106,-20 C-88,-8 -68,-4 -42,-12 Z" fill="url(#crScale)" stroke="#08100c" stroke-width="5" stroke-linejoin="round"/>
           <path d="M-54,4 L-66,-12 L-48,-4 L-78,-14 L-86,-28 L-68,-12" fill="#9fb89f" stroke="#08100c" stroke-width="2.5" stroke-linejoin="round"/>
-          <!-- Muscular Reptilian Legs -->
           <path d="M-28,12 L-44,60 L-20,62 L-8,20 Z" fill="#23332b" stroke="#08100c" stroke-width="5" stroke-linejoin="round"/>
           <path d="M12,12 L34,60 L12,62 L-2,20 Z" fill="#2d4237" stroke="#08100c" stroke-width="5" stroke-linejoin="round"/>
-          <!-- Back Claw Arm -->
           <g transform="translate(-44,-22) rotate(26)">
             <rect x="-11" y="0" width="22" height="32" rx="8" fill="#2d4238" stroke="#08100c" stroke-width="4.5"/>
             <path d="M-12,28 L-18,52 L-4,36 L0,56 L8,36 L18,50 L12,28 Z" fill="url(#crClaw)" stroke="#08100c" stroke-width="3.2" stroke-linejoin="round"/>
           </g>
-          <!-- Armored Crocodile Torso + Ribbed Belly + Dark Shadow Core -->
           <path d="M-38,-34 L38,-34 L30,22 L-30,22 Z" fill="url(#crScale)" stroke="#08100c" stroke-width="5.2" stroke-linejoin="round"/>
           <path d="M-18,-26 L18,-26 L14,18 L-14,18 Z" fill="url(#crBelly)" stroke="#08100c" stroke-width="3.2"/>
           <line x1="-15" y1="-10" x2="15" y2="-10" stroke="#2c3830" stroke-width="3"/>
           <line x1="-14" y1="4" x2="14" y2="4" stroke="#2c3830" stroke-width="3"/>
           <circle cx="0" cy="-16" r="8" fill="${windup ? '#ff2a5f' : '#c92a49'}" stroke="#08100c" stroke-width="3"/>
-          <!-- Jagged Shoulder Ridges -->
           <path d="M-42,-30 L-58,-48 L-28,-40 Z" fill="#82a68d" stroke="#08100c" stroke-width="4" stroke-linejoin="round"/>
           <path d="M42,-30 L58,-48 L28,-40 Z" fill="#82a68d" stroke="#08100c" stroke-width="4" stroke-linejoin="round"/>
-          <!-- Iconic Crocodile Beast Snout Helmet -->
           <g transform="translate(8,-68)">
-            <!-- Dorsal Head Crest Spikes -->
             <path d="M-28,-22 L-42,-54 L-12,-34 L-4,-58 L10,-34 L30,-48 L22,-22 Z" fill="#82a68d" stroke="#08100c" stroke-width="4.2" stroke-linejoin="round"/>
-            <!-- Cranium -->
             <ellipse cx="-6" cy="-4" rx="40" ry="34" fill="url(#crScale)" stroke="#08100c" stroke-width="5.2"/>
-            <!-- Long Protruding Toothed Crocodile Snout facing right -->
             <path d="M12,-14 L68,-4 C74,2 70,14 58,16 L8,18 Z" fill="url(#crScale)" stroke="#08100c" stroke-width="4.8" stroke-linejoin="round"/>
-            <!-- Lower Jaw + Interlocking Fangs -->
             <path d="M6,16 L58,18 L48,30 L4,28 Z" fill="#2b3d33" stroke="#08100c" stroke-width="4.2" stroke-linejoin="round"/>
             <path d="M18,16 L24,25 L30,16 L36,25 L42,16 L48,25 L54,15" fill="none" stroke="#f7fae8" stroke-width="3.5" stroke-linejoin="round"/>
-            <!-- Fierce Reptilian Eye -->
             <path d="M-8,-14 L18,-6 L6,6 L-12,-2 Z" fill="#111714" stroke="#08100c" stroke-width="2.5"/>
             <polygon points="-4,-9 12,-4 3,3" fill="${glowEye}"/>
           </g>
-          <!-- Front Slashing Crocodile Claw -->
           <g transform="translate(36,-22) rotate(${clawRot})">
             <rect x="-11" y="0" width="22" height="34" rx="8" fill="url(#crScale)" stroke="#08100c" stroke-width="4.5"/>
             <path d="M-12,30 L-18,58 L-4,38 L0,62 L8,38 L18,56 L12,30 Z" fill="url(#crClaw)" stroke="#08100c" stroke-width="3.4" stroke-linejoin="round"/>
@@ -343,7 +316,6 @@
     }
 
     if (kind === 'ranger') {
-      // 魔蛛兽 (Spider Yineng Beast - iconic 4 curved metallic back spider legs + compound eyes + shadow orb!)
       const orbR = windup ? 22 : 14;
       const orbColor = windup ? '#ff2e7a' : '#c04dff';
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
@@ -354,27 +326,18 @@
         </defs>
         ${auraRing}
         <g transform="translate(126,166)">
-          <!-- 4 Iconic Sharp Curved Back Spider Legs (Unmistakable Silhouette!) -->
           <path d="M-24,-34 L-76,-84 L-108,-26 L-94,-24 L-72,-64 L-26,-18 Z" fill="url(#spLeg)" stroke="#080412" stroke-width="4.5" stroke-linejoin="round"/>
           <path d="M-28,-14 L-88,-32 L-112,26 L-98,26 L-80,-14 L-28,2 Z" fill="url(#spLeg)" stroke="#080412" stroke-width="4.5" stroke-linejoin="round"/>
           <path d="M24,-34 L76,-84 L108,-26 L94,-24 L72,-64 L26,-18 Z" fill="url(#spLeg)" stroke="#080412" stroke-width="4.5" stroke-linejoin="round"/>
           <path d="M28,-14 L88,-32 L112,26 L98,26 L80,-14 L28,2 Z" fill="url(#spLeg)" stroke="#080412" stroke-width="4.5" stroke-linejoin="round"/>
-
-          <!-- Legs -->
           <path d="M-22,14 L-32,64 L-12,64 L-6,22 Z" fill="#1e1033" stroke="#080412" stroke-width="4.8"/>
           <path d="M22,14 L32,64 L12,64 L6,22 Z" fill="#1e1033" stroke="#080412" stroke-width="4.8"/>
-          <!-- Sleek Arachnid Carapace Torso -->
           <path d="M-34,-34 L34,-34 L24,26 L0,38 L-24,26 Z" fill="url(#spBody)" stroke="#080412" stroke-width="5" stroke-linejoin="round"/>
-          <!-- Crimson Hourglass Spider Marking on Chest -->
           <polygon points="-14,-22 14,-22 0,-4 14,14 -14,14 0,-4" fill="#e62958" stroke="#080412" stroke-width="2.5"/>
-
-          <!-- Spider Beast Multi-Eyed Helmet -->
           <g transform="translate(0,-66)">
             <ellipse cx="0" cy="-2" rx="44" ry="38" fill="url(#spBody)" stroke="#080412" stroke-width="5.2"/>
-            <!-- Fang Mandibles -->
             <path d="M-22,22 L-14,44 L-4,26 Z" fill="#d8c8f0" stroke="#080412" stroke-width="3.5"/>
             <path d="M22,22 L14,44 L4,26 Z" fill="#d8c8f0" stroke="#080412" stroke-width="3.5"/>
-            <!-- Dark Mask + Cluster of 6 Glowing Spider Eyes -->
             <path d="M-34,-12 L34,-12 L26,18 L0,24 L-26,18 Z" fill="#0d0618" stroke="#080412" stroke-width="3.5"/>
             <circle cx="-18" cy="-2" r="7.5" fill="${windup ? '#ff2a68' : '#e642ff'}"/>
             <circle cx="18" cy="-2" r="7.5" fill="${windup ? '#ff2a68' : '#e642ff'}"/>
@@ -383,7 +346,6 @@
             <circle cx="-12" cy="9" r="4" fill="#ff4d94"/>
             <circle cx="12" cy="9" r="4" fill="#ff4d94"/>
           </g>
-          <!-- Shadow Venom Energy Orb in Front Hand -->
           <g transform="translate(46, -4)">
             <circle cx="0" cy="0" r="${orbR}" fill="url(#spOrb)" stroke="#ffffff" stroke-width="${windup ? 3 : 1.5}"/>
           </g>
@@ -391,7 +353,6 @@
       </svg>`;
     }
 
-    // 魔牛兽 (Bull Yineng Beast - massive curved ivory horns, nose ring, heavy bronze-iron armor & battle hammer!)
     const hammerTrans = windup ? 'translate(54,-84) rotate(-135)' : 'translate(68,-10) rotate(-16)';
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
       <defs>
@@ -401,16 +362,13 @@
       </defs>
       ${auraRing}
       <g transform="translate(122,168)">
-        <!-- Thick Hooved Legs -->
         <rect x="-46" y="18" width="32" height="50" rx="8" fill="url(#bnArmor)" stroke="#0d0807" stroke-width="5"/>
         <rect x="14" y="18" width="32" height="50" rx="8" fill="url(#bnArmor)" stroke="#0d0807" stroke-width="5"/>
         <rect x="-48" y="54" width="36" height="14" rx="4" fill="#181312" stroke="#0d0807" stroke-width="4"/>
         <rect x="12" y="54" width="36" height="14" rx="4" fill="#181312" stroke="#0d0807" stroke-width="4"/>
-        <!-- Colossal Heavy Bull Chest -->
         <path d="M-60,-48 L60,-48 L48,30 L-48,30 Z" fill="url(#bnArmor)" stroke="#0d0807" stroke-width="5.5" stroke-linejoin="round"/>
         <path d="M-38,-36 L38,-36 L28,16 L0,26 L-28,16 Z" fill="url(#bnIron)" stroke="#0d0807" stroke-width="4"/>
         <polygon points="0,-24 16,-6 0,12 -16,-6" fill="${windup ? '#ff2e5f' : '#e04238'}" stroke="#0d0807" stroke-width="3.5"/>
-        <!-- Huge Armored Bull Pauldrons -->
         <g transform="translate(-64,-30)">
           <circle cx="0" cy="0" r="27" fill="url(#bnIron)" stroke="#0d0807" stroke-width="5"/>
           <path d="M-12,-20 L-26,-48 L4,-24 Z" fill="url(#bnHorn)" stroke="#0d0807" stroke-width="3.8"/>
@@ -419,7 +377,6 @@
           <circle cx="0" cy="0" r="27" fill="url(#bnIron)" stroke="#0d0807" stroke-width="5"/>
           <path d="M12,-20 L26,-48 L-4,-24 Z" fill="url(#bnHorn)" stroke="#0d0807" stroke-width="3.8"/>
         </g>
-        <!-- Iconic Bull Beast Head with Grand Curved Horns & Gold Nose Ring -->
         <g transform="translate(0,-72)">
           <path d="M-30,-8 C-68,-12 -86,-42 -66,-68 C-56,-42 -42,-30 -24,-24 Z" fill="url(#bnHorn)" stroke="#0d0807" stroke-width="5" stroke-linejoin="round"/>
           <path d="M30,-8 C68,-12 86,-42 66,-68 C56,-42 42,-30 24,-24 Z" fill="url(#bnHorn)" stroke="#0d0807" stroke-width="5" stroke-linejoin="round"/>
@@ -427,10 +384,8 @@
           <rect x="-26" y="-12" width="52" height="16" rx="5" fill="#120b0a"/>
           <polygon points="-22,-8 -6,-4 -14,2" fill="${glowEye}"/>
           <polygon points="22,-8 6,-4 14,2" fill="${glowEye}"/>
-          <!-- Iconic Bull Nose Ring -->
           <circle cx="0" cy="24" r="10" fill="none" stroke="#ffd24c" stroke-width="4.5"/>
         </g>
-        <!-- Heavy Shadow Battle-Hammer -->
         <g transform="${hammerTrans}">
           <rect x="-6" y="-56" width="12" height="96" rx="4" fill="#4f4859" stroke="#0d0807" stroke-width="4"/>
           <rect x="-32" y="-78" width="64" height="36" rx="7" fill="url(#bnIron)" stroke="#0d0807" stroke-width="5"/>
@@ -442,97 +397,94 @@
   }
 
   function bossSvg(pose = 'idle') {
-    // 黑魔兽 (Black Demon Beast - 《铠甲勇士》第一部终极融合大 Boss!)
+    // 黑魔兽 (1:1 Canon Redraw from refs/armor-hero-1/异能兽/黑魔兽-02-全身斜正面修复图.png)
     const isWindup = pose === 'windup';
     const isWeak = pose === 'weakened';
-    const eyeCol = isWeak ? '#70e8ff' : isWindup ? '#ff1f5a' : '#ff3d6e';
-    const coreCol = isWeak ? '#ffe266' : '#e6194b';
-    const bodyShiftY = isWeak ? 38 : 0;
+    const eyeCol = isWeak ? '#72f0ff' : isWindup ? '#ff4242' : '#fff052';
+    const gemCol = isWeak ? '#ffe266' : '#28c760';
+    const bodyShiftY = isWeak ? 36 : 0;
     const bodyTilt = isWeak ? 10 : isWindup ? -6 : 0;
-    const swordTransform = isWeak
-      ? 'translate(114, 48) rotate(32)'
-      : isWindup
-        ? 'translate(106, -124) rotate(-138)'
-        : 'translate(124, -26) rotate(-18)';
+    const rightClawRot = isWeak ? 24 : isWindup ? -115 : 8;
+    const leftClawRot = isWeak ? -18 : isWindup ? -55 : -10;
 
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
       <defs>
-        <linearGradient id="bmBody" x1="0.1" y1="0" x2="0.9" y2="1">
-          <stop offset="0%" stop-color="#4e465c"/><stop offset="46%" stop-color="#221d2b"/><stop offset="100%" stop-color="#0a080f"/>
+        <linearGradient id="bmFlesh" x1="0.1" y1="0" x2="0.9" y2="1">
+          <stop offset="0%" stop-color="#b83428"/><stop offset="48%" stop-color="#7a1b14"/><stop offset="100%" stop-color="#360908"/>
         </linearGradient>
-        <linearGradient id="bmCrimson" x1="0" y1="0" x2="0.9" y2="1">
-          <stop offset="0%" stop-color="#b82348"/><stop offset="60%" stop-color="#61102a"/><stop offset="100%" stop-color="#240512"/>
+        <linearGradient id="bmChitin" x1="0.1" y1="0" x2="0.9" y2="1">
+          <stop offset="0%" stop-color="#37473c"/><stop offset="45%" stop-color="#19241d"/><stop offset="100%" stop-color="#070a08"/>
         </linearGradient>
-        <linearGradient id="bmBone" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#f2edf7"/><stop offset="60%" stop-color="#a69bb8"/><stop offset="100%" stop-color="#4a4259"/>
-        </linearGradient>
-        <linearGradient id="bmScythe" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#ffd6e8"/><stop offset="45%" stop-color="#c9245e"/><stop offset="100%" stop-color="#2e0a24"/>
-        </linearGradient>
-        <radialGradient id="bmCore" cx="40%" cy="38%" r="65%">
-          <stop offset="0%" stop-color="#ffffff"/><stop offset="42%" stop-color="${coreCol}"/><stop offset="100%" stop-color="#5c0520"/>
+        <radialGradient id="bmGem" cx="38%" cy="32%" r="65%">
+          <stop offset="0%" stop-color="#d4ffe2"/><stop offset="45%" stop-color="${gemCol}"/><stop offset="100%" stop-color="#0b4d22"/>
         </radialGradient>
+        <linearGradient id="bmFur" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#c2c7cc"/><stop offset="55%" stop-color="#767d85"/><stop offset="100%" stop-color="#2c3036"/>
+        </linearGradient>
       </defs>
-      ${isWindup ? `<circle cx="256" cy="260" r="190" fill="none" stroke="#ff2460" stroke-width="11" stroke-dasharray="38 18" opacity="0.76"/>` : ''}
-      ${isWeak ? `<circle cx="256" cy="296" r="160" fill="none" stroke="#ffd85e" stroke-width="10" stroke-dasharray="22 14" opacity="0.86"/>` : ''}
-      <g transform="translate(248, ${332 + bodyShiftY}) rotate(${bodyTilt})">
-        <!-- Jagged Bio-Shadow Wings behind Back -->
-        <path d="M-86,-94 L-198,-178 L-172,-78 L-214,-22 L-138,14 L-92,-24 Z" fill="url(#bmCrimson)" stroke="#07040b" stroke-width="7" stroke-linejoin="round"/>
-        <path d="M86,-94 L198,-178 L172,-78 L214,-22 L138,14 L92,-24 Z" fill="url(#bmCrimson)" stroke="#07040b" stroke-width="7" stroke-linejoin="round"/>
-        <!-- Tattered Dark Aura Cloak -->
-        <path d="M-104,-86 L104,-86 L138,122 L84,96 L42,134 L0,98 L-48,134 L-88,96 L-138,122 Z" fill="#170b1e" stroke="#07040b" stroke-width="6.5" stroke-linejoin="round"/>
-        <!-- Obsidian Armored Legs -->
-        <path d="M-64,34 L-20,34 L-24,132 L-76,132 Z" fill="url(#bmBody)" stroke="#07040b" stroke-width="7" stroke-linejoin="round"/>
-        <path d="M20,34 L64,34 L76,132 L24,132 Z" fill="url(#bmBody)" stroke="#07040b" stroke-width="7" stroke-linejoin="round"/>
-        <polygon points="-46,72 -24,90 -46,112 -68,90" fill="url(#bmBone)" stroke="#07040b" stroke-width="4.5"/>
-        <polygon points="46,72 68,90 46,112 24,90" fill="url(#bmBone)" stroke="#07040b" stroke-width="4.5"/>
-        <!-- Black Demon Beast Ribbed Obsidian Chest -->
-        <path d="M-94,-96 L94,-96 L74,48 L0,68 L-74,48 Z" fill="url(#bmBody)" stroke="#07040b" stroke-width="7.5" stroke-linejoin="round"/>
-        <!-- Bone-Metal Rib Plates framing the Dark Core -->
-        <path d="M-84,-68 L-28,-46 L-36,-22 L-76,-34 Z" fill="url(#bmBone)" stroke="#07040b" stroke-width="4.5"/>
-        <path d="M84,-68 L28,-46 L36,-22 L76,-34 Z" fill="url(#bmBone)" stroke="#07040b" stroke-width="4.5"/>
-        <path d="M-74,-20 L-26,-6 L-32,16 L-68,6 Z" fill="url(#bmBone)" stroke="#07040b" stroke-width="4.5"/>
-        <path d="M74,-20 L26,-6 L32,16 L68,6 Z" fill="url(#bmBone)" stroke="#07040b" stroke-width="4.5"/>
-        <!-- Exposed Shadow Demon Core (pulses gold when weakened for 封魔斩!) -->
-        <polygon points="0,-58 34,-18 0,22 -34,-18" fill="url(#bmCrimson)" stroke="#07040b" stroke-width="5"/>
-        <circle cx="0" cy="-18" r="${isWeak ? 25 : 19}" fill="url(#bmCore)" stroke="#07040b" stroke-width="4.5"/>
-        <!-- Spiked Shoulder Wings -->
-        <g transform="translate(-108,-68)">
-          <path d="M-46,24 C-52,-22 -14,-50 32,-38 L34,34 C2,46 -32,44 -46,24 Z" fill="url(#bmBody)" stroke="#07040b" stroke-width="7" stroke-linejoin="round"/>
-          <path d="M-16,-36 L-58,-112 L10,-54 Z" fill="url(#bmBone)" stroke="#07040b" stroke-width="6" stroke-linejoin="round"/>
+      ${isWindup ? `<circle cx="256" cy="260" r="192" fill="none" stroke="#ff3842" stroke-width="11" stroke-dasharray="36 18" opacity="0.78"/>` : ''}
+      ${isWeak ? `<circle cx="256" cy="296" r="162" fill="none" stroke="#ffd85e" stroke-width="10" stroke-dasharray="22 14" opacity="0.88"/>` : ''}
+      <g transform="translate(250, ${326 + bodyShiftY}) rotate(${bodyTilt})">
+        <g transform="translate(-56, 36)">
+          <path d="M-26,-6 L28,-6 L40,94 L-38,94 Z" fill="url(#bmFlesh)" stroke="#0a0505" stroke-width="6.5" stroke-linejoin="round"/>
+          <path d="M-32,34 L34,34 L44,96 L-44,96 Z" fill="url(#bmChitin)" stroke="#0a0505" stroke-width="6"/>
+          <ellipse cx="0" cy="14" rx="14" ry="18" fill="url(#bmGem)" stroke="#0a0505" stroke-width="4"/>
+          <path d="M-42,88 L-64,116 L-24,104 L-4,122 L12,104 L50,116 L38,88 Z" fill="url(#bmChitin)" stroke="#0a0505" stroke-width="5.5" stroke-linejoin="round"/>
         </g>
-        <g transform="translate(108,-68) scale(-1,1)">
-          <path d="M-46,24 C-52,-22 -14,-50 32,-38 L34,34 C2,46 -32,44 -46,24 Z" fill="url(#bmBody)" stroke="#07040b" stroke-width="7" stroke-linejoin="round"/>
-          <path d="M-16,-36 L-58,-112 L10,-54 Z" fill="url(#bmBone)" stroke="#07040b" stroke-width="6" stroke-linejoin="round"/>
+        <g transform="translate(56, 36)">
+          <path d="M-28,-6 L26,-6 L42,96 L-36,96 Z" fill="url(#bmFlesh)" stroke="#0a0505" stroke-width="6.5" stroke-linejoin="round"/>
+          <path d="M-30,-4 L26,-4 L28,44 L-26,44 Z" fill="url(#bmChitin)" stroke="#0a0505" stroke-width="5.5"/>
+          <circle cx="8" cy="64" r="9" fill="#3a0a08" opacity="0.7"/>
+          <circle cx="-12" cy="76" r="8" fill="#3a0a08" opacity="0.7"/>
+          <path d="M-36,88 L-48,116 L-12,104 L8,122 L24,104 L62,114 L42,88 Z" fill="url(#bmChitin)" stroke="#0a0505" stroke-width="5.5" stroke-linejoin="round"/>
         </g>
-        <!-- Iconic Black Demon Beast Horned Wing-Head -->
-        <g transform="translate(0, -158)">
-          <path d="M-48,-24 C-112,-38 -144,-98 -116,-146 C-96,-98 -70,-74 -34,-56 Z" fill="url(#bmBone)" stroke="#07040b" stroke-width="7" stroke-linejoin="round"/>
-          <path d="M48,-24 C112,-38 144,-98 116,-146 C96,-98 70,-74 34,-56 Z" fill="url(#bmBone)" stroke="#07040b" stroke-width="7" stroke-linejoin="round"/>
-          <path d="M-24,-64 L0,-124 L24,-64 Z" fill="url(#bmCrimson)" stroke="#07040b" stroke-width="6" stroke-linejoin="round"/>
-          <ellipse cx="0" cy="-6" rx="78" ry="66" fill="url(#bmBody)" stroke="#07040b" stroke-width="7.5"/>
-          <path d="M-66,-18 L-24,-28 L0,-10 L24,-28 L66,-18 L52,32 L0,52 L-52,32 Z" fill="#0d0714" stroke="#07040b" stroke-width="5" stroke-linejoin="round"/>
-          <!-- Triple Crimson Demon Eyes -->
-          <path d="M-50,-8 L-12,4 L-28,18 L-54,8 Z" fill="${eyeCol}"/>
-          <path d="M50,-8 L12,4 L28,18 L54,8 Z" fill="${eyeCol}"/>
-          <polygon points="0,-48 12,-30 0,-18 -12,-30" fill="${eyeCol}" stroke="#07040b" stroke-width="3"/>
-          <path d="M-30,28 L-18,44 L-6,30 L6,44 L18,30 L30,44" fill="none" stroke="#efe8f8" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M-92,-96 L92,-96 L78,48 L0,64 L-78,48 Z" fill="url(#bmFlesh)" stroke="#0a0505" stroke-width="7.5" stroke-linejoin="round"/>
+        <path d="M-64,-72 C-24,-54 24,-54 64,-72 M-72,-28 C-18,-4 22,-4 70,-28 M-56,14 C-12,32 16,32 54,14" fill="none" stroke="#240706" stroke-width="6.5" stroke-linecap="round"/>
+        <path d="M-54,-64 C-22,-74 4,-62 10,-32 C-16,-14 -46,-22 -54,-64 Z" fill="url(#bmChitin)" stroke="#0a0505" stroke-width="5"/>
+        <ellipse cx="26" cy="20" rx="16" ry="12" fill="url(#bmGem)" stroke="#0a0505" stroke-width="4"/>
+        <ellipse cx="-24" cy="28" rx="12" ry="10" fill="url(#bmGem)" stroke="#0a0505" stroke-width="3.8"/>
+        <g transform="translate(-96,-64)">
+          <path d="M-38,24 C-44,-18 -14,-44 30,-32 L34,26 C6,38 -24,38 -38,24 Z" fill="url(#bmChitin)" stroke="#0a0505" stroke-width="6.5" stroke-linejoin="round"/>
+          <ellipse cx="-8" cy="-14" rx="22" ry="13" fill="url(#bmGem)" stroke="#0a0505" stroke-width="4.2"/>
+          <path d="M-26,18 L-34,42 L-14,24 M-4,22 L-4,44 L10,22" fill="#e6dab8" stroke="#0a0505" stroke-width="3.6" stroke-linejoin="round"/>
         </g>
-        <!-- Giant Jagged Black-Crimson Demon Blade -->
-        <g transform="${swordTransform}">
-          <path d="M-14,-28 L14,-28 L30,-176 L0,-240 L-28,-172 L-16,-122 L-30,-96 Z" fill="url(#bmScythe)" stroke="#07040b" stroke-width="6.5" stroke-linejoin="round"/>
-          <path d="M0,-42 L0,-208" stroke="#ffe0f2" stroke-width="4.2" stroke-linecap="round"/>
-          <polygon points="-40,-24 40,-24 24,-4 -24,-4" fill="url(#bmBone)" stroke="#07040b" stroke-width="5.5"/>
-          <rect x="-9" y="-4" width="18" height="44" rx="5" fill="#181224" stroke="#07040b" stroke-width="5"/>
-          <circle cx="0" cy="-16" r="10" fill="${coreCol}" stroke="#07040b" stroke-width="3.5"/>
+        <g transform="translate(46,-56)">
+          <path d="M18,-36 L74,-18 L86,34 L28,36 Z" fill="url(#bmChitin)" stroke="#0a0505" stroke-width="6" stroke-linejoin="round"/>
+          <path d="M24,-34 L34,-58 L46,-32 L60,-52 L66,-24" fill="url(#bmChitin)" stroke="#0a0505" stroke-width="4.5" stroke-linejoin="round"/>
+          <path d="M-34,-24 C-38,-56 20,-62 34,-28 C38,-14 26,-4 0,-4 C-22,-4 -32,-12 -34,-24 Z" fill="url(#bmFur)" stroke="#0a0505" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M-26,-10 L26,-10 L22,28 L0,40 L-22,28 Z" fill="url(#bmChitin)" stroke="#0a0505" stroke-width="5" stroke-linejoin="round"/>
+          <circle cx="-8" cy="10" r="4.5" fill="#d9e4ec"/>
+          <circle cx="10" cy="10" r="4.5" fill="#d9e4ec"/>
         </g>
+        <g transform="translate(-108, -26) rotate(${rightClawRot})">
+          <rect x="-24" y="-6" width="48" height="62" rx="20" fill="url(#bmFlesh)" stroke="#0a0505" stroke-width="6"/>
+          <path d="M-26,42 L26,42 L34,112 C28,162 4,202 -28,236 C-34,186 -36,128 -26,42 Z" fill="url(#bmChitin)" stroke="#0a0505" stroke-width="6.5" stroke-linejoin="round"/>
+          <path d="M-28,54 L-58,28 L-28,84 L-56,74 L-28,112" fill="url(#bmChitin)" stroke="#0a0505" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M8,66 L16,138 C10,168 -4,192 -18,212" fill="none" stroke="#5a7062" stroke-width="4" stroke-linecap="round"/>
+        </g>
+        <g transform="translate(106, -24) rotate(${leftClawRot})">
+          <rect x="-22" y="-6" width="44" height="58" rx="18" fill="url(#bmFlesh)" stroke="#0a0505" stroke-width="6"/>
+          <path d="M-22,42 L26,42 L36,112 C20,144 -8,148 -24,126 C-8,118 4,104 -2,84 L-24,88 Z" fill="url(#bmChitin)" stroke="#0a0505" stroke-width="6" stroke-linejoin="round"/>
+          <path d="M24,62 L54,50 L28,86" fill="url(#bmChitin)" stroke="#0a0505" stroke-width="4.8" stroke-linejoin="round"/>
+          <ellipse cx="4" cy="76" rx="9" ry="12" fill="url(#bmGem)" stroke="#0a0505" stroke-width="3.2"/>
+        </g>
+        <g transform="translate(-4, -158)">
+          <path d="M-38,24 L38,24 L48,72 L-48,72 Z" fill="url(#bmFlesh)" stroke="#0a0505" stroke-width="6"/>
+          <circle cx="-18" cy="50" r="7" fill="#210605"/>
+          <circle cx="16" cy="54" r="8" fill="#210605"/>
+          <ellipse cx="0" cy="-16" rx="54" ry="64" fill="url(#bmFlesh)" stroke="#0a0505" stroke-width="7"/>
+          <path d="M-46,-40 C-18,-28 18,-28 46,-40 M-32,-68 L-10,-12 L0,38 L10,-12 L32,-68 M-48,2 L-16,18 L0,46 L16,18 L48,2" fill="none" stroke="#140909" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M-42,-16 L-10,-4 L-18,16 L-44,6 Z" fill="#120707"/>
+          <path d="M42,-16 L10,-4 L18,16 L44,6 Z" fill="#120707"/>
+          <ellipse cx="-24" cy="-2" rx="13" ry="7.5" transform="rotate(14 -24 -2)" fill="${eyeCol}"/>
+          <ellipse cx="24" cy="-2" rx="13" ry="7.5" transform="rotate(-14 24 -2)" fill="${eyeCol}"/>
+        </g>
+        ${isWeak ? `<circle cx="0" cy="-18" r="28" fill="#ffe266" stroke="#ffffff" stroke-width="5" opacity="0.92"/>` : ''}
       </g>
     </svg>`;
   }
 
-  // ---- Canon Floating Weapons around Yanlong (烈焰弓 / 烈焰镖 / 火焰龙拳套 / 烈焰月牙刀影) ----
   function flameBowSvg(drawn = false) {
-    // Canon 烈焰弓: symmetrical red-silver dragon-wing energy bow + golden energy bowstring (+ fiery light arrow when drawn)
     const pullX = drawn ? -64 : -18;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
       <defs>
@@ -541,31 +493,22 @@
         <radialGradient id="fbGold" cx="40%" cy="35%" r="65%"><stop offset="0%" stop-color="#fffce0"/><stop offset="45%" stop-color="#ffd23f"/><stop offset="100%" stop-color="#d96b08"/></radialGradient>
       </defs>
       <g transform="translate(132,128)">
-        <!-- Glowing Golden Energy Bowstring -->
         <polyline points="-18,-102 ${pullX},0 -18,102" fill="none" stroke="#ffe570" stroke-width="${drawn ? 6 : 4}" stroke-linecap="round" stroke-linejoin="round"/>
-        <!-- Upper Curved Silver-Red Dragon-Wing Limb -->
         <path d="M12,-18 C52,-46 46,-88 -24,-114 C6,-84 18,-52 -6,-20 Z" fill="url(#fbSilver)" stroke="#090e18" stroke-width="5" stroke-linejoin="round"/>
         <path d="M8,-26 C36,-50 32,-80 -12,-102 C6,-78 12,-52 -2,-28 Z" fill="url(#fbRed)"/>
         <path d="M36,-54 L58,-70 L42,-38 Z" fill="url(#fbRed)" stroke="#090e18" stroke-width="4" stroke-linejoin="round"/>
-        <!-- Lower Symmetric Dragon-Wing Limb -->
         <path d="M12,18 C52,46 46,88 -24,114 C6,84 18,52 -6,20 Z" fill="url(#fbSilver)" stroke="#090e18" stroke-width="5" stroke-linejoin="round"/>
         <path d="M8,26 C36,50 32,80 -12,102 C6,78 12,52 -2,28 Z" fill="url(#fbRed)"/>
         <path d="M36,54 L58,70 L42,38 Z" fill="url(#fbRed)" stroke="#090e18" stroke-width="4" stroke-linejoin="round"/>
-        <!-- Central Dragon Crest Grip + Amber Core -->
         <polygon points="-8,-34 28,-18 38,0 28,18 -8,34 -16,0" fill="url(#fbRed)" stroke="#090e18" stroke-width="5" stroke-linejoin="round"/>
         <polygon points="-2,-20 18,-10 24,0 18,10 -2,20" fill="url(#fbSilver)" stroke="#090e18" stroke-width="3"/>
         <circle cx="14" cy="0" r="11" fill="url(#fbGold)" stroke="#090e18" stroke-width="3.2"/>
-        ${drawn ? `
-          <!-- Blazing Drawn Flame Arrow -->
-          <line x1="${pullX}" y1="0" x2="72" y2="0" stroke="#fff4a8" stroke-width="7" stroke-linecap="round"/>
-          <polygon points="58,-14 96,0 58,14 68,0" fill="#ff7324" stroke="#fff7c2" stroke-width="2.5"/>
-        ` : ''}
+        ${drawn ? `<line x1="${pullX}" y1="0" x2="72" y2="0" stroke="#fff4a8" stroke-width="7" stroke-linecap="round"/><polygon points="58,-14 96,0 58,14 68,0" fill="#ff7324" stroke="#fff7c2" stroke-width="2.5"/>` : ''}
       </g>
     </svg>`;
   }
 
   function flameGauntletSvg() {
-    // Canon 火焰拳 floating fiery red-silver dragon gauntlet (homage to zoom/real3.jpg)
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
       <defs>
         <linearGradient id="fgSilver" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="60%" stop-color="#cfdce9"/><stop offset="100%" stop-color="#708096"/></linearGradient>
@@ -574,18 +517,13 @@
       </defs>
       <circle cx="136" cy="126" r="96" fill="url(#fgFire)" opacity="0.65"/>
       <g transform="translate(124,130) rotate(-14)">
-        <!-- Blazing Flame Tail behind Gauntlet -->
         <path d="M-24,-28 L-96,-48 L-68,-10 L-108,8 L-64,22 L-92,50 L-24,28 Z" fill="#ff7b24" opacity="0.88"/>
-        <!-- Banded Silver-Black Yanlong Forearm Cuff -->
         <rect x="-56" y="-26" width="66" height="52" rx="14" fill="#181c26" stroke="#090e18" stroke-width="5.5"/>
         <rect x="-46" y="-28" width="12" height="56" rx="4" fill="url(#fgSilver)" stroke="#090e18" stroke-width="3.2"/>
         <rect x="-26" y="-28" width="12" height="56" rx="4" fill="url(#fgSilver)" stroke="#090e18" stroke-width="3.2"/>
-        <!-- Crimson Dorsal Fin -->
         <path d="M-48,-26 L-28,-54 L-12,-32 L6,-52 L14,-26 Z" fill="url(#fgRed)" stroke="#090e18" stroke-width="4.5" stroke-linejoin="round"/>
-        <!-- Armored Clenched Dragon Fist -->
         <path d="M4,-34 L54,-30 C72,-28 80,-14 78,4 C76,22 64,34 46,34 L4,30 Z" fill="url(#fgRed)" stroke="#090e18" stroke-width="5.5" stroke-linejoin="round"/>
         <path d="M18,-22 L56,-18 L60,16 L18,18 Z" fill="url(#fgSilver)" stroke="#090e18" stroke-width="3.5"/>
-        <!-- Knuckle Gold Energy Studs -->
         <circle cx="58" cy="-14" r="7.5" fill="#ffe266" stroke="#090e18" stroke-width="2.5"/>
         <circle cx="62" cy="2" r="7.5" fill="#ffe266" stroke="#090e18" stroke-width="2.5"/>
         <circle cx="56" cy="18" r="7.5" fill="#ffe266" stroke="#090e18" stroke-width="2.5"/>
@@ -594,7 +532,6 @@
   }
 
   function bowHoloSvg() {
-    // Option 1: Translucent Glowing Red-Gold Holographic Energy Bow (summoned only at the instant of firing!)
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
       <defs>
         <radialGradient id="bhGlow" cx="50%" cy="50%" r="50%">
@@ -621,7 +558,6 @@
   }
 
   function flameWingsSvg() {
-    // Option 3: Translucent Flowing Red-Gold Awakened Dragon Flame Wings behind Yanlong!
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 360" width="512" height="360">
       <defs>
         <linearGradient id="fwOuter" x1="0" y1="0" x2="1" y2="1">
@@ -636,12 +572,10 @@
           <stop offset="100%" stop-color="#ff481c" stop-opacity="0"/>
         </linearGradient>
       </defs>
-      <!-- Left Swept Dragon Flame Wing -->
       <g transform="translate(256,195)">
         <path d="M-24,8 C-74,-52 -156,-132 -238,-156 C-198,-94 -184,-58 -226,-42 C-166,-22 -148,4 -198,38 C-132,32 -98,42 -136,84 C-78,66 -46,48 -20,34 Z" fill="url(#fwOuter)" stroke="#ffd670" stroke-width="3" stroke-opacity="0.75"/>
         <path d="M-26,10 C-68,-34 -128,-88 -188,-108 C-152,-58 -140,-34 -168,-20 C-118,-4 -92,16 -122,42 C-74,34 -46,28 -22,22 Z" fill="url(#fwInner)"/>
       </g>
-      <!-- Right Symmetric Dragon Flame Wing -->
       <g transform="translate(256,195) scale(-1,1)">
         <path d="M-24,8 C-74,-52 -156,-132 -238,-156 C-198,-94 -184,-58 -226,-42 C-166,-22 -148,4 -198,38 C-132,32 -98,42 -136,84 C-78,66 -46,48 -20,34 Z" fill="url(#fwOuter)" stroke="#ffd670" stroke-width="3" stroke-opacity="0.75"/>
         <path d="M-26,10 C-68,-34 -128,-88 -188,-108 C-152,-58 -140,-34 -168,-20 C-118,-4 -92,16 -122,42 C-74,34 -46,28 -22,22 Z" fill="url(#fwInner)"/>
@@ -650,7 +584,6 @@
   }
 
   function floatingBladeSvg() {
-    // Standalone C-shaped Crescent 烈焰刀 sprite for evolved floating spectral blade!
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
       ${YANLONG_DEFS}
       <g transform="translate(128,128) scale(0.68) rotate(-22)"><use href="#yh-blade"/></g>
@@ -678,7 +611,6 @@
   }
 
   function eagleRingSvg() {
-    // Canon 风鹰环 (Silver-Blue Serrated Spinning Chakram Ring from Photo 4!)
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
       <defs>
         <linearGradient id="erSilver" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#dce8f5"/><stop offset="100%" stop-color="#7c8fa6"/></linearGradient>
@@ -686,21 +618,18 @@
       </defs>
       <circle cx="128" cy="128" r="108" fill="none" stroke="#45c4ff" stroke-width="8" stroke-dasharray="42 26" opacity="0.62"/>
       <g transform="translate(128,128)">
-        <!-- 8 Sharp Swept Serrated Silver Chakram Blades -->
         <path d="
           M0,-102 L26,-78 L68,-80 L64,-44 L102,-24 L78,10 L96,48 L56,56 L50,96 L14,76
           L-18,102 L-34,68 L-76,72 L-66,34 L-102,12 L-72,-20 L-88,-58 L-48,-58 L-40,-96 L-12,-76 Z"
           fill="url(#erSilver)" stroke="#08101c" stroke-width="5" stroke-linejoin="round"/>
         <circle cx="0" cy="0" r="64" fill="url(#erBlue)" stroke="#08101c" stroke-width="5"/>
         <circle cx="0" cy="0" r="46" fill="url(#erSilver)" stroke="#08101c" stroke-width="4"/>
-        <!-- Hollow Chakram Center -->
         <circle cx="0" cy="0" r="28" fill="#08101c" fill-opacity="0.01" stroke="#45c4ff" stroke-width="4"/>
       </g>
     </svg>`;
   }
 
   function boomerangSvg() {
-    // High-visibility twin-crescent fiery Yanlong Boomerang (烈焰回旋镖)
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
       <defs>
         <linearGradient id="bmSilver" x1="0" y1="0" x2="1" y2="1">
@@ -713,21 +642,16 @@
           <stop offset="0%" stop-color="#fffbe0"/><stop offset="45%" stop-color="#ffd23f"/><stop offset="100%" stop-color="#e86f0c"/>
         </radialGradient>
       </defs>
-      <!-- Outer Fiery Spin Blur Ring -->
       <circle cx="128" cy="128" r="106" fill="none" stroke="#ff7a24" stroke-width="10" stroke-dasharray="46 28" opacity="0.65"/>
-      <!-- Twin Curved Crescent Boomerang Wings (S-balanced spinning pair) -->
       <g transform="translate(128,128)">
-        <!-- Wing 1 (Upper-Right Crescent Sweeping Blade) -->
         <path d="M-8,-16 C24,-34 74,-52 104,-96 C100,-34 62,14 14,18 Z" fill="url(#bmSilver)" stroke="#12090d" stroke-width="5" stroke-linejoin="round"/>
         <path d="M0,-12 C28,-28 62,-42 88,-74 C80,-34 52,2 14,8 Z" fill="url(#bmRed)"/>
         <path d="M18,-18 C42,-28 64,-42 78,-62" fill="none" stroke="#ffe57f" stroke-width="3.5" stroke-linecap="round"/>
-        <!-- Wing 2 (Lower-Left Symmetric Crescent Sweeping Blade) -->
         <g transform="rotate(180)">
           <path d="M-8,-16 C24,-34 74,-52 104,-96 C100,-34 62,14 14,18 Z" fill="url(#bmSilver)" stroke="#12090d" stroke-width="5" stroke-linejoin="round"/>
           <path d="M0,-12 C28,-28 62,-42 88,-74 C80,-34 52,2 14,8 Z" fill="url(#bmRed)"/>
           <path d="M18,-18 C42,-28 64,-42 78,-62" fill="none" stroke="#ffe57f" stroke-width="3.5" stroke-linecap="round"/>
         </g>
-        <!-- Central Flame Dragon Hub -->
         <polygon points="0,-32 26,0 0,32 -26,0" fill="url(#bmRed)" stroke="#12090d" stroke-width="5" stroke-linejoin="round"/>
         <circle cx="0" cy="0" r="15" fill="url(#bmCore)" stroke="#12090d" stroke-width="4"/>
         <circle cx="-4" cy="-4" r="4.5" fill="#ffffff" opacity="0.85"/>
@@ -736,14 +660,12 @@
   }
 
   function createSealFloorTexture() {
-    // Ground fire-seal formation for 封魔斩 Ultimate (红莲炎印光阵)
     const canvas = document.createElement('canvas');
     canvas.width = 512;
     canvas.height = 512;
     const ctx = canvas.getContext('2d');
     ctx.translate(256, 256);
 
-    // Outer double ring
     ctx.strokeStyle = 'rgba(255, 86, 48, 0.92)';
     ctx.lineWidth = 8;
     ctx.beginPath(); ctx.arc(0, 0, 236, 0, Math.PI * 2); ctx.stroke();
@@ -752,7 +674,6 @@
     ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(0, 0, 212, 0, Math.PI * 2); ctx.stroke();
 
-    // 8-point tokusatsu star octagon
     ctx.strokeStyle = 'rgba(255, 118, 56, 0.82)';
     ctx.lineWidth = 5;
     for (let r = 0; r < 2; r++) {
@@ -762,7 +683,6 @@
       ctx.restore();
     }
 
-    // Inner ring + glowing 「炎」 character
     ctx.fillStyle = 'rgba(224, 34, 44, 0.24)';
     ctx.beginPath(); ctx.arc(0, 0, 126, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#ffdf78';
@@ -845,7 +765,6 @@
     const ctx = canvas.getContext('2d');
     ctx.translate(128, 128);
 
-    // Swirling dark-violet shadow rift vortex
     const g = ctx.createRadialGradient(0, 0, 12, 0, 0, 120);
     g.addColorStop(0, 'rgba(18, 6, 32, 0.98)');
     g.addColorStop(0.45, 'rgba(92, 24, 148, 0.88)');
@@ -856,7 +775,6 @@
     ctx.arc(0, 0, 120, 0, Math.PI * 2);
     ctx.fill();
 
-    // Jagged dimensional spiral arcs
     for (let i = 0; i < 6; i++) {
       ctx.save();
       ctx.rotate((i * Math.PI) / 3);
@@ -868,7 +786,6 @@
       ctx.restore();
     }
 
-    // Inner glowing rift eye
     ctx.fillStyle = '#08030f';
     ctx.beginPath();
     ctx.ellipse(0, 0, 26, 46, 0, 0, Math.PI * 2);
@@ -912,11 +829,9 @@
     }
 
     if (style === 'harbor') {
-      // Coastal dock steel seams + faint amber warning ticks
       ctx.fillStyle = 'rgba(255, 206, 86, 0.14)';
       for (let x = 0; x < 512; x += 128) ctx.fillRect(x, 0, 26, 8);
     } else if (style === 'shadow_realm') {
-      // Subtle glowing crimson-violet obsidian rune intersections
       ctx.fillStyle = 'rgba(255, 86, 168, 0.22)';
       for (let x = 64; x < 512; x += 128) {
         for (let y = 64; y < 512; y += 128) {
