@@ -1555,8 +1555,9 @@
     const x = pt.x, z = pt.z;
 
     const waveScale = 1 + Math.floor(state.elapsed / 45) * 0.16;
+    const bossScale = 1 + (state.level - 1) * 0.22;
     const spec = isBoss
-      ? { hp: 1350, speed: 2.35, height: 4.15, shadow: 1.48, radius: 1.5 }
+      ? { hp: Math.round(1350 * bossScale), speed: 2.35, height: 4.15, shadow: 1.48, radius: 1.5 }
       : kind === 'brute'
         ? { hp: Math.round(150 * waveScale), speed: 1.68, height: 2.6, shadow: 0.96, radius: 1.05 }
         : kind === 'ranger'
