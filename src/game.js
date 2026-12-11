@@ -19,6 +19,8 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ARENA_RADIUS = World.WORLD_HALF;
   const BOSS_SPAWN_TIME = 150;
+  // Boss 战目标时长（秒）：血量按玩家实测 DPS 倒推，让战斗稳定在这个量级
+  const BOSS_FIGHT_TARGET = 35;
 
   // ---- Audio Synth (Layered Tokusatsu Action SFX, Zero External Files) ----
   let audioCtx = null;
@@ -1036,6 +1038,12 @@
     crystalStreak: 0,
     crystalStreakTimer: 0,
     comboStage: 0,
+    // 实测输出计量：用于按玩家真实单目标 DPS 倒推 Boss 血量，不再靠估算
+    dpsBuckets: [],
+    dpsTimer: 0,
+    dpsEnemyMap: new Map(),
+    bossFightStart: 0,
+    bossFightSec: 0,
     hitstop: 0,
     slowMoTimer: 0,
     shake: 0,
@@ -1490,6 +1498,11 @@
     state.bossSpawned = false;
     state.bossRef = null;
     state.bossSealMode = false;
+    state.dpsBuckets = [];
+    state.dpsTimer = 0;
+    state.dpsEnemyMap = new Map();
+    state.bossFightStart = 0;
+    state.bossFightSec = 0;
     state.build = Upgrades.createEmptyBuild();
 
     const p = state.player;
@@ -1648,6 +1661,27 @@
     state.bossSealMode = false;
     state.endlessTier++;
     const boss = spawnEnemy('boss', -Math.PI / 2);
+
+    // 按实测单目标 DPS 倒推血量：目标让 Boss 战稳定在 BOSS_FIGHT_TARGET 秒
+    // Boss 血量降到 15% 进入虚弱，所以实际要打掉 85% 血量
+    // 优先用上一局真实 Boss 战反推的 DPS；没有历史数据时退回按秒峰值估算
+    const buckets = state.dpsBuckets || [];
+    const peakAvg = buckets.length
+      ? buckets.reduce((s, v) => s + v, 0) / buckets.length
+      : 0;
+    // 杂兵血量低、很快被打死，峰值会被血量上限截断，所以历史实测优先
+    const measured = save.bossDps > 0 ? save.bossDps : peakAvg;
+    if (measured > 0) {
+      const targetHp = Math.round((measured * BOSS_FIGHT_TARGET) / 0.85);
+      // 下限：不低于等级公式的 60%（防止开局没输出时 Boss 太脆），上限：不超过 12 倍
+      const floor = Math.round(boss.maxHp * 0.6);
+      const cap = boss.maxHp * 12;
+      boss.maxHp = clamp(targetHp, floor, cap);
+      boss.hp = boss.maxHp;
+    }
+    state.bossFightStart = state.elapsed;
+    state.bossFightSec = 0;
+
     if (state.runMode === 'endless' && state.endlessTier > 1) {
       boss.maxHp = Math.round(boss.maxHp * (1 + (state.endlessTier - 1) * 0.55));
       boss.hp = boss.maxHp;
@@ -1737,6 +1771,11 @@
       }
     }
 
+    // 实测单目标输出：按秒累计「对单个敌人的最高伤害」，用于倒推 Boss 血量
+    if (state.dpsEnemyMap) {
+      state.dpsEnemyMap.set(e, (state.dpsEnemyMap.get(e) || 0) + dmg);
+    }
+
     e.hp -= dmg;
     e.flashTimer = 0.1;
     e.squash = 0.28;
@@ -1810,6 +1849,12 @@
     state.sealedStones++;
     state.runStonesBanked = (state.runStonesBanked || 0) + 2;
     save.stones += 2;
+    state.bossFightSec = state.bossFightStart > 0 ? state.elapsed - state.bossFightStart : 0;
+    // 用真实 Boss 战数据反推单目标 DPS，存进存档供下一局校准
+    if (state.bossFightSec > 1.5) {
+      save.bossDps = Math.round((boss.maxHp * 0.85) / state.bossFightSec);
+      Base.writeSave(save);
+    }
     const bx = boss.x, bz = boss.z;
     // 先摘模型再跑特效/存档：任何一步抛异常都不会留下僵尸怪
     scene.remove(boss.rig.root);
@@ -2232,9 +2277,10 @@
     const totalEarned = (state.runStonesBanked || 0) + bonusKillStones;
     const secs = Math.floor(state.elapsed);
     const timeStr = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+    const bossNote = state.bossFightSec > 0 ? `首领战用时 ${Math.round(state.bossFightSec)} 秒。` : '';
     $('result-title').textContent = won ? '黑魔兽已封印！' : '铠甲耗尽能量';
     $('result-copy').textContent = won
-      ? `魔灵石归位！本局共入库 +${totalEarned} 颗魔灵石（基地总计 ${save.stones} 颗），去光影基地点亮图鉴与永久天赋吧！`
+      ? `魔灵石归位！${bossNote}本局共入库 +${totalEarned} 颗魔灵石（基地总计 ${save.stones} 颗），去光影基地点亮图鉴与永久天赋吧！`
       : `本局收集入库 +${totalEarned} 颗魔灵石（基地总计 ${save.stones} 颗）。可去光影基地升级永久天赋或换一位铠甲再战！`;
     $('res-level').textContent = `LV.${state.level}`;
     $('res-kills').textContent = `${state.kills} / ${state.sealedStones}石`;
@@ -2360,6 +2406,19 @@
     }
 
     state.elapsed += dt;
+
+    // 每秒结算一次实测单目标 DPS（取该秒内对单个敌人的最高伤害），保留最近 12 秒
+    if (state.dpsEnemyMap) {
+      state.dpsTimer += dt;
+      if (state.dpsTimer >= 1) {
+        state.dpsTimer -= 1;
+        let peak = 0;
+        for (const v of state.dpsEnemyMap.values()) if (v > peak) peak = v;
+        state.dpsBuckets.push(peak);
+        if (state.dpsBuckets.length > 12) state.dpsBuckets.shift();
+        state.dpsEnemyMap = new Map();
+      }
+    }
     if (state.comboTimer > 0) {
       state.comboTimer -= rawDt;
       if (state.comboTimer <= 0) state.comboHits = 0;

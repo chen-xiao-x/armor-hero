@@ -80,6 +80,8 @@
       bestEndlessSec: 0,
       bestCombo: 0,
       bestKills: 0,
+      // 上一次首领战实测单目标 DPS（由真实 Boss 战时长反推），用于下次 Boss 血量校准
+      bossDps: 0,
       unlockedArenas: ['plaza', 'harbor'],
       selectedArena: 'plaza',
       talents: { vitality: 0, charge: 0, power: 0, magnet: 0 },
