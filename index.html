@@ -14,6 +14,7 @@
   <script src="src/sprites.js" defer></script>
   <script src="src/upgrades.js" defer></script>
   <script src="src/game.js" defer></script>
+  <script src="src/mobile.js" defer></script>
 </head>
 <body class="mode-auto">
   <div class="stage-root">
@@ -47,7 +48,6 @@
           <strong id="clock-time">00:00</strong>
           <span id="clock-meta">波次 1 · 90s 黑魔兽 · 杀 0</span>
         </div>
-        <!-- Boss HP Bar (visible when Black Demon Beast descends) -->
         <div id="boss-hud" class="boss-hud" hidden>
           <div class="boss-row"><strong id="boss-name">黑魔兽 · 终极异能兽</strong><span id="boss-state-tag">降临战场</span></div>
           <div class="boss-meter"><div id="boss-hp-fill" class="boss-hp-fill"></div></div>
@@ -65,21 +65,34 @@
     <div id="toast-banner" class="toast-banner is-hidden" role="status" aria-live="polite"></div>
     <div id="ult-callout" class="ult-callout" aria-hidden="true">封 魔 斩</div>
 
-    <!-- Zen-Time Freeze Blue-Gold Vignette Overlay (禅定印时停滤镜) -->
     <div id="zen-overlay" class="zen-overlay" hidden aria-hidden="true"><span>禅 定 印 · 时 间 静 止</span></div>
 
-    <!-- Dynamic Tokusatsu Combo Rank Badge (A / S / SS / SSS) -->
     <aside id="combo-badge" class="combo-badge" hidden aria-live="polite">
       <strong id="combo-grade">S</strong>
       <div><span id="combo-count">24 HIT</span><small id="combo-bonus">充能 +10%</small></div>
     </aside>
 
-    <!-- Touch Virtual Joystick (auto-shown on coarse/touch screens) -->
-    <div id="touch-stick" class="touch-stick" hidden aria-label="移动摇杆">
-      <div id="touch-knob" class="touch-knob"></div>
+    <!-- Left-Half Dynamic Floating Touch Joystick Zone (Mobile / Tablet) -->
+    <div id="touch-zone-left" class="touch-zone-left" hidden aria-label="左侧移动摇杆区">
+      <div id="touch-stick" class="touch-stick" hidden>
+        <div id="touch-knob" class="touch-knob"></div>
+      </div>
     </div>
 
-    <!-- Bottom Skill Deck (4 Visually Distinct Yanlong Skills) -->
+    <!-- Gentle Portrait-to-Landscape Guide Overlay (Mobile / Tablet Portrait) -->
+    <div id="rotate-prompt" class="rotate-prompt" hidden role="dialog" aria-label="建议横屏游玩">
+      <div class="rotate-card">
+        <div class="rotate-icon" aria-hidden="true">📱 ↻</div>
+        <h3>建议横屏游玩，体验更佳</h3>
+        <p>横屏模式下视野更开阔，左手浮动摇杆 + 右侧圆形技能轮盘操作更顺手。</p>
+        <div class="rotate-actions">
+          <button id="btn-go-landscape" class="btn-primary" type="button">一键全屏横屏</button>
+          <button id="btn-stay-portrait" class="btn-secondary" type="button">先竖屏玩</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Skill Deck (Desktop: 4 Cards | Mobile/Tablet: Right-Side Arc Circular Skill Wheel!) -->
     <nav class="skill-deck" aria-label="技能栏">
       <button id="slot-dash" class="skill-slot is-dash" type="button">
         <strong>焰影瞬步</strong>
@@ -97,19 +110,21 @@
         <span class="cd-mask"></span>
       </button>
       <button id="slot-ult" class="skill-slot is-ult" type="button">
+        <svg class="ult-ring-svg" viewBox="0 0 84 84" aria-hidden="true">
+          <circle class="ult-ring-bg" cx="42" cy="42" r="38"/>
+          <circle id="ult-ring-progress" class="ult-ring-fg" cx="42" cy="42" r="38"/>
+        </svg>
         <strong>封魔斩 · 必杀</strong>
         <small>R · 炎阵十字斩</small>
         <span class="cd-mask"></span>
       </button>
     </nav>
 
-    <!-- Tactical Corner Radar Minimap (for 68x68m Open World!) -->
     <div id="minimap-wrap" class="minimap-wrap" aria-hidden="true">
       <canvas id="minimap-canvas" width="124" height="124"></canvas>
       <span>战场雷达</span>
     </div>
 
-    <!-- Start Overlay (Light-Shadow Summoning 台: 3 Playable Season 1 Armor Heroes!) -->
     <section id="start-overlay" class="overlay-backdrop" aria-labelledby="start-title">
       <div class="modal-box modal-wide">
         <h1 id="start-title">铠甲勇士 · 影界突围</h1>
@@ -152,7 +167,6 @@
       </div>
     </section>
 
-    <!-- Level-Up / Chest 3-Choice Upgrade Overlay (PokéBonk-style Evolution Cards) -->
     <section id="upgrade-overlay" class="overlay-backdrop" hidden aria-labelledby="upgrade-title">
       <div class="upgrade-modal">
         <div class="upgrade-head">
@@ -169,7 +183,6 @@
       </div>
     </section>
 
-    <!-- End Overlay -->
     <section id="result-overlay" class="overlay-backdrop" hidden aria-labelledby="result-title">
       <div class="modal-box modal-wide">
         <h2 id="result-title">魔灵石已封印！</h2>
@@ -188,7 +201,6 @@
       </div>
     </section>
 
-    <!-- Light-Shadow Base & Shadow Stone Bestiary Modal -->
     <section id="base-overlay" class="overlay-backdrop" hidden aria-labelledby="base-title">
       <div class="base-modal">
         <div class="base-head">
@@ -213,7 +225,6 @@
       </div>
     </section>
 
-    <!-- Stage B2: Character Preview & PNG Drop-in Studio Drawer -->
     <aside id="studio-drawer" class="studio-drawer" hidden aria-label="角色检视与换图台">
       <div>
         <h2>角色检视与换图台</h2>
