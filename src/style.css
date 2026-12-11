@@ -48,7 +48,6 @@ body.mode-auto #game-canvas {
   cursor: default;
 }
 
-/* Floating crisp 2D damage numbers layer */
 #float-layer {
   position: absolute;
   inset: 0;
@@ -242,7 +241,6 @@ body.mode-auto #game-canvas {
   border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
-/* Top Center Match Timer + Boss HP Bar */
 .center-stack {
   display: flex;
   flex-direction: column;
@@ -323,7 +321,6 @@ body.mode-auto #game-canvas {
   background: linear-gradient(90deg, #e59819, #ffe566);
 }
 
-/* Five-Element Wu-Xing Mini Bar (火 木 水 土 金) */
 .wuxing-bar {
   display: flex;
   gap: 5px;
@@ -349,7 +346,6 @@ body.mode-auto #game-canvas {
   box-shadow: 0 0 8px color-mix(in srgb, var(--el-color) 42%, transparent);
 }
 
-/* Live Build Strip */
 .build-strip {
   display: flex;
   flex-wrap: wrap;
@@ -393,7 +389,6 @@ body.mode-auto #game-canvas {
   color: var(--silver-muted);
 }
 
-/* Top Right Actions */
 .top-actions {
   display: flex;
   align-items: center;
@@ -504,7 +499,6 @@ body.mode-auto #game-canvas {
   box-shadow: 0 0 20px rgba(255, 92, 38, 0.55);
 }
 
-/* Combat Toast */
 .toast-banner {
   position: absolute;
   left: 50%;
@@ -525,7 +519,6 @@ body.mode-auto #game-canvas {
   opacity: 0;
 }
 
-/* Dramatic Ultimate Banner */
 .ult-callout {
   position: absolute;
   left: 50%;
@@ -551,7 +544,6 @@ body.mode-auto #game-canvas {
   transform: translate(-50%, -50%) scale(1);
 }
 
-/* Start & End Overlays */
 .overlay-backdrop {
   position: absolute;
   inset: 0;
@@ -678,7 +670,6 @@ body.mode-auto #game-canvas {
   }
 }
 
-/* Zen-Time Freeze Overlay (禅定印 4s 时停!) */
 .zen-overlay {
   position: absolute;
   inset: 0;
@@ -708,7 +699,6 @@ body.mode-auto #game-canvas {
   box-shadow: 0 0 18px rgba(72, 210, 255, 0.55);
 }
 
-/* Dynamic Tokusatsu Combo Grade Badge (A / S / SS / SSS) */
 .combo-badge {
   position: absolute;
   right: 18px;
@@ -760,17 +750,58 @@ body.mode-auto #game-canvas {
   color: #7df5eb;
 }
 
-/* Touch Virtual Joystick */
-.touch-stick {
+/* SVG Ultimate Ring (hidden on desktop cards, visible on circular touch wheel) */
+.ult-ring-svg {
+  display: none;
   position: absolute;
-  left: 22px;
-  bottom: 92px;
-  width: 104px;
-  height: 104px;
-  border-radius: 50%;
-  background: rgba(12, 20, 34, 0.52);
-  border: 2px solid rgba(200, 224, 248, 0.36);
+  inset: -3px;
+  width: calc(100% + 6px);
+  height: calc(100% + 6px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.ult-ring-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 4;
+}
+
+.ult-ring-fg {
+  fill: none;
+  stroke: #ffd866;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-dasharray: 238.76;
+  stroke-dashoffset: 155;
+  transition: stroke-dashoffset 0.14s ease-out;
+}
+
+/* Left-Half Floating Touch Joystick Zone */
+.touch-zone-left {
+  position: absolute;
+  left: 0;
+  top: 76px;
+  bottom: 0;
+  width: 46vw;
   touch-action: none;
+  z-index: 10;
+}
+
+.touch-zone-left[hidden] {
+  display: none;
+}
+
+.touch-stick {
+  position: fixed;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(20, 32, 52, 0.25), rgba(12, 20, 34, 0.62));
+  border: 2px solid rgba(200, 224, 248, 0.48);
+  box-shadow: 0 0 18px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
   z-index: 13;
 }
 
@@ -782,13 +813,292 @@ body.mode-auto #game-canvas {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
   background: radial-gradient(circle at 35% 35%, #ffffff, #ff8838);
   border: 2px solid #ffe49c;
   pointer-events: none;
+}
+
+/* Portrait-to-Landscape Prompt Overlay */
+.rotate-prompt {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(6, 10, 18, 0.86);
+  backdrop-filter: blur(8px);
+}
+
+.rotate-prompt[hidden] {
+  display: none;
+}
+
+.rotate-card {
+  width: min(360px, 100%);
+  padding: 24px 22px;
+  text-align: center;
+  background: rgba(12, 20, 34, 0.96);
+  border: 1px solid rgba(255, 206, 108, 0.45);
+  border-top: 4px solid var(--yanlong-flame);
+}
+
+.rotate-icon {
+  font-size: 34px;
+  margin-bottom: 10px;
+}
+
+.rotate-card h3 {
+  font-size: 19px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.rotate-card p {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #b7c8dd;
+}
+
+.rotate-actions {
+  margin-top: 18px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Mobile & Tablet Touch / Landscape Circular Skill Wheel Layout */
+@media (pointer: coarse), (max-width: 960px) and (max-height: 560px) {
+  .skill-deck {
+    left: auto;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    transform: none;
+    width: 196px;
+    height: 196px;
+    display: block;
+    pointer-events: none;
+  }
+
+  .skill-deck .skill-slot {
+    position: absolute;
+    pointer-events: auto;
+    min-width: 0;
+    padding: 0;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border-width: 2.5px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.52);
+    background: radial-gradient(circle at 35% 30%, rgba(30, 46, 70, 0.94), rgba(10, 17, 29, 0.92));
+    touch-action: manipulation;
+  }
+
+  .skill-deck .skill-slot:active {
+    transform: scale(0.92);
+  }
+
+  .skill-deck .skill-slot strong {
+    font-size: 12.5px;
+    line-height: 1.15;
+    padding: 0 4px;
+    white-space: normal;
+  }
+
+  .skill-deck .skill-slot small {
+    display: none;
+  }
+
+  .skill-deck .skill-slot .cd-mask {
+    border-radius: 50%;
+    font-size: 14px;
+  }
+
+  #slot-ult {
+    right: 4px;
+    bottom: 4px;
+    width: 78px;
+    height: 78px;
+    border-color: #ff6e38;
+    background: radial-gradient(circle at 35% 30%, rgba(196, 32, 38, 0.92), rgba(28, 12, 18, 0.95));
+  }
+
+  #slot-ult .ult-ring-svg {
+    display: block;
+  }
+
+  #slot-ult strong {
+    font-size: 13.5px;
+    color: #fff6dc;
+  }
+
+  #slot-dash {
+    right: 98px;
+    bottom: 8px;
+    width: 58px;
+    height: 58px;
+    border-color: #56d4e8;
+  }
+
+  #slot-boom {
+    right: 84px;
+    bottom: 78px;
+    width: 60px;
+    height: 60px;
+    border-color: #ff7a26;
+  }
+
+  #slot-punch {
+    right: 12px;
+    bottom: 98px;
+    width: 58px;
+    height: 58px;
+    border-color: #ffd23f;
+  }
+
+  .minimap-wrap {
+    top: 56px;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: auto;
+    width: 90px;
+  }
+
+  .minimap-wrap canvas {
+    width: 86px;
+    height: 86px;
+  }
+
+  .combo-badge {
+    right: auto;
+    left: 50%;
+    top: 64px;
+    transform: translateX(-50%);
+    padding: 5px 11px;
+  }
+
+  .combo-badge strong {
+    font-size: 22px;
+  }
+
+  .top-bar {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    gap: 6px;
+  }
+
+  .status-cluster {
+    min-width: 170px;
+    gap: 5px;
+  }
+
+  .hero-hud {
+    padding: 6px 9px;
+    gap: 7px;
+  }
+
+  .emblem {
+    width: 28px;
+    height: 28px;
+    font-size: 15px;
+  }
+
+  .control-switch {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  .control-switch kbd {
+    display: none;
+  }
+
+  .match-clock {
+    padding: 5px 12px;
+  }
+
+  .match-clock strong {
+    font-size: 18px;
+  }
+
+  .hud-btn {
+    padding: 6px 9px;
+    font-size: 11.5px;
+  }
+
+  .modal-box,
+  .upgrade-modal,
+  .base-modal {
+    padding: 16px 18px;
+  }
+
+  .key-grid {
+    display: none;
+  }
+}
+
+/* Also force circular wheel when JS detects touchstart on hybrid devices */
+body.is-touch-ui .skill-deck {
+  left: auto;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: none;
+  width: 196px;
+  height: 196px;
+  display: block;
+  pointer-events: none;
+}
+body.is-touch-ui .skill-deck .skill-slot {
+  position: absolute;
+  pointer-events: auto;
+  min-width: 0;
+  padding: 0;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-width: 2.5px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.52);
+  background: radial-gradient(circle at 35% 30%, rgba(30, 46, 70, 0.94), rgba(10, 17, 29, 0.92));
+}
+body.is-touch-ui .skill-deck .skill-slot strong { font-size: 12.5px; line-height: 1.15; padding: 0 4px; white-space: normal; }
+body.is-touch-ui .skill-deck .skill-slot small { display: none; }
+body.is-touch-ui .skill-deck .skill-slot .cd-mask { border-radius: 50%; font-size: 14px; }
+body.is-touch-ui #slot-ult { right: 4px; bottom: 4px; width: 78px; height: 78px; border-color: #ff6e38; background: radial-gradient(circle at 35% 30%, rgba(196, 32, 38, 0.92), rgba(28, 12, 18, 0.95)); }
+body.is-touch-ui #slot-ult .ult-ring-svg { display: block; }
+body.is-touch-ui #slot-ult strong { font-size: 13.5px; color: #fff6dc; }
+body.is-touch-ui #slot-dash { right: 98px; bottom: 8px; width: 58px; height: 58px; border-color: #56d4e8; }
+body.is-touch-ui #slot-boom { right: 84px; bottom: 78px; width: 60px; height: 60px; border-color: #ff7a26; }
+body.is-touch-ui #slot-punch { right: 12px; bottom: 98px; width: 58px; height: 58px; border-color: #ffd23f; }
+body.is-touch-ui .minimap-wrap { top: 56px; right: max(12px, env(safe-area-inset-right)); bottom: auto; width: 90px; }
+body.is-touch-ui .minimap-wrap canvas { width: 86px; height: 86px; }
+body.is-touch-ui .combo-badge { right: auto; left: 50%; top: 64px; transform: translateX(-50%); padding: 5px 11px; }
+
+/* Ultra-compact modals on mobile landscape (height <= 500px) */
+@media (max-height: 500px) {
+  .overlay-backdrop { padding: 8px 12px; }
+  .modal-box, .upgrade-modal, .base-modal { padding: 12px 16px; max-height: calc(100vh - 16px); }
+  .modal-box h1, .modal-box h2 { font-size: 20px; }
+  .modal-lead { margin-top: 4px; font-size: 12px; line-height: 1.4; }
+  .hero-select-grid { margin-top: 8px; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .hero-pick { padding: 6px 8px; gap: 2px; }
+  .arena-select-strip { margin-top: 6px; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .modal-actions { margin-top: 10px; gap: 8px; }
+  .btn-primary, .btn-secondary { padding: 8px 14px; font-size: 13px; }
+  .upgrade-cards { margin-top: 10px; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .u-card { padding: 10px; gap: 6px; }
+  .u-card h3 { font-size: 14px; }
+  .u-card p { font-size: 11.5px; line-height: 1.4; }
 }
 
 .mode-select-row {
@@ -892,7 +1202,6 @@ body.mode-auto #game-canvas {
   border-style: dashed;
 }
 
-/* Light-Shadow Base Modal */
 .base-modal {
   width: min(860px, 100%);
   max-height: calc(100vh - 28px);
@@ -1065,7 +1374,6 @@ body.mode-auto #game-canvas {
   }
 }
 
-/* PokéBonk-style 3-Choice Level-Up Modal */
 .upgrade-modal {
   width: min(820px, 100%);
   max-height: calc(100vh - 28px);
@@ -1352,7 +1660,6 @@ body.mode-auto #game-canvas {
   color: #ffe28a;
 }
 
-/* Stage B2: Character Preview & PNG Drop-in Drawer */
 .studio-drawer {
   position: absolute;
   top: 66px;
@@ -1509,7 +1816,7 @@ body.mode-auto #game-canvas {
     grid-template-columns: 1fr;
   }
 }
-/* Offline, reviewed Armor Hero reference gallery. */
+
 .studio-reference-link {
   display: block;
   margin-top: 12px;
