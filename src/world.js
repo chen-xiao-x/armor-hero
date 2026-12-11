@@ -1,0 +1,520 @@
+(() => {
+  'use strict';
+
+  const T = window.THREE;
+  if (!T) throw new Error('ArmorWorld requires window.THREE');
+
+  const WORLD_HALF = 34; // 68m x 68m spacious open battlefield (~4x previous arena area!)
+
+  // ---- Seamless 9-way Wrapped Procedural Ground Texture (inspired by bloodmoon-survivors) ----
+  function makeSeamlessGround(themeId) {
+    const S = 512;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const ctx = c.getContext('2d');
+
+    const wrap = fn => {
+      for (let ox = -1; ox <= 1; ox++) {
+        for (let oy = -1; oy <= 1; oy++) fn(ox * S, oy * S);
+      }
+    };
+
+    if (themeId === 'plaza') {
+      // Bright Daytime City Plaza Paving (clean light warm stone tiles!)
+      ctx.fillStyle = '#aeb9c4';
+      ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 48; i++) {
+        const x = Math.random() * S, y = Math.random() * S, r = 34 + Math.random() * 68;
+        const light = Math.random() > 0.45;
+        wrap((dx, dy) => {
+          const g = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+          g.addColorStop(0, light ? 'rgba(242,248,255,0.22)' : 'rgba(116,130,148,0.18)');
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+      // Subtle stone tile grid
+      ctx.strokeStyle = 'rgba(72, 86, 104, 0.28)';
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i <= S; i += 64) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, S); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
+      }
+      // Subtle diagonal decorative plaza inlay every 256px
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(4, 4, 248, 248);
+      ctx.strokeRect(260, 260, 248, 248);
+      // Fine stone speckle
+      for (let i = 0; i < 6500; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(55,68,84,0.07)';
+        ctx.fillRect(Math.random() * S, Math.random() * S, 2, 2);
+      }
+    } else if (themeId === 'harbor') {
+      // Sunset Industrial Dock Concrete (warm weathered grey-slate + painted safety stripes!)
+      ctx.fillStyle = '#6f7985';
+      ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 56; i++) {
+        const x = Math.random() * S, y = Math.random() * S, r = 30 + Math.random() * 75;
+        const warm = Math.random() > 0.5;
+        wrap((dx, dy) => {
+          const g = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+          g.addColorStop(0, warm ? 'rgba(186,154,124,0.16)' : 'rgba(38,48,60,0.2)');
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+      // Large industrial concrete slab seams
+      ctx.strokeStyle = 'rgba(28, 36, 46, 0.42)';
+      ctx.lineWidth = 3;
+      for (let i = 0; i <= S; i += 128) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, S); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
+      }
+      // Painted harbor yellow lane dashes
+      ctx.fillStyle = 'rgba(245, 194, 66, 0.34)';
+      ctx.fillRect(248, 16, 14, 96);
+      ctx.fillRect(248, 272, 14, 96);
+      for (let i = 0; i < 8000; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(215,220,230,0.06)' : 'rgba(20,24,30,0.08)';
+        ctx.fillRect(Math.random() * S, Math.random() * S, 2, 2);
+      }
+    } else {
+      // Shadow Realm Volcanic Obsidian Ground (readable violet-slate + glowing crimson-magenta rune seams!)
+      ctx.fillStyle = '#382246';
+      ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 60; i++) {
+        const x = Math.random() * S, y = Math.random() * S, r = 28 + Math.random() * 72;
+        const glow = Math.random() > 0.55;
+        wrap((dx, dy) => {
+          const g = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+          g.addColorStop(0, glow ? 'rgba(176,66,138,0.2)' : 'rgba(18,8,28,0.28)');
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+      ctx.strokeStyle = 'rgba(235, 92, 162, 0.32)';
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i <= S; i += 128) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, S); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255, 112, 178, 0.36)';
+      for (let x = 64; x < S; x += 128) {
+        for (let y = 64; y < S; y += 128) {
+          ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      for (let i = 0; i < 7000; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(200,150,235,0.07)' : 'rgba(12,6,20,0.1)';
+        ctx.fillRect(Math.random() * S, Math.random() * S, 2, 2);
+      }
+    }
+
+    const tex = new T.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = T.RepeatWrapping;
+    tex.repeat.set(16, 16);
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  function makeSkyEnvironment(renderer, stops) {
+    const W = 512, H = 256;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    stops.forEach(([p, col]) => g.addColorStop(p, col));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    const tex = new T.CanvasTexture(c);
+    tex.mapping = T.EquirectangularReflectionMapping;
+    tex.colorSpace = T.SRGBColorSpace;
+
+    let envMap = null;
+    try {
+      const pmrem = new T.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      envMap = pmrem.fromEquirectangular(tex).texture;
+      pmrem.dispose();
+    } catch { /* fallback to direct lighting */ }
+    return { skyTex: tex, envMap };
+  }
+
+  function buildWorld(scene, renderer, hemiLight, sunLight, themeId = 'plaza') {
+    const group = new T.Group();
+    const obstacles = []; // { x, z, hw, hd, color } AABB colliders for smooth tactical movement!
+    scene.add(group);
+
+    let emberColor = '#ffe8a8';
+    let bgHex = '#74b6ea';
+    let fogHex = '#9ecdf0';
+    let skyStops = [[0, '#3a88d6'], [0.48, '#8ec8f5'], [0.64, '#dceefb'], [1, '#6c8f68']];
+
+    if (themeId === 'harbor') {
+      bgHex = '#c86c48';
+      fogHex = '#9e5d4c';
+      emberColor = '#ffd080';
+      skyStops = [[0, '#1e3259'], [0.35, '#7a4566'], [0.54, '#e0723e'], [0.68, '#f5b85d'], [1, '#263647']];
+      hemiLight.color.set('#ffd2a6');
+      hemiLight.groundColor.set('#36495c');
+      hemiLight.intensity = 1.35;
+      sunLight.color.set('#ffbe70');
+      sunLight.intensity = 2.15;
+      sunLight.position.set(28, 18, -26);
+    } else if (themeId === 'shadow_realm') {
+      bgHex = '#230d2e';
+      fogHex = '#2a1036';
+      emberColor = '#ff5e96';
+      skyStops = [[0, '#160722'], [0.42, '#3d1245'], [0.58, '#8f1f52'], [0.75, '#2b1033'], [1, '#14081c']];
+      hemiLight.color.set('#d484d8');
+      hemiLight.groundColor.set('#2c1638');
+      hemiLight.intensity = 1.35;
+      sunLight.color.set('#ff99c2');
+      sunLight.intensity = 1.85;
+      sunLight.position.set(-18, 28, 16);
+    } else {
+      // Bright Sunny Daytime City Plaza & Green Park!
+      hemiLight.color.set('#d9f0ff');
+      hemiLight.groundColor.set('#5a7a52');
+      hemiLight.intensity = 1.45;
+      sunLight.color.set('#fff5d6');
+      sunLight.intensity = 2.25;
+      sunLight.position.set(-22, 34, 24);
+    }
+
+    const { skyTex, envMap } = makeSkyEnvironment(renderer, skyStops);
+    scene.background = skyTex;
+    if (envMap) scene.environment = envMap;
+    scene.fog = new T.Fog(fogHex, 42, 118);
+
+    // ---- Vast Ground + Outer Lawn / Sea / Void Apron ----
+    const groundTex = makeSeamlessGround(themeId);
+    const ground = new T.Mesh(
+      new T.PlaneGeometry(WORLD_HALF * 2 + 4, WORLD_HALF * 2 + 4),
+      new T.MeshStandardMaterial({ map: groundTex, roughness: 0.88, metalness: 0.08 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = 0;
+    group.add(ground);
+
+    // Outer Surround Plane (Lush Green Park / Deep Harbor Ocean / Shadow Chasm)
+    const surroundColor = themeId === 'plaza' ? '#4c8c46' : themeId === 'harbor' ? '#1c4c6b' : '#1b0b24';
+    const surround = new T.Mesh(
+      new T.PlaneGeometry(240, 240),
+      new T.MeshStandardMaterial({ color: surroundColor, roughness: themeId === 'harbor' ? 0.3 : 0.92, metalness: themeId === 'harbor' ? 0.45 : 0.04 })
+    );
+    surround.rotation.x = -Math.PI / 2;
+    surround.position.y = -0.18;
+    group.add(surround);
+
+    // Clear Perimeter Curb / Border Line
+    const borderMat = new T.MeshStandardMaterial({
+      color: themeId === 'plaza' ? '#e2e8f0' : themeId === 'harbor' ? '#e8b030' : '#ff3c7a',
+      roughness: 0.6, metalness: 0.2
+    });
+    const bLen = WORLD_HALF * 2 + 1.2;
+    for (const [bx, bz, sx, sz] of [
+      [0, -WORLD_HALF - 0.5, bLen, 0.8],
+      [0, WORLD_HALF + 0.5, bLen, 0.8],
+      [-WORLD_HALF - 0.5, 0, 0.8, bLen],
+      [WORLD_HALF + 0.5, 0, 0.8, bLen]
+    ]) {
+      const curb = new T.Mesh(new T.BoxGeometry(sx, 0.55, sz), borderMat);
+      curb.position.set(bx, 0.25, bz);
+      group.add(curb);
+    }
+
+    function addObstacle(x, z, w, h, d, mesh, mapColor) {
+      mesh.position.set(x, 0, z);
+      group.add(mesh);
+      obstacles.push({ x, z, hw: w / 2, hd: d / 2, color: mapColor });
+    }
+
+    // ---- Theme-Specific Landmarks, Walkable Cover Obstacles & Far Scenery ----
+    if (themeId === 'plaza') {
+      // 1. Center Plaza Tactical Circle Decal (subtle light-blue & cream marble compass)
+      const compass = new T.Mesh(
+        new T.RingGeometry(8.5, 9.1, 64),
+        new T.MeshBasicMaterial({ color: '#eef4fa', transparent: true, opacity: 0.55, side: T.DoubleSide })
+      );
+      compass.rotation.x = -Math.PI / 2;
+      compass.position.y = 0.015;
+      group.add(compass);
+
+      // 2. 6 Walkable Park Planters with Lush Low-Poly Trees inside the 68x68 Plaza!
+      const planterPositions = [
+        [-15, -14], [15, -14], [-15, 14], [15, 14], [0, -22], [0, 22]
+      ];
+      const stoneMat = new T.MeshStandardMaterial({ color: '#d8e0e8', roughness: 0.8 });
+      const soilMat = new T.MeshStandardMaterial({ color: '#457a3c', roughness: 0.95 });
+      const trunkMat = new T.MeshStandardMaterial({ color: '#6e4c36', roughness: 0.95 });
+      const leafMat1 = new T.MeshStandardMaterial({ color: '#3b8c42', roughness: 0.85, flatShading: true });
+      const leafMat2 = new T.MeshStandardMaterial({ color: '#54ab52', roughness: 0.85, flatShading: true });
+
+      for (const [px, pz] of planterPositions) {
+        const g = new T.Group();
+        const base = new T.Mesh(new T.BoxGeometry(4.4, 0.85, 4.4), stoneMat);
+        base.position.y = 0.42; g.add(base);
+        const lawn = new T.Mesh(new T.BoxGeometry(3.8, 0.16, 3.8), soilMat);
+        lawn.position.y = 0.88; g.add(lawn);
+        const trunk = new T.Mesh(new T.CylinderGeometry(0.28, 0.4, 2.2, 7), trunkMat);
+        trunk.position.y = 1.9; g.add(trunk);
+        const crown1 = new T.Mesh(new T.DodecahedronGeometry(1.55, 0), leafMat1);
+        crown1.position.set(0, 3.4, 0); g.add(crown1);
+        const crown2 = new T.Mesh(new T.DodecahedronGeometry(1.1, 0), leafMat2);
+        crown2.position.set(0.65, 4.05, 0.3); g.add(crown2);
+        addObstacle(px, pz, 4.4, 1.2, 4.4, g, '#4db85c');
+      }
+
+      // 3. Perimeter Park Trees & Bright Daytime City Towers
+      const towerColors = ['#8ea6bf', '#a3b8cc', '#7b94ad', '#b8c8d8'];
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        const dist = WORLD_HALF + 16 + (i % 3) * 8;
+        const w = 6 + (i % 4) * 2.5, h = 16 + ((i * 9) % 24);
+        const tower = new T.Mesh(
+          new T.BoxGeometry(w, h, w),
+          new T.MeshStandardMaterial({ color: towerColors[i % towerColors.length], roughness: 0.72, metalness: 0.12 })
+        );
+        tower.position.set(Math.cos(a) * dist, h / 2 - 2, Math.sin(a) * dist);
+        group.add(tower);
+
+        // Ring of lush park trees just outside the curb
+        const tr = WORLD_HALF + 4.5 + (i % 2) * 3;
+        const tx = Math.cos(a + 0.12) * tr, tz = Math.sin(a + 0.12) * tr;
+        const tStem = new T.Mesh(new T.CylinderGeometry(0.25, 0.38, 2.5, 6), trunkMat);
+        tStem.position.set(tx, 1.1, tz); group.add(tStem);
+        const tTop = new T.Mesh(new T.ConeGeometry(1.85, 3.6, 7), i % 2 ? leafMat1 : leafMat2);
+        tTop.position.set(tx, 3.8, tz); group.add(tTop);
+      }
+    } else if (themeId === 'harbor') {
+      // 1. Tactical Walkable Shipping Containers scattered inside the 68x68 Harbor Deck!
+      const containers = [
+        { x: -16, z: -13, w: 6.4, d: 2.8, c: '#b83c34', stack: true },
+        { x:  16, z: -12, w: 2.8, d: 6.4, c: '#266d85', stack: true },
+        { x: -15, z:  15, w: 2.8, d: 6.4, c: '#c98826', stack: false },
+        { x:  16, z:  14, w: 6.4, d: 2.8, c: '#2e587a', stack: true },
+        { x:   0, z: -22, w: 6.8, d: 2.8, c: '#a8342e', stack: false },
+        { x:   0, z:  22, w: 6.8, d: 2.8, c: '#256c82', stack: false }
+      ];
+      for (const ct of containers) {
+        const g = new T.Group();
+        const mat = new T.MeshStandardMaterial({ color: ct.c, roughness: 0.68, metalness: 0.3 });
+        const b1 = new T.Mesh(new T.BoxGeometry(ct.w, 2.5, ct.d), mat);
+        b1.position.y = 1.25; g.add(b1);
+        // Subtle corrugated container trim stripe
+        const stripe = new T.Mesh(new T.BoxGeometry(ct.w + 0.08, 0.25, ct.d + 0.08), new T.MeshBasicMaterial({ color: '#f2d06b' }));
+        stripe.position.y = 2.15; g.add(stripe);
+        if (ct.stack) {
+          const b2 = new T.Mesh(new T.BoxGeometry(ct.w * 0.94, 2.3, ct.d * 0.94), new T.MeshStandardMaterial({ color: '#3b4f66', roughness: 0.7, metalness: 0.3 }));
+          b2.position.set(0.2, 3.65, 0); b2.rotation.y = 0.05; g.add(b2);
+        }
+        addObstacle(ct.x, ct.z, ct.w, 2.5, ct.d, g, '#e89d38');
+      }
+
+      // 2. Iconic Giant Cargo Ship Hull ("WAN LI" homage to Photo 5!) docked along North Pier
+      const shipGroup = new T.Group();
+      const hull = new T.Mesh(new T.BoxGeometry(58, 12, 12), new T.MeshStandardMaterial({ color: '#394c5e', roughness: 0.72, metalness: 0.35 }));
+      hull.position.set(0, 5.2, -WORLD_HALF - 11); shipGroup.add(hull);
+      const redLine = new T.Mesh(new T.BoxGeometry(58.4, 2.2, 12.2), new T.MeshStandardMaterial({ color: '#9c2d2a', roughness: 0.8 }));
+      redLine.position.set(0, 0.9, -WORLD_HALF - 11); shipGroup.add(redLine);
+      const bridge = new T.Mesh(new T.BoxGeometry(12, 11, 9), new T.MeshStandardMaterial({ color: '#dce4ec', roughness: 0.6 }));
+      bridge.position.set(16, 15, -WORLD_HALF - 11); shipGroup.add(bridge);
+      group.add(shipGroup);
+
+      // 3. Harbor Gantry Cranes on East & West Piers
+      const craneMat = new T.MeshStandardMaterial({ color: '#d98a2b', roughness: 0.65, metalness: 0.35 });
+      for (const sx of [-WORLD_HALF - 6, WORLD_HALF + 6]) {
+        for (const sz of [-16, 14]) {
+          const leg1 = new T.Mesh(new T.BoxGeometry(0.9, 14, 0.9), craneMat);
+          leg1.position.set(sx, 7, sz - 3); group.add(leg1);
+          const leg2 = new T.Mesh(new T.BoxGeometry(0.9, 14, 0.9), craneMat);
+          leg2.position.set(sx, 7, sz + 3); group.add(leg2);
+          const boom = new T.Mesh(new T.BoxGeometry(12, 0.9, 1.2), craneMat);
+          boom.position.set(sx + (sx < 0 ? 3 : -3), 13.5, sz); group.add(boom);
+        }
+      }
+    } else {
+      // Shadow Realm: 6 Walkable Glowing Obsidian Crystal Monoliths inside the 68x68 Realm!
+      const crystalPos = [[-16, -15], [16, -15], [-16, 15], [16, 15], [0, -23], [0, 23]];
+      const rockMat = new T.MeshStandardMaterial({ color: '#422056', roughness: 0.55, metalness: 0.42, flatShading: true });
+      const veinMat = new T.MeshBasicMaterial({ color: '#ff428e' });
+      for (const [cx, cz] of crystalPos) {
+        const g = new T.Group();
+        const pillar = new T.Mesh(new T.OctahedronGeometry(2.1, 0), rockMat);
+        pillar.scale.set(1.0, 2.2, 1.0);
+        pillar.position.y = 2.2; g.add(pillar);
+        const ring = new T.Mesh(new T.TorusGeometry(1.9, 0.1, 6, 20), veinMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.25; g.add(ring);
+        addObstacle(cx, cz, 3.6, 3.0, 3.6, g, '#e84898');
+      }
+      // Distant floating shadow monolith spires
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const r = WORLD_HALF + 10 + (i % 3) * 5;
+        const spire = new T.Mesh(new T.OctahedronGeometry(2.8, 0), rockMat);
+        spire.scale.set(0.85, 3.2 + (i % 3), 0.85);
+        spire.position.set(Math.cos(a) * r, 5.5, Math.sin(a) * r);
+        group.add(spire);
+      }
+    }
+
+    // ---- Ambient Drifting Particles (Sunlit Pollen / Sunset Sea Mist / Shadow Embers) ----
+    const pCount = 110;
+    const pPos = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount; i++) {
+      pPos[i * 3] = (Math.random() - 0.5) * WORLD_HALF * 2;
+      pPos[i * 3 + 1] = Math.random() * 8;
+      pPos[i * 3 + 2] = (Math.random() - 0.5) * WORLD_HALF * 2;
+    }
+    const emberGeo = new T.BufferGeometry();
+    emberGeo.setAttribute('position', new T.BufferAttribute(pPos, 3));
+    const embers = new T.Points(
+      emberGeo,
+      new T.PointsMaterial({ color: emberColor, size: 0.18, transparent: true, opacity: 0.65, depthWrite: false })
+    );
+    group.add(embers);
+
+    function dispose() {
+      scene.remove(group);
+      skyTex.dispose();
+      if (envMap) envMap.dispose();
+      groundTex.dispose();
+      group.traverse(o => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) {
+          if (Array.isArray(o.material)) o.material.forEach(m => m.dispose());
+          else o.material.dispose();
+        }
+      });
+    }
+
+    return { id: themeId, group, embers, obstacles, worldHalf: WORLD_HALF, dispose };
+  }
+
+  // Smooth circle-vs-AABB obstacle push-out + world square bounds clamp
+  function resolveCollision(entity, radius, world) {
+    const lim = (world ? world.worldHalf : WORLD_HALF) - radius - 0.4;
+    entity.x = Math.max(-lim, Math.min(lim, entity.x));
+    entity.z = Math.max(-lim, Math.min(lim, entity.z));
+    if (!world || !world.obstacles) return;
+    for (const ob of world.obstacles) {
+      const cx = Math.max(ob.x - ob.hw, Math.min(entity.x, ob.x + ob.hw));
+      const cz = Math.max(ob.z - ob.hd, Math.min(entity.z, ob.z + ob.hd));
+      const dx = entity.x - cx;
+      const dz = entity.z - cz;
+      const distSq = dx * dx + dz * dz;
+      if (distSq < radius * radius) {
+        if (distSq > 0.0001) {
+          const d = Math.sqrt(distSq);
+          entity.x = cx + (dx / d) * radius;
+          entity.z = cz + (dz / d) * radius;
+        } else {
+          // Inside AABB: push out along nearest edge
+          const penX = ob.hw + radius - Math.abs(entity.x - ob.x);
+          const penZ = ob.hd + radius - Math.abs(entity.z - ob.z);
+          if (penX < penZ) entity.x += entity.x >= ob.x ? penX : -penX;
+          else entity.z += entity.z >= ob.z ? penZ : -penZ;
+        }
+      }
+    }
+  }
+
+  function isPointClear(x, z, margin, world) {
+    const lim = (world ? world.worldHalf : WORLD_HALF) - margin - 1;
+    if (Math.abs(x) > lim || Math.abs(z) > lim) return false;
+    if (!world || !world.obstacles) return true;
+    for (const ob of world.obstacles) {
+      if (Math.abs(x - ob.x) < ob.hw + margin && Math.abs(z - ob.z) < ob.hd + margin) return false;
+    }
+    return true;
+  }
+
+  function findClearSpawn(originX, originZ, minR, maxR, margin, world) {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = minR + Math.random() * (maxR - minR);
+      const x = originX + Math.cos(a) * d;
+      const z = originZ + Math.sin(a) * d;
+      if (isPointClear(x, z, margin, world)) return { x, z };
+    }
+    return { x: Math.max(-WORLD_HALF + 3, Math.min(WORLD_HALF - 3, originX + 10)), z: Math.max(-WORLD_HALF + 3, Math.min(WORLD_HALF - 3, originZ)) };
+  }
+
+  // ---- Tactical Corner Minimap Radar ----
+  function drawMinimap(canvas, world, player, heroColor, enemies, rifts, chests) {
+    if (!canvas || !world) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const half = world.worldHalf;
+    const toX = wx => ((wx + half) / (half * 2)) * (W - 10) + 5;
+    const toY = wz => ((wz + half) / (half * 2)) * (H - 10) + 5;
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(8, 14, 24, 0.82)';
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle radar crosshair
+    ctx.strokeStyle = 'rgba(160, 195, 230, 0.16)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(W / 2, 4); ctx.lineTo(W / 2, H - 4);
+    ctx.moveTo(4, H / 2); ctx.lineTo(W - 4, H / 2);
+    ctx.stroke();
+
+    // Obstacles
+    for (const ob of world.obstacles) {
+      const rx = toX(ob.x - ob.hw), ry = toY(ob.z - ob.hd);
+      const rw = (ob.hw * 2 / (half * 2)) * (W - 10);
+      const rh = (ob.hd * 2 / (half * 2)) * (H - 10);
+      ctx.fillStyle = 'rgba(180, 204, 228, 0.32)';
+      ctx.fillRect(rx, ry, Math.max(3, rw), Math.max(3, rh));
+    }
+
+    // Supply Chests (Gold Squares)
+    ctx.fillStyle = '#ffe066';
+    for (const ch of chests) {
+      ctx.fillRect(toX(ch.x) - 3, toY(ch.z) - 3, 6, 6);
+    }
+
+    // Shadow Rifts (Pulsing Magenta Rings)
+    ctx.strokeStyle = '#e879f9';
+    ctx.lineWidth = 2;
+    for (const r of rifts) {
+      if (r.hp <= 0) continue;
+      ctx.beginPath(); ctx.arc(toX(r.x), toY(r.z), 4.5, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Enemies, Elites, and Boss
+    for (const e of enemies) {
+      if (e.hp <= 0) continue;
+      const ex = toX(e.x), ey = toY(e.z);
+      if (e.isBoss) {
+        ctx.fillStyle = e.weakened ? '#ffe266' : '#ff2e63';
+        ctx.beginPath(); ctx.moveTo(ex, ey - 5.5); ctx.lineTo(ex + 5.5, ey); ctx.lineTo(ex, ey + 5.5); ctx.lineTo(ex - 5.5, ey); ctx.closePath(); ctx.fill();
+      } else if (e.isElite) {
+        ctx.fillStyle = e.weakened ? '#ffe266' : '#f0abfc';
+        ctx.beginPath(); ctx.arc(ex, ey, 3.8, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = '#ff6478';
+        ctx.fillRect(ex - 1.5, ey - 1.5, 3, 3);
+      }
+    }
+
+    // Player Dot
+    const px = toX(player.x), py = toY(player.z);
+    ctx.fillStyle = heroColor || '#ff7a26';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  window.ArmorWorld = { WORLD_HALF, buildWorld, resolveCollision, isPointClear, findClearSpawn, drawMinimap };
+})();

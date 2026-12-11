@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080d16">
+  <title>铠甲勇士 · 影界突围 | 3D 五行动作肉鸽</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23d9262e'/%3E%3Cpolygon points='5,10 16,14 27,10 23,20 16,24 9,20' fill='%231e80ff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="src/style.css">
+  <script src="vendor/three.js" defer></script>
+  <script src="src/base.js" defer></script>
+  <script src="src/world.js" defer></script>
+  <script src="src/armor-roster.js" defer></script>
+  <script src="src/sprites.js" defer></script>
+  <script src="src/upgrades.js" defer></script>
+  <script src="src/game.js" defer></script>
+</head>
+<body class="mode-auto">
+  <div class="stage-root">
+    <canvas id="game-canvas" tabindex="0" aria-label="炎龙铠甲 3D 肉鸽战场画布"></canvas>
+    <div id="float-layer" aria-hidden="true"></div>
+
+    <!-- Top HUD -->
+    <header class="top-bar">
+      <div class="status-cluster">
+        <div class="hero-hud" id="hero-hud-card">
+          <div class="emblem" id="hud-emblem" aria-hidden="true">炎</div>
+          <div class="bars">
+            <div class="bar-row"><strong><span id="hud-hero-name">炎龙侠</span> <em id="hud-level">LV.1</em></strong><span id="hp-text">110 / 110</span></div>
+            <div class="meter"><div id="hp-fill" class="meter-fill hp"></div></div>
+            <div class="meter meter-thin"><div id="xp-fill" class="meter-fill xp"></div></div>
+            <div class="bar-row"><span>必杀帖能量</span><span id="energy-text">35%</span></div>
+            <div class="meter"><div id="energy-fill" class="meter-fill energy"></div></div>
+          </div>
+        </div>
+        <button id="btn-control-mode" class="control-switch" type="button" title="按 Tab 实时切换自动与手动挥刀">
+          <span class="mode-dot" aria-hidden="true"></span>
+          <span id="control-mode-label">操控：自动挥刀</span>
+          <kbd>Tab</kbd>
+        </button>
+        <div id="wuxing-bar" class="wuxing-bar" aria-label="五行光影计数"></div>
+        <div id="build-strip" class="build-strip" aria-label="本局武装构筑"></div>
+      </div>
+
+      <div class="center-stack">
+        <div class="match-clock" aria-live="polite">
+          <strong id="clock-time">00:00</strong>
+          <span id="clock-meta">波次 1 · 90s 黑魔兽 · 杀 0</span>
+        </div>
+        <!-- Boss HP Bar (visible when Black Demon Beast descends) -->
+        <div id="boss-hud" class="boss-hud" hidden>
+          <div class="boss-row"><strong id="boss-name">黑魔兽 · 终极异能兽</strong><span id="boss-state-tag">降临战场</span></div>
+          <div class="boss-meter"><div id="boss-hp-fill" class="boss-hp-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-base" class="hud-btn" type="button">光影基地 <b id="hud-stones" class="stone-badge">2石</b></button>
+        <button id="btn-studio" class="hud-btn" type="button">角色检视台</button>
+        <button id="btn-sound" class="hud-btn" type="button">声音开</button>
+        <button id="btn-restart" class="hud-btn" type="button">重来</button>
+      </div>
+    </header>
+
+    <div id="toast-banner" class="toast-banner is-hidden" role="status" aria-live="polite"></div>
+    <div id="ult-callout" class="ult-callout" aria-hidden="true">封 魔 斩</div>
+
+    <!-- Zen-Time Freeze Blue-Gold Vignette Overlay (禅定印时停滤镜) -->
+    <div id="zen-overlay" class="zen-overlay" hidden aria-hidden="true"><span>禅 定 印 · 时 间 静 止</span></div>
+
+    <!-- Dynamic Tokusatsu Combo Rank Badge (A / S / SS / SSS) -->
+    <aside id="combo-badge" class="combo-badge" hidden aria-live="polite">
+      <strong id="combo-grade">S</strong>
+      <div><span id="combo-count">24 HIT</span><small id="combo-bonus">充能 +10%</small></div>
+    </aside>
+
+    <!-- Touch Virtual Joystick (auto-shown on coarse/touch screens) -->
+    <div id="touch-stick" class="touch-stick" hidden aria-label="移动摇杆">
+      <div id="touch-knob" class="touch-knob"></div>
+    </div>
+
+    <!-- Bottom Skill Deck (4 Visually Distinct Yanlong Skills) -->
+    <nav class="skill-deck" aria-label="技能栏">
+      <button id="slot-dash" class="skill-slot is-dash" type="button">
+        <strong>焰影瞬步</strong>
+        <small>Space · 无敌残影</small>
+        <span class="cd-mask"></span>
+      </button>
+      <button id="slot-boom" class="skill-slot is-boom" type="button">
+        <strong>烈焰回旋镖</strong>
+        <small>E / 右键 · 弧线折返</small>
+        <span class="cd-mask"></span>
+      </button>
+      <button id="slot-punch" class="skill-slot is-punch" type="button">
+        <strong>火焰冲拳</strong>
+        <small>Q · 破招突进火柱</small>
+        <span class="cd-mask"></span>
+      </button>
+      <button id="slot-ult" class="skill-slot is-ult" type="button">
+        <strong>封魔斩 · 必杀</strong>
+        <small>R · 炎阵十字斩</small>
+        <span class="cd-mask"></span>
+      </button>
+    </nav>
+
+    <!-- Tactical Corner Radar Minimap (for 68x68m Open World!) -->
+    <div id="minimap-wrap" class="minimap-wrap" aria-hidden="true">
+      <canvas id="minimap-canvas" width="124" height="124"></canvas>
+      <span>战场雷达</span>
+    </div>
+
+    <!-- Start Overlay (Light-Shadow Summoning 台: 3 Playable Season 1 Armor Heroes!) -->
+    <section id="start-overlay" class="overlay-backdrop" aria-labelledby="start-title">
+      <div class="modal-box modal-wide">
+        <h1 id="start-title">铠甲勇士 · 影界突围</h1>
+        <p class="modal-lead">选择你要合体的光影铠甲！每位铠甲拥有独立的亲自换手武装、专属技能与初始五行，迎战影界裂隙、精英异能兽，并在 90 秒用必杀帖封印黑魔兽。</p>
+        <div id="hero-select-grid" class="hero-select-grid" role="radiogroup" aria-label="选择出战铠甲">
+          <button class="hero-pick is-selected" type="button" data-hero="yanlong" style="--h-accent:#e0242c">
+            <span class="hp-badge">炎</span>
+            <strong>炎龙侠 · 火</strong>
+            <small>月牙烈焰刀 / 回旋镖 / 火焰拳</small>
+          </button>
+          <button class="hero-pick" type="button" data-hero="fengying" style="--h-accent:#22c987">
+            <span class="hp-badge">鹰</span>
+            <strong>风鹰侠 · 木</strong>
+            <small>极速风鹰剑 / 风鹰弩 / 穿风刺</small>
+          </button>
+          <button class="hero-pick" type="button" data-hero="heixi" style="--h-accent:#38a8ff">
+            <span class="hp-badge">犀</span>
+            <strong>黑犀侠 · 水</strong>
+            <small>长距流星枪 / 水甲盾 / 狂瀑扎</small>
+          </button>
+        </div>
+        <div id="arena-select-strip" class="arena-select-strip" role="radiogroup" aria-label="选择特摄战场"></div>
+        <div id="mode-select-row" class="mode-select-row" role="radiogroup" aria-label="选择战斗模式">
+          <button class="mode-pill is-selected" type="button" data-run-mode="standard"><strong>标准首领封印</strong><span>90 秒迎战黑魔兽，封印通关</span></button>
+          <button class="mode-pill" type="button" data-run-mode="endless"><strong>无尽影潮挑战</strong><span>首领循环强化，刷爆五行共鸣与魔灵石</span></button>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-start-play" class="btn-primary" type="button">炎龙铠甲 · 合体突围</button>
+          <button id="btn-start-base" class="btn-secondary" type="button">光影基地与魔灵石图鉴</button>
+          <button id="btn-start-studio" class="btn-secondary" type="button">角色检视台</button>
+        </div>
+        <div class="key-grid">
+          <span><kbd>WASD</kbd> 移动走位</span>
+          <span><kbd>Tab</kbd> 切自动 / 手动挥刀</span>
+          <span><kbd>Space</kbd> 瞬步闪避（无敌残影）</span>
+          <span><kbd>E / 右键</kbd> 招牌副武装技能</span>
+          <span><kbd>Q</kbd> 破招突进技能</span>
+          <span><kbd>R</kbd> 满能量必杀帖封印</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Level-Up / Chest 3-Choice Upgrade Overlay (PokéBonk-style Evolution Cards) -->
+    <section id="upgrade-overlay" class="overlay-backdrop" hidden aria-labelledby="upgrade-title">
+      <div class="upgrade-modal">
+        <div class="upgrade-head">
+          <div>
+            <h2 id="upgrade-title">光影觉醒 · 选择武装强化</h2>
+            <p id="upgrade-sub" class="modal-lead">战斗已暂停，按 1 / 2 / 3 或点击卡片获取强化，凑齐前置可触发「武装进化」！</p>
+          </div>
+          <span id="upgrade-level-badge" class="level-badge">LV.2</span>
+        </div>
+        <div id="upgrade-cards" class="upgrade-cards"></div>
+        <div class="upgrade-foot">
+          <button id="btn-reroll" class="btn-secondary" type="button">重抽一次（剩 1 次）</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- End Overlay -->
+    <section id="result-overlay" class="overlay-backdrop" hidden aria-labelledby="result-title">
+      <div class="modal-box modal-wide">
+        <h2 id="result-title">魔灵石已封印！</h2>
+        <p id="result-copy" class="modal-lead"></p>
+        <div class="result-stats">
+          <div class="stat-cell"><small>本局等级</small><strong id="res-level">LV.1</strong></div>
+          <div class="stat-cell"><small>击败 / 封印魔灵石</small><strong id="res-kills">0 / 0</strong></div>
+          <div class="stat-cell"><small>用时 / 完美闪避</small><strong id="res-time">00:00</strong></div>
+        </div>
+        <div id="result-build" class="result-build"></div>
+        <div class="modal-actions">
+          <button id="btn-replay" class="btn-primary" type="button">再战一局 · 换条流派</button>
+          <button id="btn-result-base" class="btn-secondary" type="button">去光影基地花魔灵石</button>
+          <button id="btn-result-studio" class="btn-secondary" type="button">角色检视台</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Light-Shadow Base & Shadow Stone Bestiary Modal -->
+    <section id="base-overlay" class="overlay-backdrop" hidden aria-labelledby="base-title">
+      <div class="base-modal">
+        <div class="base-head">
+          <div>
+            <h2 id="base-title">ERP 光影基地 · 魔灵石图鉴与天赋</h2>
+            <p class="modal-lead">每局封印精英异能兽、黑魔兽或达成清怪里程碑都会入库「魔灵石」，用于永久强化全铠甲与解锁新特摄战场。</p>
+          </div>
+          <div class="base-right">
+            <span class="stone-pill">魔灵石 <strong id="base-stones">2</strong></span>
+            <button id="btn-base-close" class="hud-btn" type="button">返回</button>
+          </div>
+        </div>
+        <div class="base-tabs" role="tablist">
+          <button class="tab-pill is-active" type="button" data-base-tab="bestiary">魔灵石图鉴</button>
+          <button class="tab-pill" type="button" data-base-tab="talents">光影天赋强化</button>
+          <button class="tab-pill" type="button" data-base-tab="arenas">特摄战场切换</button>
+        </div>
+        <div id="base-records-bar" class="base-records-bar"></div>
+        <div id="base-panel-bestiary" class="base-grid bestiary-grid"></div>
+        <div id="base-panel-talents" class="base-grid talents-grid" hidden></div>
+        <div id="base-panel-arenas" class="base-grid arenas-grid" hidden></div>
+      </div>
+    </section>
+
+    <!-- Stage B2: Character Preview & PNG Drop-in Studio Drawer -->
+    <aside id="studio-drawer" class="studio-drawer" hidden aria-label="角色检视与换图台">
+      <div>
+        <h2>角色检视与换图台</h2>
+        <p class="studio-desc">在真实 48° 战斗镜头下核对 Q 版炎龙与影界领主比例。以后用 AI 画出的透明背景 Q 版 PNG 也能直接拖进来实时上镜。</p>
+      </div>
+
+      <div class="studio-section">
+        <h3>切换铠甲（实时检阅三铠甲）</h3>
+        <div class="pose-grid hero-3-grid">
+          <button class="chip-btn is-active" type="button" data-studio-hero="yanlong">炎龙侠</button>
+          <button class="chip-btn" type="button" data-studio-hero="fengying">风鹰侠</button>
+          <button class="chip-btn" type="button" data-studio-hero="heixi">黑犀侠</button>
+        </div>
+      </div>
+
+      <div class="studio-section">
+        <h3>切换姿势（亲自换手 6 姿态）</h3>
+        <div class="pose-grid">
+          <button class="chip-btn is-active" type="button" data-studio-pose="idle">待机备战</button>
+          <button class="chip-btn" type="button" data-studio-pose="run">冲刺奔跑</button>
+          <button class="chip-btn" type="button" data-studio-pose="attack">主武器挥斩</button>
+          <button class="chip-btn" type="button" data-studio-pose="bow">弓 / 弩 / 水甲盾</button>
+          <button class="chip-btn" type="button" data-studio-pose="punch">冲拳 / 穿刺</button>
+          <button class="chip-btn" type="button" data-studio-pose="ult">必杀光帖</button>
+        </div>
+      </div>
+
+      <div class="studio-section">
+        <h3>镜头、招式与异能兽对比</h3>
+        <div class="pose-grid">
+          <button id="studio-cam-combat" class="chip-btn is-active" type="button">48° 实战镜头</button>
+          <button id="studio-cam-close" class="chip-btn" type="button">近景审细节</button>
+          <button id="studio-dummy-toggle" class="chip-btn is-active" type="button">异能兽：黑魔兽</button>
+          <button id="studio-flip" class="chip-btn" type="button">左右镜像翻转</button>
+          <button id="studio-slash" class="chip-btn" type="button">预览月牙刀弧</button>
+          <button id="studio-bow-fire" class="chip-btn" type="button">预览换手拉弓</button>
+          <button id="studio-boom" class="chip-btn" type="button">预览烈焰回旋镖</button>
+          <button id="studio-punch" class="chip-btn" type="button">预览火焰冲拳</button>
+          <button id="studio-ult" class="chip-btn" type="button">预览「斩」封魔斩</button>
+          <button id="studio-flash" class="chip-btn" type="button">测试受击闪白</button>
+          <button id="studio-reset-art" class="chip-btn" type="button">恢复默认立绘</button>
+        </div>
+      </div>
+
+      <div class="studio-section">
+        <h3>角色尺寸比例</h3>
+        <label class="slider-row">
+          <span>大小</span>
+          <input id="studio-scale" type="range" min="0.7" max="1.45" step="0.05" value="1.0">
+          <span id="studio-scale-val">1.00×</span>
+        </label>
+      </div>
+
+      <div class="studio-section">
+        <h3>拖入自定义 Q 版 PNG（替换当前姿势）</h3>
+        <div id="studio-drop" class="drop-zone" role="button" tabindex="0">
+          <strong>点击选择或拖入透明 PNG</strong>
+          <span>自动按脚底 92% 基线对齐，可直接带进实战</span>
+        </div>
+        <input id="studio-file-input" type="file" accept="image/png,image/webp,image/jpeg" hidden>
+        <p id="studio-status" class="studio-status" role="status" aria-live="polite"></p>
+      </div>
+
+      <button id="studio-go-play" class="btn-primary" type="button">带着当前形象进入肉鸽实战</button>
+    </aside>
+  </div>
+</body>
+</html>
