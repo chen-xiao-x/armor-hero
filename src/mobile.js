@@ -334,24 +334,23 @@
       });
     }
 
+    // Collapsible Mobile Top Menu (keeps top HUD super clean & hides minimap while menu is open!)
     const menuBtn = $('btn-mobile-menu');
     const actionsGroup = $('top-actions-group');
     if (menuBtn && actionsGroup) {
+      const setMenuOpen = open => {
+        actionsGroup.classList.toggle('is-open', open);
+        menuBtn.classList.toggle('is-active', open);
+        document.body.classList.toggle('mobile-menu-open', open);
+      };
       menuBtn.addEventListener('click', e => {
         e.stopPropagation();
-        const open = actionsGroup.classList.toggle('is-open');
-        menuBtn.classList.toggle('is-active', open);
+        setMenuOpen(!actionsGroup.classList.contains('is-open'));
       });
-      actionsGroup.addEventListener('click', () => {
-        actionsGroup.classList.remove('is-open');
-        menuBtn.classList.remove('is-active');
-      });
+      actionsGroup.addEventListener('click', () => setMenuOpen(false));
       document.addEventListener('pointerdown', e => {
         if (!actionsGroup.classList.contains('is-open')) return;
-        if (!actionsGroup.contains(e.target) && e.target !== menuBtn) {
-          actionsGroup.classList.remove('is-open');
-          menuBtn.classList.remove('is-active');
-        }
+        if (!actionsGroup.contains(e.target) && e.target !== menuBtn) setMenuOpen(false);
       });
     }
 
@@ -449,7 +448,6 @@
       });
     }
 
-    // Direct 0ms Multi-Touch Skill Triggers (works simultaneously while dragging the left joystick!)
     const skillBindings = [
       ['slot-dash', 'Space'],
       ['slot-boom', 'KeyE'],
