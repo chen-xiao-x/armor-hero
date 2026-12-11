@@ -37,7 +37,7 @@
   let resizeDispatchGuard = false;
 
   const heldKeys = new Set();
-  const stick = { active: false, id: null, cx: 0, cy: 0 };
+  const stick = { active: false, touchId: null, pointerId: null, cx: 0, cy: 0 };
 
   function emitKey(code, down) {
     const has = heldKeys.has(code);
@@ -50,8 +50,65 @@
     }
   }
 
+  function tapSkillKey(code) {
+    window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code === 'Space' ? ' ' : code.replace('Key', '').toLowerCase(), bubbles: true }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { code, key: code === 'Space' ? ' ' : code.replace('Key', '').toLowerCase(), bubbles: true }));
+  }
+
   function releaseAllKeys() {
     for (const code of Array.from(heldKeys)) emitKey(code, false);
+  }
+
+  function showMiniToast(msg) {
+    const el = $('toast-banner');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('is-hidden');
+    clearTimeout(showMiniToast._t);
+    showMiniToast._t = setTimeout(() => el.classList.add('is-hidden'), 3200);
+  }
+
+  function isFullscreenNow() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  function canNativeFullscreen() {
+    const el = document.documentElement;
+    return !!(el.requestFullscreen || el.webkitRequestFullscreen);
+  }
+
+  async function tryEnterFullscreen(showFallbackHint = false) {
+    const el = document.documentElement;
+    try {
+      if (el.requestFullscreen) {
+        await el.requestFullscreen({ navigationUI: 'hide' });
+        return true;
+      }
+      if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+        return true;
+      }
+    } catch {
+      // Blocked or unsupported (e.g. iOS Safari)
+    }
+    if (showFallbackHint) {
+      showMiniToast('当前浏览器不支持网页全屏，点分享→「添加到主屏幕」可享真正全屏');
+    }
+    return false;
+  }
+
+  async function exitFullscreenSafe() {
+    try {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } catch {}
+  }
+
+  function getViewportSize() {
+    const vv = window.visualViewport;
+    const w = Math.round(vv ? vv.width : window.innerWidth);
+    const h = Math.round(vv ? vv.height : window.innerHeight);
+    return { w: Math.max(1, w), h: Math.max(1, h) };
   }
 
   function isGameplayActive() {
@@ -62,13 +119,21 @@
     });
   }
 
+  function syncFullscreenButton() {
+    const fsBtn = $('btn-fullscreen-toggle');
+    if (!fsBtn) return;
+    fsBtn.hidden = !touchUiEnabled;
+    const fs = isFullscreenNow();
+    fsBtn.textContent = fs ? '退全屏' : '全屏';
+    fsBtn.classList.toggle('is-active', fs);
+  }
+
   function applyForceLandscapeLayout() {
     const root = document.querySelector('.stage-root');
     const toggleBtn = $('btn-landscape-toggle');
-    const W = window.innerWidth;
-    const H = window.innerHeight;
+    const menuBtn = $('btn-mobile-menu');
+    const { w: W, h: H } = getViewportSize();
 
-    // If user physically rotated phone into real hardware landscape, automatically exit CSS soft-rotation
     if (forceLandscape && W >= H) {
       forceLandscape = false;
     }
@@ -83,8 +148,8 @@
         document.documentElement.style.setProperty('--fl-sx', String(H / W));
         document.documentElement.style.setProperty('--fl-sy', String(W / H));
       } else {
-        root.style.width = '';
-        root.style.height = '';
+        root.style.width = `${W}px`;
+        root.style.height = `${H}px`;
         document.documentElement.style.setProperty('--fl-sx', '1');
         document.documentElement.style.setProperty('--fl-sy', '1');
       }
@@ -95,6 +160,10 @@
       toggleBtn.textContent = active ? '退横屏' : '横屏';
       toggleBtn.classList.toggle('is-active', active);
     }
+    if (menuBtn) {
+      menuBtn.hidden = !touchUiEnabled;
+    }
+    syncFullscreenButton();
 
     if (!resizeDispatchGuard) {
       resizeDispatchGuard = true;
@@ -121,7 +190,8 @@
     if (zone && zone.hidden !== shouldHideZone) zone.hidden = shouldHideZone;
     if (!playing) {
       stick.active = false;
-      stick.id = null;
+      stick.touchId = null;
+      stick.pointerId = null;
       releaseAllKeys();
       if (stickEl && !stickEl.hidden) stickEl.hidden = true;
     } else if (stickEl && !stick.active && !stickEl.hidden) {
@@ -133,7 +203,8 @@
     const prompt = $('rotate-prompt');
     if (!prompt) return;
     const isTouch = touchUiEnabled || isCoarsePointer;
-    const isPortrait = window.innerHeight > window.innerWidth * 1.08 && window.innerWidth <= 920;
+    const { w, h } = getViewportSize();
+    const isPortrait = h > w * 1.08 && w <= 920;
     const activeSoft = document.body.classList.contains('force-landscape');
     prompt.hidden = !(isTouch && isPortrait && !portraitDismissed && !activeSoft);
   }
@@ -158,7 +229,8 @@
 
   function toStageCoords(clientX, clientY) {
     if (document.body.classList.contains('force-landscape')) {
-      return { x: clientY, y: window.innerWidth - clientX };
+      const { w: W } = getViewportSize();
+      return { x: clientY, y: W - clientX };
     }
     return { x: clientX, y: clientY };
   }
@@ -171,18 +243,20 @@
     const isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const isWeChat = /MicroMessenger/i.test(ua);
 
+    if (canNativeFullscreen() && !isFullscreenNow()) {
+      await tryEnterFullscreen(false);
+    }
+
     if (isIOS || isWeChat || !screen.orientation || typeof screen.orientation.lock !== 'function') {
       setForceLandscape(true);
       return;
     }
 
     try {
-      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-      }
       await screen.orientation.lock('landscape');
       setTimeout(() => {
-        if (window.innerHeight > window.innerWidth) setForceLandscape(true);
+        const { w, h } = getViewportSize();
+        if (h > w) setForceLandscape(true);
       }, 220);
     } catch {
       setForceLandscape(true);
@@ -197,6 +271,21 @@
       applyForceLandscapeLayout();
       checkPortraitHint();
     });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        if (resizeDispatchGuard) return;
+        applyForceLandscapeLayout();
+        checkPortraitHint();
+      });
+    }
+    document.addEventListener('fullscreenchange', () => {
+      syncFullscreenButton();
+      applyForceLandscapeLayout();
+    });
+    document.addEventListener('webkitfullscreenchange', () => {
+      syncFullscreenButton();
+      applyForceLandscapeLayout();
+    });
     window.addEventListener('orientationchange', () => setTimeout(() => {
       applyForceLandscapeLayout();
       checkPortraitHint();
@@ -210,10 +299,28 @@
         if ($('rotate-prompt')) $('rotate-prompt').hidden = true;
       });
     }
-
     const btnLand = $('btn-go-landscape');
-    if (btnLand) {
-      btnLand.addEventListener('click', requestLandscapeMode);
+    if (btnLand) btnLand.addEventListener('click', requestLandscapeMode);
+
+    const btnPlay = $('btn-start-play');
+    if (btnPlay) {
+      btnPlay.addEventListener('click', () => {
+        if (touchUiEnabled && canNativeFullscreen() && !isFullscreenNow()) {
+          tryEnterFullscreen(false);
+        }
+      });
+    }
+
+    const fsBtn = $('btn-fullscreen-toggle');
+    if (fsBtn) {
+      fsBtn.addEventListener('click', async () => {
+        if (isFullscreenNow()) {
+          await exitFullscreenSafe();
+        } else {
+          await tryEnterFullscreen(true);
+        }
+        syncFullscreenButton();
+      });
     }
 
     const toggleBtn = $('btn-landscape-toggle');
@@ -221,20 +328,40 @@
       toggleBtn.addEventListener('click', () => {
         if (document.body.classList.contains('force-landscape')) {
           setForceLandscape(false);
-          if (document.fullscreenElement && document.exitFullscreen) {
-            document.exitFullscreen().catch(() => {});
-          }
         } else {
           requestLandscapeMode();
         }
       });
     }
 
+    const menuBtn = $('btn-mobile-menu');
+    const actionsGroup = $('top-actions-group');
+    if (menuBtn && actionsGroup) {
+      menuBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        const open = actionsGroup.classList.toggle('is-open');
+        menuBtn.classList.toggle('is-active', open);
+      });
+      actionsGroup.addEventListener('click', () => {
+        actionsGroup.classList.remove('is-open');
+        menuBtn.classList.remove('is-active');
+      });
+      document.addEventListener('pointerdown', e => {
+        if (!actionsGroup.classList.contains('is-open')) return;
+        if (!actionsGroup.contains(e.target) && e.target !== menuBtn) {
+          actionsGroup.classList.remove('is-open');
+          menuBtn.classList.remove('is-active');
+        }
+      });
+    }
+
+    // ---- 2. TRUE SIMULTANEOUS MULTI-TOUCH: Left Joystick + Right Circular Skill Buttons! ----
     const zone = $('touch-zone-left');
     const stickEl = $('touch-stick');
     const knobEl = $('touch-knob');
+
     if (zone && stickEl && knobEl) {
-      const updateStick = (clientX, clientY) => {
+      const updateStickPos = (clientX, clientY) => {
         const pt = toStageCoords(clientX, clientY);
         const dx = pt.x - stick.cx;
         const dy = pt.y - stick.cy;
@@ -245,43 +372,100 @@
         const ny = d > 0 ? (dy / d) * (clamped / maxR) : 0;
         knobEl.style.transform = `translate(calc(-50% + ${nx * maxR}px), calc(-50% + ${ny * maxR}px))`;
 
-        const dead = 0.24;
+        const dead = 0.22;
         emitKey('KeyD', nx > dead);
         emitKey('KeyA', nx < -dead);
         emitKey('KeyS', ny > dead);
         emitKey('KeyW', ny < -dead);
       };
 
-      const resetStick = () => {
-        stick.active = false;
-        stick.id = null;
-        knobEl.style.transform = 'translate(-50%, -50%)';
-        stickEl.hidden = true;
-        releaseAllKeys();
-      };
-
-      zone.addEventListener('pointerdown', e => {
-        if (!isGameplayActive()) return;
-        const pt = toStageCoords(e.clientX, e.clientY);
+      const startStickAt = (clientX, clientY) => {
+        const pt = toStageCoords(clientX, clientY);
         stick.active = true;
-        stick.id = e.pointerId;
         stick.cx = pt.x;
         stick.cy = pt.y;
         stickEl.style.left = `${pt.x - zone.offsetLeft}px`;
         stickEl.style.top = `${pt.y - zone.offsetTop}px`;
         stickEl.hidden = false;
-        try { zone.setPointerCapture(e.pointerId); } catch {}
-        updateStick(e.clientX, e.clientY);
-      });
+        updateStickPos(clientX, clientY);
+      };
 
-      zone.addEventListener('pointermove', e => {
-        if (stick.active && e.pointerId === stick.id) updateStick(e.clientX, e.clientY);
-      });
+      const resetStick = () => {
+        stick.active = false;
+        stick.touchId = null;
+        stick.pointerId = null;
+        knobEl.style.transform = 'translate(-50%, -50%)';
+        stickEl.hidden = true;
+        releaseAllKeys();
+      };
 
-      zone.addEventListener('pointerup', e => {
-        if (e.pointerId === stick.id) resetStick();
+      zone.addEventListener('touchstart', e => {
+        if (!isGameplayActive()) return;
+        e.preventDefault();
+        if (stick.touchId !== null) return;
+        const t = e.changedTouches[0];
+        if (!t) return;
+        stick.touchId = t.identifier;
+        startStickAt(t.clientX, t.clientY);
+      }, { passive: false });
+
+      zone.addEventListener('touchmove', e => {
+        if (stick.touchId === null) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.identifier === stick.touchId) {
+            e.preventDefault();
+            updateStickPos(t.clientX, t.clientY);
+            break;
+          }
+        }
+      }, { passive: false });
+
+      const onTouchEnd = e => {
+        if (stick.touchId === null) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === stick.touchId) {
+            resetStick();
+            break;
+          }
+        }
+      };
+      zone.addEventListener('touchend', onTouchEnd, { passive: true });
+      zone.addEventListener('touchcancel', onTouchEnd, { passive: true });
+
+      zone.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'touch' || !isGameplayActive()) return;
+        stick.pointerId = e.pointerId;
+        startStickAt(e.clientX, e.clientY);
       });
-      zone.addEventListener('pointercancel', resetStick);
+      window.addEventListener('pointermove', e => {
+        if (stick.pointerId !== null && e.pointerId === stick.pointerId) updateStickPos(e.clientX, e.clientY);
+      });
+      window.addEventListener('pointerup', e => {
+        if (stick.pointerId !== null && e.pointerId === stick.pointerId) resetStick();
+      });
+      window.addEventListener('pointercancel', e => {
+        if (stick.pointerId !== null && e.pointerId === stick.pointerId) resetStick();
+      });
+    }
+
+    // Direct 0ms Multi-Touch Skill Triggers (works simultaneously while dragging the left joystick!)
+    const skillBindings = [
+      ['slot-dash', 'Space'],
+      ['slot-boom', 'KeyE'],
+      ['slot-punch', 'KeyQ'],
+      ['slot-ult', 'KeyR']
+    ];
+    for (const [id, code] of skillBindings) {
+      const btn = $(id);
+      if (!btn) continue;
+      btn.addEventListener('touchstart', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        btn.classList.add('is-pressed');
+        setTimeout(() => btn.classList.remove('is-pressed'), 140);
+        tapSkillKey(code);
+      }, { passive: false });
     }
 
     const overlayObserver = new MutationObserver(syncTouchZoneVisibility);
