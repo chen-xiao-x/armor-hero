@@ -1615,22 +1615,25 @@
     state.sealedStones++;
     state.runStonesBanked = (state.runStonesBanked || 0) + 1;
     save.stones += 1;
+
+    const sx = e.x, sz = e.z, ename = e.eliteName || '精英异能兽';
+    const floatH = e.rig.baseHeight * 1.1;
+    // 先摘模型再跑特效/存档：任何一步抛异常都不会留下僵尸怪
+    if (e.eliteHalo) { e.eliteHalo.geo.dispose(); e.eliteHalo.mat.dispose(); e.eliteHalo = null; }
+    scene.remove(e.rig.root);
+    e.rig.dispose();
+    if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
+
     Base.recordKill(save, e.kind === 'brute' ? 'elite_brute' : 'elite_grunt', true);
     syncStoneDisplays();
     state.hitstop = 0.11;
     state.shake = Math.max(state.shake, 0.36);
 
-    spawnSealCardVfx(e.x, e.z, state.player.facingSign, true);
-    spawnRingVfx(e.x, e.z, 4.4, '#ffe266', 0.48);
-    spawnSparks(e.x, e.z, '#ffe266', 16);
-    spawnFloatText(e.x, e.rig.baseHeight * 1.1, e.z, '魔灵石封印!', 'is-crit');
+    spawnSealCardVfx(sx, sz, state.player.facingSign, true);
+    spawnRingVfx(sx, sz, 4.4, '#ffe266', 0.48);
+    spawnSparks(sx, sz, '#ffe266', 16);
+    spawnFloatText(sx, floatH, sz, '魔灵石封印!', 'is-crit');
     sfx.evolution();
-
-    const sx = e.x, sz = e.z, ename = e.eliteName || '精英异能兽';
-    if (e.eliteHalo) { e.eliteHalo.geo.dispose(); e.eliteHalo.mat.dispose(); }
-    scene.remove(e.rig.root);
-    e.rig.dispose();
-    if (e.telegraph) e.telegraph.dispose();
 
     // Glowing Shadow Stone zips straight into Yanlong's belt and rewards bonus Wu-Xing seal!
     spawnSealOrb(sx, sz, () => {
@@ -1792,12 +1795,13 @@
     if (e.hp <= 0 && !e.isBoss && !e.isElite) {
       e.hp = 0;
       state.kills++;
+      // 先把模型从场景摘掉，再跑特效/存档：任何一步抛异常都不会留下僵尸怪
+      scene.remove(e.rig.root);
+      e.rig.dispose();
+      if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
       Base.recordKill(save, e.kind, false);
       spawnRingVfx(e.x, e.z, e.kind === 'brute' ? 2.1 : 1.15, '#6df5eb', 0.32);
       spawnCrystal(e.x, e.z, e.kind === 'brute' ? 4 : e.kind === 'ranger' ? 2 : 1, e.kind === 'brute' ? 5 : 3);
-      scene.remove(e.rig.root);
-      e.rig.dispose();
-      if (e.telegraph) e.telegraph.dispose();
     }
   }
 
@@ -1806,16 +1810,18 @@
     state.sealedStones++;
     state.runStonesBanked = (state.runStonesBanked || 0) + 2;
     save.stones += 2;
-    Base.recordKill(save, 'boss', true);
-    syncStoneDisplays();
-    spawnRingVfx(boss.x, boss.z, 7.5, '#6ef5eb', 0.7);
-    spawnSparks(boss.x, boss.z, '#ffe570', 22);
+    const bx = boss.x, bz = boss.z;
+    // 先摘模型再跑特效/存档：任何一步抛异常都不会留下僵尸怪
     scene.remove(boss.rig.root);
     boss.rig.dispose();
-    if (boss.telegraph) boss.telegraph.dispose();
+    if (boss.telegraph) { boss.telegraph.dispose(); boss.telegraph = null; }
     state.bossRef = null;
     state.bossSealMode = false;
     $('boss-hud').hidden = true;
+    Base.recordKill(save, 'boss', true);
+    syncStoneDisplays();
+    spawnRingVfx(bx, bz, 7.5, '#6ef5eb', 0.7);
+    spawnSparks(bx, bz, '#ffe570', 22);
     triggerBanner('魔 灵 石 封 印 ！', 1.3);
 
     if (state.runMode === 'endless') {
