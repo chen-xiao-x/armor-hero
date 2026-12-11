@@ -263,14 +263,13 @@
       rarity: 'epic',
       desc: rank => [
         'E 水甲盾反震冷却 -22%、冲击波范围扩大，并立刻增加 25 最大强度！',
-        '水甲盾自动充能加快，每次反震或破盾恢复 12 点铠甲强度。',
+        '水甲盾自动充能加快，吸收量提升至 75 点。',
         '破盾瞬间回复 20% 必杀能量，越挨打越快开狂瀑扎！'
       ][rank] || '强化水甲盾。',
       apply: (b, state) => {
         b.boomRank++;
         b.waterShield++;
         if (b.boomRank === 1) { state.maxHp += 25; state.hp = Math.min(state.maxHp, state.hp + 25); }
-        state.player.shieldReady = true;
       }
     },
     {
@@ -329,7 +328,7 @@
       rarity: 'evolution',
       isEvolution: true,
       prereq: b => b.boomRank >= 2 || b.auraRank >= 2,
-      desc: () => '【水甲盾超进化】水甲护盾冷却缩半，每次刷新或反震自动向外喷射 4 支追踪冰水枪矢并回血！',
+      desc: () => '【水甲盾超进化】水甲护盾冷却缩半（下限 6 秒），每次刷新或反震自动向外喷射 4 支追踪冰水枪矢并回血！',
       apply: b => { b.evoFortress = true; }
     },
 
@@ -376,13 +375,12 @@
       maxRank: 2,
       rarity: 'rare',
       desc: rank => [
-        '借用黑犀水之力：每 10 秒凝聚「湛蓝水甲光盾」抵挡 1 次伤害并震退周围敌人！',
-        '最大铠甲强度 +30 并回血 35，水甲冷却缩至 7.5 秒。'
+        '借用黑犀水之力：每 12 秒凝聚「湛蓝水甲光盾」吸收 60 点伤害并震退周围敌人！',
+        '最大铠甲强度 +30 并回血 35，水甲吸收量提升至 75 点。'
       ][rank] || '借力黑犀水。',
       apply: (b, state) => {
         b.waterShield++;
         if (b.waterShield === 2) { state.maxHp += 30; state.hp = Math.min(state.maxHp, state.hp + 35); }
-        state.player.shieldReady = true;
       }
     },
     {
@@ -458,7 +456,7 @@
       rarity: 'resonance',
       isEvolution: true,
       prereq: (_b, c) => c.metal >= 1 && c.water >= 1,
-      desc: () => '【五行共鸣】水甲光盾冷却缩半，每次刷新或破盾自动向四周劈出 5 道雪獒连锁金雷！',
+      desc: () => '【五行共鸣】水甲光盾冷却缩半（下限 6 秒），每次刷新或破盾自动向四周劈出 5 道雪獒连锁金雷！',
       apply: b => { b.resMetalWater = true; }
     },
     {

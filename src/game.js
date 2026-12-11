@@ -21,6 +21,17 @@
   const BOSS_SPAWN_TIME = 150;
   // Boss 战目标时长（秒）：血量按玩家实测 DPS 倒推，让战斗稳定在这个量级
   const BOSS_FIGHT_TARGET = 35;
+  // 校准数据版本号：玩家伤害结构变更时递增，旧版本的存档数据自动作废
+  const BOSS_DPS_VER = 2;
+
+  // ---- 玩家战力封顶（参照同类幸存者游戏的做法：每个乘区硬性封顶，杜绝无上限叠加）----
+  // 改前：slashDamage 可叠到 3.76 倍、攻速 haste 可叠到 0.49（攻速翻倍），敌方成长只有 2 倍 → 站桩无敌
+  const SLASH_DAMAGE_CAP = 2.5;   // 普攻伤害乘区上限
+  const HASTE_FLOOR = 0.6;        // 攻速乘区下限（越小攻速越快，0.6 = 最多快 67%）
+  const SHIELD_ABSORB_BASE = 45;  // 水甲基础吸收量（不再整次免疫）
+  const SHIELD_ABSORB_PER_RANK = 15;
+  const SHIELD_CD_FLOOR = 6;      // 水甲冷却下限（秒）
+  const DAMAGE_REDUCTION_CAP = 0.7; // 减伤硬上限 70%
 
   // ---- Audio Synth (Layered Tokusatsu Action SFX, Zero External Files) ----
   let audioCtx = null;
@@ -1670,7 +1681,9 @@
       ? buckets.reduce((s, v) => s + v, 0) / buckets.length
       : 0;
     // 杂兵血量低、很快被打死，峰值会被血量上限截断，所以历史实测优先
-    const measured = save.bossDps > 0 ? save.bossDps : peakAvg;
+    // 校准版本：玩家伤害乘区改过封顶后，旧存档里的 bossDps 是按封顶前的输出测的，
+    // 沿用会让 Boss 血量虚高。版本不符时丢弃历史数据，只用本局峰值。
+    const measured = save.bossDpsVer === BOSS_DPS_VER && save.bossDps > 0 ? save.bossDps : peakAvg;
     if (measured > 0) {
       const targetHp = Math.round((measured * BOSS_FIGHT_TARGET) / 0.85);
       // 下限：不低于等级公式的 60%（防止开局没输出时 Boss 太脆），上限：不超过 12 倍
@@ -1853,6 +1866,7 @@
     // 用真实 Boss 战数据反推单目标 DPS，存进存档供下一局校准
     if (state.bossFightSec > 1.5) {
       save.bossDps = Math.round((boss.maxHp * 0.85) / state.bossFightSec);
+      save.bossDpsVer = BOSS_DPS_VER;
       Base.writeSave(save);
     }
     const bx = boss.x, bz = boss.z;
@@ -1885,8 +1899,9 @@
     const p = state.player;
     const b = state.build;
     if (state.mode !== 'playing') return;
-    // 威胁成长：敌方伤害随对局时间与玩家等级同步抬升（150 秒满构筑时约 1.9 倍）
-    const threat = 1 + Math.min(0.55, (state.elapsed / 150) * 0.55) + Math.max(0, state.level - 1) * 0.03;
+    // 威胁成长：敌方伤害主要吃玩家等级（玩家越强，敌人越狠），时间项只做小幅抬升
+    // 改前是「时间项 0.55 + 等级项 0.03」，LV.15 只有 1.97 倍；现在 LV.15 约 4.1 倍
+    const threat = 1 + Math.min(0.3, (state.elapsed / 150) * 0.3) + Math.max(0, state.level - 1) * 0.2;
     dmg = Math.round(dmg * threat);
     if (p.invuln > 0) {
       if (p.dashTimer > 0) {
@@ -1899,17 +1914,20 @@
       return;
     }
 
-    // Water · Black-Rhino Shield absorbs 1 full hit & bursts cold-water knockback!
+    // Water · Black-Rhino Shield：吸收固定数值（不再整次免疫），超出部分照常扣血
+    // 改前是「白吃一整次伤害 + 冷却最低 3.25 秒 + 回 22 血」，200 血每秒最多掉 22 → 数学上不可能死
     if ((b.waterShield > 0 || state.heroId === 'heixi') && p.shieldReady) {
       p.shieldReady = false;
-      const baseCd = b.waterShield >= 3 ? 6.5 : b.waterShield >= 2 ? 8.5 : 10.5;
-      p.shieldCd = (b.resMetalWater || b.evoFortress) ? baseCd * 0.5 : baseCd;
-      p.invuln = 0.55;
+      const baseCd = b.waterShield >= 3 ? 8 : b.waterShield >= 2 ? 10 : 12;
+      const rawCd = (b.resMetalWater || b.evoFortress) ? baseCd * 0.5 : baseCd;
+      p.shieldCd = Math.max(SHIELD_CD_FLOOR, rawCd);
+      const absorb = SHIELD_ABSORB_BASE + b.waterShield * SHIELD_ABSORB_PER_RANK;
+      const absorbed = Math.min(dmg, absorb);
+      dmg -= absorbed;
       const rad = b.waterShield >= 2 ? 5.4 : 4.0;
       spawnRingVfx(p.x, p.z, rad, '#45b8ff', 0.42);
-      spawnFloatText(p.x, 2.4, p.z, '黑犀水甲抵挡!', 'is-heal');
+      spawnFloatText(p.x, 2.4, p.z, dmg > 0 ? `水甲吸收 ${absorbed}!` : '黑犀水甲抵挡!', 'is-heal');
       if (b.waterShield >= 3 || b.boomRank >= 3) addEnergy(18);
-      if (b.boomRank >= 2 || b.evoFortress) state.hp = Math.min(state.maxHp, state.hp + 12);
       for (const e of enemies) {
         if (e.hp > 0 && !e.weakened && Math.hypot(e.x - p.x, e.z - p.z) <= rad + e.radius) {
           e.slowTimer = 1.6;
@@ -1926,7 +1944,8 @@
         spawnFloatText(p.x, 2.8, p.z, '雷瀑反击!', 'is-crit');
       }
       sfx.perfectEvade();
-      return;
+      // 吸收不完的部分继续结算，不给无敌帧
+      if (dmg <= 0) return;
     }
 
     state.hp = Math.max(0, state.hp - dmg);
@@ -1966,14 +1985,16 @@
     const arcBonus = 1 + b.bladeArc * 0.14 + (b.evoBlade ? 0.22 : 0);
     const reach = (isFinisher ? cfg.reach + 0.55 : cfg.reach) * arcBonus;
     const arc = Math.min(Math.PI * 1.65, (isFinisher ? 2.4 : 1.85) * (1 + b.bladeArc * 0.08));
-    const dmg = (isFinisher ? 34 : 21) * b.slashDamage * (state.heroId === 'heixi' ? 1.15 : 1.0);
+    // 伤害乘区封顶：slashDamage 无论叠多少层卡，实际生效不超过 SLASH_DAMAGE_CAP
+    const dmg = (isFinisher ? 34 : 21) * Math.min(b.slashDamage, SLASH_DAMAGE_CAP) * (state.heroId === 'heixi' ? 1.15 : 1.0);
 
     p.aimAngle = angle;
     p.facingSign = Math.cos(angle) >= 0 ? 1 : -1;
     p.pose = 'attack';
     p.poseTimer = isFinisher ? 0.24 : 0.18;
     const haste = getComboTier().hasteMult * (b.bladeArc >= 3 ? 0.84 : 1.0) * (b.woodWind >= 2 ? 0.86 : 1.0) * (b.resWoodFire ? 0.82 : 1.0) * (b.resWaterWood ? 0.84 : 1.0);
-    p.attackCd = (isFinisher ? cfg.attackCd + 0.1 : cfg.attackCd) * haste;
+    // 攻速乘区下限：叠再多层也不会快过 HASTE_FLOOR
+    p.attackCd = (isFinisher ? cfg.attackCd + 0.1 : cfg.attackCd) * Math.max(HASTE_FLOOR, haste);
 
     heroGlow.intensity = isFinisher ? 5.6 : 4.6;
     spawnSlashVfx(p.x, p.z, angle, reach, arc, isFinisher);
@@ -2099,16 +2120,18 @@
 
     if (state.heroId === 'heixi') {
       // 黑犀侠 E：亲自换手举起「水甲盾」展开护盾并震出 360° 狂瀑寒水波！
+      // 改前：每次直接 shieldReady = true（冷却 2.9s 可无限刷护盾）+ 无条件回 12~18 血
+      // 现在：不再直接重置水甲（只缩短剩余冷却 2 秒），回血改成需要 boomRank 支撑的小额
       p.boomCd = b.boomRank >= 1 ? 2.9 : 3.8;
       p.pose = 'bow'; p.poseTimer = 0.52;
-      p.shieldReady = true;
-      p.invuln = Math.max(p.invuln, 0.5);
+      if (!p.shieldReady) p.shieldCd = Math.max(0, p.shieldCd - 2);
+      p.invuln = Math.max(p.invuln, 0.35);
       heroGlow.intensity = 6.5;
       const rad = 5.4 + b.boomRank * 0.7;
       spawnRingVfx(p.x, p.z, rad, '#45b8ff', 0.44);
       spawnRingVfx(p.x, p.z, rad * 0.65, '#dff6ff', 0.34);
-      if (b.boomRank >= 2 || b.evoFortress) state.hp = Math.min(state.maxHp, state.hp + 12);
-      if (b.resWaterWood) state.hp = Math.min(state.maxHp, state.hp + 6);
+      if (b.boomRank >= 2) state.hp = Math.min(state.maxHp, state.hp + 6);
+      if (b.resWaterWood) state.hp = Math.min(state.maxHp, state.hp + 4);
       if (b.evoFortress) {
         const alive = enemies.filter(e => e.hp > 0);
         for (let k = 0; k < Math.min(4, alive.length); k++) spawnFlameArrow(p.x, p.z, alive[k], 0);
@@ -2483,7 +2506,8 @@
         p.shieldReady = true;
         spawnRingVfx(p.x, p.z, 2.2, '#45b8ff', 0.34);
         if (b.evoFortress) {
-          state.hp = Math.min(state.maxHp, state.hp + 10);
+          // 改前：每次刷新回 10 血（冷却 3.25s 时约 3 HP/s）；现在冷却下限 6s，回血降到 5
+          state.hp = Math.min(state.maxHp, state.hp + 5);
           const alive = enemies.filter(e => e.hp > 0);
           for (let k = 0; k < Math.min(4, alive.length); k++) spawnFlameArrow(p.x, p.z, alive[k], 0);
         }
