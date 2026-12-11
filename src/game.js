@@ -2565,6 +2565,7 @@
 
       if (e.weakened) {
         e.facingSign = dx >= 0 ? 1 : -1;
+        World.resolveCollision(e, e.radius * 0.7, arena);
         if (e.isElite && dist < 2.9) {
           sealEliteBeast(e);
         }
@@ -2588,7 +2589,19 @@
     }
 
     for (let i = enemies.length - 1; i >= 0; i--) {
-      if (enemies[i].hp <= 0) enemies.splice(i, 1);
+      const en = enemies[i];
+      if (en.hp > 0) continue;
+      // 兜底：任何路径下 hp 归零但模型还挂在场景里的敌人，一律清掉模型，
+      // 否则会留下一个打不了、不会动的僵尸怪
+      try {
+        if (en.rig && en.rig.root && en.rig.root.parent) {
+          scene.remove(en.rig.root);
+          en.rig.dispose();
+        }
+        if (en.telegraph) { en.telegraph.dispose(); en.telegraph = null; }
+        if (en.eliteHalo) { en.eliteHalo.geo.dispose(); en.eliteHalo.mat.dispose(); en.eliteHalo = null; }
+      } catch (err) { /* 清理失败不影响主循环 */ }
+      enemies.splice(i, 1);
     }
 
     // Update Wood Wind Blades (风鹰穿风刃)
