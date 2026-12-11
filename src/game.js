@@ -1555,7 +1555,7 @@
     const x = pt.x, z = pt.z;
 
     const waveScale = 1 + Math.floor(state.elapsed / 45) * 0.16;
-    const bossScale = 1 + (state.level - 1) * 0.22;
+    const bossScale = 1 + (state.level - 1) * 0.32;
     const spec = isBoss
       ? { hp: Math.round(1350 * bossScale), speed: 2.35, height: 4.15, shadow: 1.48, radius: 1.5 }
       : kind === 'brute'
@@ -1834,6 +1834,9 @@
     const p = state.player;
     const b = state.build;
     if (state.mode !== 'playing') return;
+    // 威胁成长：敌方伤害随对局时间与玩家等级同步抬升（150 秒满构筑时约 1.9 倍）
+    const threat = 1 + Math.min(0.55, (state.elapsed / 150) * 0.55) + Math.max(0, state.level - 1) * 0.03;
+    dmg = Math.round(dmg * threat);
     if (p.invuln > 0) {
       if (p.dashTimer > 0) {
         state.evades++;
@@ -1877,7 +1880,7 @@
 
     state.hp = Math.max(0, state.hp - dmg);
     state.hitsTaken++;
-    p.invuln = 0.65;
+    p.invuln = 0.5;
     p.flashTimer = 0.14;
     state.shake = Math.max(state.shake, 0.42);
     spawnRingVfx(p.x, p.z, 1.5, '#ff3366', 0.28);
@@ -2532,7 +2535,7 @@
     // Wave Enemy Spawner
     const wave = state.bossSpawned ? 4 : state.elapsed < 45 ? 1 : state.elapsed < 90 ? 2 : 3;
     state.spawnTimer -= dt;
-    const maxCap = state.bossSpawned ? 8 : wave === 1 ? 9 : wave === 2 ? 13 : 16;
+    const maxCap = state.bossSpawned ? 11 : wave === 1 ? 12 : wave === 2 ? 18 : 24;
     if (state.spawnTimer <= 0 && enemies.length < maxCap && !state.bossSealMode) {
       let kind = 'grunt';
       const roll = Math.random();
@@ -2542,7 +2545,7 @@
         else if (roll < 0.55) kind = 'ranger';
       }
       spawnEnemy(kind);
-      state.spawnTimer = state.bossSpawned ? 3.2 : wave === 1 ? 1.4 : wave === 2 ? 1.15 : 0.98;
+      state.spawnTimer = state.bossSpawned ? 2.6 : wave === 1 ? 1.15 : wave === 2 ? 0.95 : 0.78;
     }
 
     // Update Enemies & Boss AI (FROZEN SOLID during 禅定印 time-freeze!)
@@ -2874,6 +2877,16 @@
 
   function updateBossBehavior(e, dt, dx, dz, dist) {
     const p = state.player;
+    // 二阶段：血量降到 50% 以下进入狂暴，招式加速、弹幕加密、顺序随机
+    if (!e.phase2 && e.hp > 0 && e.hp <= e.maxHp * 0.5) {
+      e.phase2 = true;
+      triggerBanner('黑 魔 兽 · 狂 暴 ！', 1.4);
+      $('boss-state-tag').textContent = '黑魔兽狂暴！招式加速 · 弹幕加密';
+      spawnRingVfx(e.x, e.z, 8.2, '#ff2e63', 0.65);
+      state.shake = Math.max(state.shake, 0.55);
+      sfx.bossSpawn();
+      e.attackCd = Math.min(e.attackCd, 0.6);
+    }
     if (e.state === 'windup') {
       e.stateTimer -= dt;
       const prog = clamp(1 - e.stateTimer / e.windupDuration, 0.05, 1);
@@ -2881,8 +2894,8 @@
       if (e.stateTimer <= 0) {
         if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
         e.state = 'recover';
-        e.stateTimer = 0.85;
-        e.attackCd = 1.9;
+        e.stateTimer = e.phase2 ? 0.55 : 0.85;
+        e.attackCd = e.phase2 ? 1.15 : 1.9;
 
         if (e.bossAttackKind === 'cone') {
           // 110° Shadow Greatsword Cleave
@@ -2891,7 +2904,7 @@
           sfx.slam();
           const dNow = Math.hypot(p.x - e.x, p.z - e.z);
           const dot = ((p.x - e.x) * Math.cos(e.bossAngle) + (p.z - e.z) * Math.sin(e.bossAngle)) / (dNow || 1);
-          if (dNow <= 6.9 && dot > Math.cos(1.0)) hurtPlayer(24);
+          if (dNow <= 6.9 && dot > Math.cos(1.0)) hurtPlayer(e.phase2 ? 30 : 24);
         } else if (e.bossAttackKind === 'charge') {
           // High-speed Shadow Corridor Charge!
           const cdx = Math.cos(e.bossAngle), cdz = Math.sin(e.bossAngle);
@@ -2904,18 +2917,20 @@
           const px = p.x - startX, pz = p.z - startZ;
           const along = px * cdx + pz * cdz;
           const side = Math.abs(-px * cdz + pz * cdx);
-          if (along >= -0.5 && along <= 10.2 && side <= 1.8) hurtPlayer(26);
+          if (along >= -0.5 && along <= 10.2 && side <= 1.8) hurtPlayer(e.phase2 ? 32 : 26);
         } else {
-          // Radial Shadow Plasma Nova + Summon 2 Grunts
+          // Radial Shadow Plasma Nova + Summon Grunts
           spawnRingVfx(e.x, e.z, 4.6, '#d946ef', 0.45);
           sfx.bossSpawn();
-          for (let k = 0; k < 10; k++) {
-            const a = (k / 10) * Math.PI * 2 + state.elapsed;
-            spawnEnemyBolt(e.x, e.z, Math.cos(a), Math.sin(a), 6.8);
+          const boltCount = e.phase2 ? 16 : 10;
+          for (let k = 0; k < boltCount; k++) {
+            const a = (k / boltCount) * Math.PI * 2 + state.elapsed;
+            spawnEnemyBolt(e.x, e.z, Math.cos(a), Math.sin(a), e.phase2 ? 7.6 : 6.8);
           }
-          if (enemies.length < 7) {
+          if (enemies.length < 9) {
             spawnEnemy('grunt', e.bossAngle + 1.2);
             spawnEnemy('grunt', e.bossAngle - 1.2);
+            if (e.phase2) spawnEnemy('ranger', e.bossAngle + Math.PI);
           }
         }
       }
@@ -2925,28 +2940,37 @@
     } else {
       if (e.attackCd <= 0 && dist < 12.5) {
         const patterns = ['cone', 'charge', 'nova'];
-        e.bossAttackKind = patterns[e.bossPatternIdx % patterns.length];
+        if (e.phase2) {
+          // 狂暴后招式随机，且不连续重复同一招
+          let next = patterns[Math.floor(Math.random() * patterns.length)];
+          if (next === e.bossAttackKind) next = patterns[(patterns.indexOf(next) + 1) % patterns.length];
+          e.bossAttackKind = next;
+        } else {
+          e.bossAttackKind = patterns[e.bossPatternIdx % patterns.length];
+        }
         e.bossPatternIdx++;
         e.bossAngle = Math.atan2(dz, dx);
         e.state = 'windup';
+        const haste = e.phase2 ? 0.78 : 1;
 
         if (e.bossAttackKind === 'cone') {
-          e.windupDuration = 1.05;
+          e.windupDuration = 1.05 * haste;
           e.telegraph = createConeTelegraph(e.x, e.z, e.bossAngle, 6.8, 1.95);
           $('boss-state-tag').textContent = '暗影扇形重劈预警！';
         } else if (e.bossAttackKind === 'charge') {
-          e.windupDuration = 0.95;
+          e.windupDuration = 0.95 * haste;
           e.telegraph = createRectTelegraph(e.x, e.z, e.bossAngle, 10.5, 2.8);
           $('boss-state-tag').textContent = '影界直线冲锋！（可用 Q 破招打断）';
         } else {
-          e.windupDuration = 0.85;
+          e.windupDuration = 0.85 * haste;
           e.telegraph = createCircleTelegraph(e.x, e.z, 4.2);
           $('boss-state-tag').textContent = '召唤影潮与暗影弹幕！';
         }
         e.stateTimer = e.windupDuration;
       } else {
-        e.x += (dx / dist) * e.speed * dt;
-        e.z += (dz / dist) * e.speed * dt;
+        const spd = e.speed * (e.phase2 ? 1.25 : 1);
+        e.x += (dx / dist) * spd * dt;
+        e.z += (dz / dist) * spd * dt;
       }
     }
   }
