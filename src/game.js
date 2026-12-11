@@ -18,7 +18,7 @@
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ARENA_RADIUS = World.WORLD_HALF;
-  const BOSS_SPAWN_TIME = 90;
+  const BOSS_SPAWN_TIME = 150;
 
   // ---- Audio Synth (Layered Tokusatsu Action SFX, Zero External Files) ----
   let audioCtx = null;
@@ -1521,7 +1521,7 @@
       for (let i = 0; i < 5; i++) spawnEnemy('grunt', (i / 5) * Math.PI * 2 + 0.3);
       triggerBanner(`${cfg.shortTitle} · 合体！`, 1.0);
       spawnRingVfx(0, 0, 4.5, cfg.glowColor, 0.55);
-      showToast(`操控 ${cfg.name} 迎战经典异能兽，90 秒后黑魔兽降临！`, 3.4);
+      showToast(`操控 ${cfg.name} 迎战经典异能兽，150 秒后黑魔兽降临！`, 3.4);
       canvas.focus({ preventScroll: true });
     }
     syncHud();
@@ -2523,7 +2523,7 @@
       spawnEliteEnemy(em.kind, em.name);
     }
 
-    // Boss Spawn (at 90s in Standard, and cycling every 75s in Endless Mode!)
+    // Boss Spawn (at 150s in Standard, and cycling every 75s in Endless Mode!)
     if (!state.bossSpawned && state.elapsed >= state.nextBossTime) {
       spawnBoss();
     }
