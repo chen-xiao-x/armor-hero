@@ -8,13 +8,13 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23d9262e'/%3E%3Cpolygon points='5,10 16,14 27,10 23,20 16,24 9,20' fill='%231e80ff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="src/style.css">
   <script src="vendor/three.js" defer></script>
+  <script src="src/mobile.js" defer></script>
   <script src="src/base.js" defer></script>
   <script src="src/world.js" defer></script>
   <script src="src/armor-roster.js" defer></script>
   <script src="src/sprites.js" defer></script>
   <script src="src/upgrades.js" defer></script>
   <script src="src/game.js" defer></script>
-  <script src="src/mobile.js" defer></script>
 </head>
 <body class="mode-auto">
   <div class="stage-root">
@@ -55,6 +55,7 @@
       </div>
 
       <div class="top-actions">
+        <button id="btn-landscape-toggle" class="hud-btn" type="button" hidden>横屏</button>
         <button id="btn-base" class="hud-btn" type="button">光影基地 <b id="hud-stones" class="stone-badge">2石</b></button>
         <button id="btn-studio" class="hud-btn" type="button">角色检视台</button>
         <button id="btn-sound" class="hud-btn" type="button">声音开</button>
@@ -84,9 +85,9 @@
       <div class="rotate-card">
         <div class="rotate-icon" aria-hidden="true">📱 ↻</div>
         <h3>建议横屏游玩，体验更佳</h3>
-        <p>横屏模式下视野更开阔，左手浮动摇杆 + 右侧圆形技能轮盘操作更顺手。</p>
+        <p>支持免解锁直接软横屏旋转：横屏下视野更开阔，左手浮动摇杆 + 右侧圆形技能轮盘更顺手。</p>
         <div class="rotate-actions">
-          <button id="btn-go-landscape" class="btn-primary" type="button">一键全屏横屏</button>
+          <button id="btn-go-landscape" class="btn-primary" type="button">一键切换横屏</button>
           <button id="btn-stay-portrait" class="btn-secondary" type="button">先竖屏玩</button>
         </div>
       </div>

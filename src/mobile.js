@@ -3,9 +3,38 @@
 
   const $ = id => document.getElementById(id);
 
+  // ---- 1. Wrap Three.js resize & camera aspect so CSS 90° forced-landscape renders crisp, unstretched widescreen 3D ----
+  const T = window.THREE;
+  if (T && T.WebGLRenderer && T.PerspectiveCamera) {
+    const origSetSize = T.WebGLRenderer.prototype.setSize;
+    T.WebGLRenderer.prototype.setSize = function (w, h, updateStyle) {
+      if (document.body && document.body.classList.contains('force-landscape')) {
+        const root = document.querySelector('.stage-root');
+        if (root && root.clientWidth > 0 && root.clientHeight > 0) {
+          w = root.clientWidth;
+          h = root.clientHeight;
+        }
+      }
+      return origSetSize.call(this, w, h, updateStyle);
+    };
+
+    const origUpdateProj = T.PerspectiveCamera.prototype.updateProjectionMatrix;
+    T.PerspectiveCamera.prototype.updateProjectionMatrix = function () {
+      if (document.body && document.body.classList.contains('force-landscape')) {
+        const root = document.querySelector('.stage-root');
+        if (root && root.clientWidth > 0 && root.clientHeight > 0) {
+          this.aspect = root.clientWidth / root.clientHeight;
+        }
+      }
+      return origUpdateProj.call(this);
+    };
+  }
+
   const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   let portraitDismissed = false;
   let touchUiEnabled = false;
+  let forceLandscape = false;
+  let resizeDispatchGuard = false;
 
   const heldKeys = new Set();
   const stick = { active: false, id: null, cx: 0, cy: 0 };
@@ -33,6 +62,57 @@
     });
   }
 
+  function applyForceLandscapeLayout() {
+    const root = document.querySelector('.stage-root');
+    const toggleBtn = $('btn-landscape-toggle');
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+
+    // If user physically rotated phone into real hardware landscape, automatically exit CSS soft-rotation
+    if (forceLandscape && W >= H) {
+      forceLandscape = false;
+    }
+
+    const active = forceLandscape && H > W;
+    document.body.classList.toggle('force-landscape', active);
+
+    if (root) {
+      if (active) {
+        root.style.width = `${H}px`;
+        root.style.height = `${W}px`;
+        document.documentElement.style.setProperty('--fl-sx', String(H / W));
+        document.documentElement.style.setProperty('--fl-sy', String(W / H));
+      } else {
+        root.style.width = '';
+        root.style.height = '';
+        document.documentElement.style.setProperty('--fl-sx', '1');
+        document.documentElement.style.setProperty('--fl-sy', '1');
+      }
+    }
+
+    if (toggleBtn) {
+      toggleBtn.hidden = !touchUiEnabled;
+      toggleBtn.textContent = active ? '退横屏' : '横屏';
+      toggleBtn.classList.toggle('is-active', active);
+    }
+
+    if (!resizeDispatchGuard) {
+      resizeDispatchGuard = true;
+      window.dispatchEvent(new Event('resize'));
+      requestAnimationFrame(() => {
+        window.dispatchEvent(new Event('resize'));
+        resizeDispatchGuard = false;
+      });
+    }
+  }
+
+  function setForceLandscape(on) {
+    forceLandscape = !!on;
+    if (forceLandscape) portraitDismissed = true;
+    applyForceLandscapeLayout();
+    checkPortraitHint();
+  }
+
   function syncTouchZoneVisibility() {
     const zone = $('touch-zone-left');
     const stickEl = $('touch-stick');
@@ -54,13 +134,15 @@
     if (!prompt) return;
     const isTouch = touchUiEnabled || isCoarsePointer;
     const isPortrait = window.innerHeight > window.innerWidth * 1.08 && window.innerWidth <= 920;
-    prompt.hidden = !(isTouch && isPortrait && !portraitDismissed);
+    const activeSoft = document.body.classList.contains('force-landscape');
+    prompt.hidden = !(isTouch && isPortrait && !portraitDismissed && !activeSoft);
   }
 
   function enableTouchUi() {
     if (touchUiEnabled) return;
     touchUiEnabled = true;
     document.body.classList.add('is-touch-ui');
+    applyForceLandscapeLayout();
     syncTouchZoneVisibility();
     checkPortraitHint();
   }
@@ -74,11 +156,51 @@
     ultRing.style.strokeDashoffset = String(circ * (1 - pct / 100));
   }
 
+  function toStageCoords(clientX, clientY) {
+    if (document.body.classList.contains('force-landscape')) {
+      return { x: clientY, y: window.innerWidth - clientX };
+    }
+    return { x: clientX, y: clientY };
+  }
+
+  async function requestLandscapeMode() {
+    portraitDismissed = true;
+    if ($('rotate-prompt')) $('rotate-prompt').hidden = true;
+
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isWeChat = /MicroMessenger/i.test(ua);
+
+    if (isIOS || isWeChat || !screen.orientation || typeof screen.orientation.lock !== 'function') {
+      setForceLandscape(true);
+      return;
+    }
+
+    try {
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      }
+      await screen.orientation.lock('landscape');
+      setTimeout(() => {
+        if (window.innerHeight > window.innerWidth) setForceLandscape(true);
+      }, 220);
+    } catch {
+      setForceLandscape(true);
+    }
+  }
+
   function init() {
     if (isCoarsePointer) enableTouchUi();
     window.addEventListener('touchstart', enableTouchUi, { once: true, passive: true });
-    window.addEventListener('resize', checkPortraitHint);
-    window.addEventListener('orientationchange', () => setTimeout(checkPortraitHint, 180));
+    window.addEventListener('resize', () => {
+      if (resizeDispatchGuard) return;
+      applyForceLandscapeLayout();
+      checkPortraitHint();
+    });
+    window.addEventListener('orientationchange', () => setTimeout(() => {
+      applyForceLandscapeLayout();
+      checkPortraitHint();
+    }, 180));
     window.addEventListener('blur', releaseAllKeys);
 
     const btnStay = $('btn-stay-portrait');
@@ -91,14 +213,19 @@
 
     const btnLand = $('btn-go-landscape');
     if (btnLand) {
-      btnLand.addEventListener('click', async () => {
-        portraitDismissed = true;
-        if ($('rotate-prompt')) $('rotate-prompt').hidden = true;
-        try {
-          if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
-          if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
-        } catch {
-          // iOS Safari & embedded browsers rely on manual rotation
+      btnLand.addEventListener('click', requestLandscapeMode);
+    }
+
+    const toggleBtn = $('btn-landscape-toggle');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        if (document.body.classList.contains('force-landscape')) {
+          setForceLandscape(false);
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
+        } else {
+          requestLandscapeMode();
         }
       });
     }
@@ -108,8 +235,9 @@
     const knobEl = $('touch-knob');
     if (zone && stickEl && knobEl) {
       const updateStick = (clientX, clientY) => {
-        const dx = clientX - stick.cx;
-        const dy = clientY - stick.cy;
+        const pt = toStageCoords(clientX, clientY);
+        const dx = pt.x - stick.cx;
+        const dy = pt.y - stick.cy;
         const maxR = 40;
         const d = Math.hypot(dx, dy);
         const clamped = Math.min(maxR, d);
@@ -134,12 +262,13 @@
 
       zone.addEventListener('pointerdown', e => {
         if (!isGameplayActive()) return;
+        const pt = toStageCoords(e.clientX, e.clientY);
         stick.active = true;
         stick.id = e.pointerId;
-        stick.cx = e.clientX;
-        stick.cy = e.clientY;
-        stickEl.style.left = `${e.clientX}px`;
-        stickEl.style.top = `${e.clientY}px`;
+        stick.cx = pt.x;
+        stick.cy = pt.y;
+        stickEl.style.left = `${pt.x - zone.offsetLeft}px`;
+        stickEl.style.top = `${pt.y - zone.offsetTop}px`;
         stickEl.hidden = false;
         try { zone.setPointerCapture(e.pointerId); } catch {}
         updateStick(e.clientX, e.clientY);
@@ -167,6 +296,7 @@
       energyObserver.observe(eFill, { attributes: true, attributeFilter: ['style'] });
     }
 
+    applyForceLandscapeLayout();
     syncTouchZoneVisibility();
     syncUltRing();
     checkPortraitHint();
