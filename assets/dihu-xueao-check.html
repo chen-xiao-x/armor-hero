@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>地虎侠 &amp; 雪獒侠 1:1 剧照审图</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; padding: 12px; background: #0c1524; color: #eef4fb; font-family: "Microsoft YaHei UI", sans-serif; }
+    h1 { font-size: 16px; font-weight: 900; margin-bottom: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; max-width: 720px; margin: 0 auto; }
+    .card { background: rgba(16,26,42,0.92); border: 1px solid rgba(188,208,232,0.24); padding: 8px; text-align: center; }
+    .card img { width: 100%; max-width: 240px; height: auto; display: block; margin: 0 auto; }
+    .card strong { display: block; margin-top: 4px; font-size: 13px; color: #ffe8a8; }
+    .card span { display: block; font-size: 10.5px; color: #95abc2; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <h1>地虎侠（土）&amp; 雪獒侠（金）1:1 剧照审图</h1>
+  <div class="grid" id="grid"></div>
+  <script>
+    const grid = document.getElementById('grid');
+    function add(title, sub, svg) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      const img = document.createElement('img');
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      card.appendChild(img);
+      card.innerHTML += `<strong>${title}</strong><span>${sub}</span>`;
+      grid.appendChild(card);
+    }
+    const DH_DEFS = `
+    <defs>
+      <linearGradient id="dhGold" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0%" stop-color="#ffd96e"/><stop offset="38%" stop-color="#e89422"/><stop offset="82%" stop-color="#b5590c"/><stop offset="100%" stop-color="#6e2e04"/></linearGradient>
+      <linearGradient id="dhBright" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#fff0a6"/><stop offset="48%" stop-color="#f5aa2c"/><stop offset="100%" stop-color="#b85a0c"/></linearGradient>
+      <linearGradient id="dhSilver" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="36%" stop-color="#e6edf5"/><stop offset="76%" stop-color="#aebbc9"/><stop offset="100%" stop-color="#6c7b8c"/></linearGradient>
+      <linearGradient id="dhBlue" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#7ce4ff"/><stop offset="42%" stop-color="#1e80f5"/><stop offset="100%" stop-color="#0b318f"/></linearGradient>
+      <linearGradient id="dhSuit" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#362822"/><stop offset="55%" stop-color="#1c1411"/><stop offset="100%" stop-color="#0b0807"/></linearGradient>
+      <g id="dh-head">
+        <path d="M-46,-14 L-78,-30 L-62,-4 L-76,4 L-56,16 L-68,26 L-40,32 Z" fill="url(#dhSilver)" stroke="#140c06" stroke-width="4.2" stroke-linejoin="round"/>
+        <path d="M46,-14 L78,-30 L62,-4 L76,4 L56,16 L68,26 L40,32 Z" fill="url(#dhSilver)" stroke="#140c06" stroke-width="4.2" stroke-linejoin="round"/>
+        <path d="M-54,-8 C-56,-42 -48,-70 -36,-86 L-18,-66 L0,-72 L18,-66 L36,-86 C48,-70 56,-42 54,-8 C52,26 36,52 0,58 C-36,52 -52,26 -54,-8 Z" fill="url(#dhGold)" stroke="#140c06" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M-16,-68 L-12,-42 M0,-71 L0,-38 M16,-68 L12,-42" stroke="#1c110a" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M-52,-18 L-22,-26 L0,-10 L22,-26 L52,-18 L44,4 L0,22 L-44,4 Z" fill="url(#dhBright)" stroke="#140c06" stroke-width="4.2" stroke-linejoin="round"/>
+        <path d="M-44,-12 L-16,-16 L0,-2 L16,-16 L44,-12 L34,8 L0,20 L-34,8 Z" fill="url(#dhBlue)" stroke="#081438" stroke-width="3.4" stroke-linejoin="round"/>
+        <path d="M-32,14 L0,28 L32,14 L24,52 L0,58 L-24,52 Z" fill="url(#dhSilver)" stroke="#140c06" stroke-width="3.8" stroke-linejoin="round"/>
+        <path d="M-20,22 L0,30 L20,22 L14,48 L0,52 L-14,48 Z" fill="#1b120e" stroke="#140c06" stroke-width="2.6"/>
+        <path d="M-22,20 L-16,46 L-10,26 M22,20 L16,46 L10,26" fill="url(#dhSilver)" stroke="#140c06" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M-14,42 L0,36 L14,42 L10,58 L0,61 L-10,58 Z" fill="url(#dhGold)" stroke="#140c06" stroke-width="3.6" stroke-linejoin="round"/>
+      </g>
+      <g id="dh-torso">
+        <path d="M-44,-36 L44,-36 L36,52 L-36,52 Z" fill="url(#dhSuit)" stroke="#140c06" stroke-width="5"/>
+        <g transform="translate(-58,-18)">
+          <path d="M-14,-34 L-4,-58 L14,-34 Z" fill="url(#dhBright)" stroke="#140c06" stroke-width="4"/>
+          <path d="M-36,12 C-40,-18 -14,-34 18,-26 L20,20 C0,28 -26,28 -36,12 Z" fill="url(#dhGold)" stroke="#140c06" stroke-width="4.8"/>
+          <path d="M-32,6 C-34,-12 -16,-22 4,-16 L2,14 C-14,18 -26,16 -32,6 Z" fill="url(#dhSilver)" stroke="#140c06" stroke-width="3.2"/>
+          <polygon points="-24,-6 -10,-10 -8,8 -22,10" fill="url(#dhBlue)" stroke="#140c06" stroke-width="2.4"/>
+        </g>
+        <g transform="translate(58,-18) scale(-1,1)">
+          <path d="M-14,-34 L-4,-58 L14,-34 Z" fill="url(#dhBright)" stroke="#140c06" stroke-width="4"/>
+          <path d="M-36,12 C-40,-18 -14,-34 18,-26 L20,20 C0,28 -26,28 -36,12 Z" fill="url(#dhGold)" stroke="#140c06" stroke-width="4.8"/>
+          <path d="M-32,6 C-34,-12 -16,-22 4,-16 L2,14 C-14,18 -26,16 -32,6 Z" fill="url(#dhSilver)" stroke="#140c06" stroke-width="3.2"/>
+          <polygon points="-24,-6 -10,-10 -8,8 -22,10" fill="url(#dhBlue)" stroke="#140c06" stroke-width="2.4"/>
+        </g>
+        <path d="M-40,-34 L40,-34 L34,28 L0,40 L-34,28 Z" fill="url(#dhGold)" stroke="#140c06" stroke-width="4.8"/>
+        <path d="M-34,-34 L-18,-34 L-16,18 L-30,14 Z M34,-34 L18,-34 L16,18 L30,14 Z" fill="url(#dhSilver)" stroke="#140c06" stroke-width="3.4"/>
+        <polygon points="-14,-20 14,-20 16,2 0,10 -16,2" fill="url(#dhBlue)" stroke="#140c06" stroke-width="3.4"/>
+        <polygon points="-32,-2 -18,2 -20,12 -32,8" fill="url(#dhBlue)" stroke="#140c06" stroke-width="2.2"/>
+        <polygon points="32,-2 18,2 20,12 32,8" fill="url(#dhBlue)" stroke="#140c06" stroke-width="2.2"/>
+        <polygon points="-18,8 0,16 18,8 14,32 0,40 -14,32" fill="url(#dhSilver)" stroke="#140c06" stroke-width="3.6"/>
+        <rect x="-42" y="38" width="84" height="22" rx="6" fill="url(#dhSilver)" stroke="#140c06" stroke-width="4.6"/>
+        <polygon points="-24,35 24,35 18,63 -18,63" fill="url(#dhGold)" stroke="#140c06" stroke-width="3.4"/>
+        <circle cx="0" cy="49" r="11" fill="#f8fafc" stroke="#140c06" stroke-width="2.6"/>
+        <path d="M0,38 A11,11 0 0,1 0,60 A5.5,5.5 0 0,1 0,49 A5.5,5.5 0 0,0 0,38 Z" fill="#18120e"/>
+      </g>
+      <g id="dh-arm"><rect x="-14" y="-6" width="28" height="44" rx="11" fill="url(#dhSuit)" stroke="#140c06" stroke-width="4.6"/><rect x="-16" y="1" width="32" height="8" rx="3" fill="url(#dhSilver)" stroke="#140c06" stroke-width="2.6"/><rect x="-16" y="13" width="32" height="8" rx="3" fill="url(#dhSilver)" stroke="#140c06" stroke-width="2.6"/><rect x="-15" y="25" width="30" height="8" rx="3" fill="url(#dhSilver)" stroke="#140c06" stroke-width="2.6"/><circle cx="0" cy="43" r="13" fill="url(#dhSuit)" stroke="#140c06" stroke-width="4.5"/></g>
+      <g id="dh-leg"><path d="M-19,0 L19,0 L17,40 L-17,40 Z" fill="url(#dhSuit)" stroke="#140c06" stroke-width="4.6"/><path d="M-17,36 L17,36 L19,84 L-19,84 Z" fill="url(#dhSuit)" stroke="#140c06" stroke-width="4.6"/><rect x="-18" y="42" width="36" height="40" rx="5" fill="url(#dhSilver)" stroke="#140c06" stroke-width="3.6"/><path d="M0,18 L18,34 L0,50 L-18,34 Z" fill="url(#dhGold)" stroke="#140c06" stroke-width="3.8"/><polygon points="0,24 10,34 0,44 -10,34" fill="url(#dhSilver)" stroke="#140c06" stroke-width="2.4"/><path d="M-19,80 L19,80 L28,96 C29,104 22,108 10,108 L-18,108 C-23,108 -24,102 -21,95 Z" fill="url(#dhSilver)" stroke="#140c06" stroke-width="4.6"/></g>
+      <g id="dh-blade"><path d="M-8,28 L8,28 L10,74 L-10,74 Z" fill="url(#dhGold)" stroke="#140c06" stroke-width="4.2"/><path d="M-26,28 C-34,-2 -24,-28 0,-36 C24,-28 32,-2 24,28 Z" fill="url(#dhGold)" stroke="#140c06" stroke-width="4.8"/><circle cx="0" cy="4" r="11" fill="url(#dhBlue)" stroke="#140c06" stroke-width="3.2"/><path d="M-14,-34 L-22,-64 L-12,-70 L-22,-100 L-12,-108 L-20,-138 L-8,-146 L4,-204 C20,-174 26,-132 18,-34 Z" fill="url(#dhBright)" stroke="#140c06" stroke-width="4.6" stroke-linejoin="round"/></g>
+      <g id="dh-claw"><path d="M-22,-32 L24,-26 L30,26 L-22,32 Z" fill="url(#dhGold)" stroke="#140c06" stroke-width="4.6"/><circle cx="0" cy="0" r="10" fill="url(#dhBlue)" stroke="#140c06" stroke-width="3"/><path d="M24,-24 C56,-34 84,-24 102,-8 C74,-12 52,-10 24,-10 Z" fill="url(#dhSilver)" stroke="#140c06" stroke-width="4"/><path d="M28,-4 C66,-10 96,0 116,12 C84,12 58,10 28,8 Z" fill="url(#dhBright)" stroke="#140c06" stroke-width="4"/><path d="M24,14 C56,14 82,24 98,38 C72,34 50,28 24,26 Z" fill="url(#dhSilver)" stroke="#140c06" stroke-width="4"/></g>
+    </defs>`;
+
+    const XA_DEFS = `
+    <defs>
+      <linearGradient id="xaSilver" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#e5edf5"/><stop offset="76%" stop-color="#a5b4c4"/><stop offset="100%" stop-color="#647282"/></linearGradient>
+      <linearGradient id="xaSteel" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0%" stop-color="#cad6e3"/><stop offset="50%" stop-color="#7f8fa3"/><stop offset="100%" stop-color="#3c4654"/></linearGradient>
+      <linearGradient id="xaBlue" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#5c9eff"/><stop offset="45%" stop-color="#1e4eb8"/><stop offset="100%" stop-color="#091d59"/></linearGradient>
+      <linearGradient id="xaGold" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#fff4ad"/><stop offset="45%" stop-color="#e8b82e"/><stop offset="100%" stop-color="#8c5e08"/></linearGradient>
+      <linearGradient id="xaFur" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c9933a"/><stop offset="55%" stop-color="#87541c"/><stop offset="100%" stop-color="#40230a"/></linearGradient>
+      <linearGradient id="xaSuit" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#303238"/><stop offset="55%" stop-color="#18191f"/><stop offset="100%" stop-color="#090a0e"/></linearGradient>
+      <g id="xa-head">
+        <path d="M-46,-14 L-56,-40 L-54,-88 L-30,-66 L0,-76 L30,-66 L54,-88 L56,-40 L46,-14 L54,8 L38,44 L16,58 L-16,58 L-38,44 L-54,8 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="5" stroke-linejoin="round"/>
+        <polygon points="-38,-56 -48,-66 -28,-48" fill="url(#xaSteel)" stroke="#0d131f" stroke-width="3"/>
+        <polygon points="38,-56 48,-66 28,-48" fill="url(#xaSteel)" stroke="#0d131f" stroke-width="3"/>
+        <path d="M-44,-18 L44,-18 L40,2 L26,4 L34,20 L18,6 L-18,6 L-34,20 L-26,4 L-40,2 Z" fill="url(#xaBlue)" stroke="#070e24" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M-22,6 L0,0 L22,6 L26,48 L0,58 L-26,48 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M-16,22 C-6,18 6,18 16,22 M-14,34 C-4,30 4,30 14,34 M-10,46 L10,46" fill="none" stroke="#536275" stroke-width="3.2" stroke-linecap="round"/>
+      </g>
+      <g id="xa-torso">
+        <path d="M-46,-36 L46,-36 L38,52 L-38,52 Z" fill="url(#xaSuit)" stroke="#0d131f" stroke-width="5.2"/>
+        <path d="M-46,-34 L-62,-18 L-52,4 L-60,20 L-38,24 L-32,-26 Z" fill="url(#xaFur)" stroke="#1c0f05" stroke-width="3.4"/>
+        <path d="M46,-34 L62,-18 L52,4 L60,20 L38,24 L32,-26 Z" fill="url(#xaFur)" stroke="#1c0f05" stroke-width="3.4"/>
+        <g transform="translate(-66,-16)"><path d="M-36,24 C-42,-16 -14,-40 24,-34 L28,24 C4,36 -22,36 -36,24 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="5"/><polygon points="-24,-4 -8,-12 -6,4 -20,8" fill="url(#xaBlue)" stroke="#0d131f" stroke-width="2.6"/></g>
+        <g transform="translate(66,-16) scale(-1,1)"><path d="M-36,24 C-42,-16 -14,-40 24,-34 L28,24 C4,36 -22,36 -36,24 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="5"/><polygon points="-24,-4 -8,-12 -6,4 -20,8" fill="url(#xaBlue)" stroke="#0d131f" stroke-width="2.6"/></g>
+        <path d="M-42,-34 L42,-34 L36,26 L0,40 L-36,26 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="4.8"/>
+        <polygon points="-11,-4 11,-4 16,8 8,22 -8,22 -16,8" fill="url(#xaBlue)" stroke="#0d131f" stroke-width="3.6"/>
+        <rect x="-44" y="38" width="88" height="22" rx="6" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="4.8"/>
+        <circle cx="0" cy="49" r="15.5" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="4"/>
+        <circle cx="0" cy="49" r="10.5" fill="#ffffff" stroke="#0d131f" stroke-width="2.4"/>
+        <path d="M0,38.5 A10.5,10.5 0 0,1 0,59.5 A5.25,5.25 0 0,1 0,49 A5.25,5.25 0 0,0 0,38.5 Z" fill="#111827"/>
+      </g>
+      <g id="xa-arm"><rect x="-15" y="-6" width="30" height="44" rx="11" fill="url(#xaSuit)" stroke="#0d131f" stroke-width="4.8"/><rect x="-17" y="4" width="34" height="10" rx="3" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="2.8"/><rect x="-17" y="18" width="34" height="12" rx="3" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="2.8"/><polygon points="-17,24 -29,20 -17,30" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="2.8"/><polygon points="17,24 29,20 17,30" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="2.8"/><circle cx="0" cy="43" r="13.5" fill="url(#xaSuit)" stroke="#0d131f" stroke-width="4.6"/></g>
+      <g id="xa-leg"><path d="M-19,0 L19,0 L17,40 L-17,40 Z" fill="url(#xaSuit)" stroke="#0d131f" stroke-width="4.8"/><path d="M-18,36 L18,36 L20,84 L-20,84 Z" fill="url(#xaSuit)" stroke="#0d131f" stroke-width="4.8"/><rect x="-19" y="42" width="38" height="40" rx="5" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="3.8"/><rect x="-16" y="22" width="32" height="22" rx="6" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="3.6"/><path d="M-20,80 L20,80 L29,96 C30,105 22,109 10,109 L-19,109 C-24,109 -25,102 -22,95 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="4.8"/></g>
+      <g id="xa-axe"><rect x="-5.5" y="-110" width="11" height="228" rx="4" fill="url(#xaSteel)" stroke="#0d131f" stroke-width="4.2"/><circle cx="0" cy="126" r="10" fill="none" stroke="url(#xaGold)" stroke-width="4.5"/><polygon points="-9,-106 0,-176 9,-106" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="4"/><path d="M-16,-116 L16,-116 L24,-62 L0,-46 L-24,-62 Z" fill="url(#xaSteel)" stroke="#0d131f" stroke-width="4.4"/><path d="M12,-112 C48,-132 82,-146 108,-168 C118,-108 106,-54 68,-16 C48,-36 32,-52 14,-58 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="5"/><path d="M36,-102 C60,-116 80,-124 94,-138 C94,-98 84,-68 62,-44 C50,-56 42,-68 36,-102 Z" fill="url(#xaGold)" stroke="#4f3204" stroke-width="2.6"/><path d="M-16,-96 L-44,-108 L-30,-74 L-16,-78 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="4"/></g>
+    </defs>`;
+
+    add('地虎侠 · 待机持裂地刀', '琥珀金虎盔·银虎须·蓝目镜·锯齿裂地刀',
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${DH_DEFS}<g transform="translate(244,362)"><g transform="translate(-24,4) rotate(8)"><use href="#dh-leg"/></g><g transform="translate(24,4) rotate(-8) scale(-1,1)"><use href="#dh-leg"/></g><g transform="translate(-56,-46) rotate(24)"><use href="#dh-arm"/></g><g transform="translate(0,-48)"><use href="#dh-torso"/></g><g transform="translate(56,-44) rotate(-26)"><g transform="translate(4,40) rotate(116) scale(0.84)"><use href="#dh-blade"/></g><use href="#dh-arm"/></g><g transform="translate(4,-142) rotate(3) scale(1.06)"><use href="#dh-head"/></g></g></svg>`);
+
+    add('雪獒侠 · 待机持震雷斧', '银白獒盔·金棕毛领·尖刺护腕·金纹震雷斧',
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${XA_DEFS}<g transform="translate(242,362)"><g transform="translate(-26,4) rotate(6)"><use href="#xa-leg"/></g><g transform="translate(26,4) rotate(-6) scale(-1,1)"><use href="#xa-leg"/></g><g transform="translate(-62,-44) rotate(22)"><use href="#xa-arm"/></g><g transform="translate(0,-48)"><use href="#xa-torso"/></g><g transform="translate(62,-42) rotate(-22)"><g transform="translate(4,40) rotate(22) scale(0.84)"><use href="#xa-axe"/></g><use href="#xa-arm"/></g><g transform="translate(2,-146) rotate(2) scale(1.06)"><use href="#xa-head"/></g></g></svg>`);
+
+    add('地虎侠 · 换手裂地爪', 'E技能：亲自换手三爪裂地爪连抓',
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${DH_DEFS}<g transform="translate(226,362)"><g transform="translate(-28,3) rotate(18)"><use href="#dh-leg"/></g><g transform="translate(28,4) rotate(-20) scale(-1,1)"><use href="#dh-leg"/></g><g transform="translate(-48,-48) rotate(32)"><use href="#dh-arm"/></g><g transform="translate(2,-48) rotate(8)"><use href="#dh-torso"/></g><g transform="translate(54,-46) rotate(-84)"><use href="#dh-arm"/></g><g transform="translate(100,-42) scale(0.95)"><use href="#dh-claw"/></g><g transform="translate(10,-142) rotate(5) scale(1.06)"><use href="#dh-head"/></g></g></svg>`);
+
+    add('雪獒侠 · 换手震雷锁链斧', 'E技能：锁链震雷斧弧线甩出折返',
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${XA_DEFS}<g transform="translate(228,362)"><g transform="translate(-28,3) rotate(14)"><use href="#xa-leg"/></g><g transform="translate(28,4) rotate(-16) scale(-1,1)"><use href="#xa-leg"/></g><g transform="translate(-56,-44) rotate(36)"><use href="#xa-arm"/></g><g transform="translate(0,-48) rotate(-4)"><use href="#xa-torso"/></g><path d="M-46,-2 C0,36 62,22 108,-38" fill="none" stroke="#dce6f2" stroke-width="5.5" stroke-dasharray="10 6" stroke-linecap="round"/><g transform="translate(56,-46) rotate(-86)"><use href="#xa-arm"/></g><g transform="translate(114,-44) rotate(72) scale(0.76)"><use href="#xa-axe"/></g><g transform="translate(4,-146) rotate(3) scale(1.06)"><use href="#xa-head"/></g></g></svg>`);
+  </script>
+</body>
+</html>
