@@ -32,18 +32,14 @@ if (-not $uEmail) {
     git config user.email $inputEmail
 }
 
-# 3. Configure remote 'origin' if not already set
+# 3. Configure remote 'origin' if not already set (default to chen-xiao-x/armor-hero)
 $originUrl = ''
 try { $originUrl = (git remote get-url origin 2>$null) } catch {}
 if (-not $originUrl) {
-    Write-Host ""
-    Write-Host "First-time setup: create an empty PUBLIC repo at https://github.com/new (e.g. armor-hero)." -ForegroundColor Yellow
-    $repoUrl = Read-Host "Paste your GitHub repo HTTPS URL (e.g. https://github.com/YOUR_NAME/armor-hero.git)"
+    $defaultRepo = 'https://github.com/chen-xiao-x/armor-hero.git'
+    $repoUrl = Read-Host "GitHub repo URL (press Enter for $defaultRepo)"
+    if (-not $repoUrl) { $repoUrl = $defaultRepo }
     $repoUrl = $repoUrl.Trim()
-    if (-not $repoUrl) {
-        Write-Host "[ABORT] No repository URL provided." -ForegroundColor Red
-        exit 1
-    }
     git remote add origin $repoUrl
     $originUrl = $repoUrl
 }

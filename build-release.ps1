@@ -13,6 +13,7 @@ $requiredFiles = @(
     'src\base.js',
     'src\world.js',
     'src\armor-roster.js',
+    'src\armor-extra.js',
     'src\sprites.js',
     'src\upgrades.js',
     'src\game.js'
