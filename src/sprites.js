@@ -7,55 +7,31 @@
   const YANLONG_DEFS = `
     <defs>
       <linearGradient id="helmetMetal" x1="0.2" y1="0" x2="0.85" y2="1">
-        <stop offset="0%" stop-color="#c3d0de"/>
-        <stop offset="36%" stop-color="#7a8798"/>
-        <stop offset="78%" stop-color="#434d5b"/>
-        <stop offset="100%" stop-color="#2a323e"/>
+        <stop offset="0%" stop-color="#c3d0de"/><stop offset="36%" stop-color="#7a8798"/><stop offset="78%" stop-color="#434d5b"/><stop offset="100%" stop-color="#2a323e"/>
       </linearGradient>
       <linearGradient id="silverPlate" x1="0.15" y1="0" x2="0.85" y2="1">
-        <stop offset="0%" stop-color="#ffffff"/>
-        <stop offset="30%" stop-color="#e8f0f8"/>
-        <stop offset="68%" stop-color="#b2c0cf"/>
-        <stop offset="100%" stop-color="#788698"/>
+        <stop offset="0%" stop-color="#ffffff"/><stop offset="30%" stop-color="#e8f0f8"/><stop offset="68%" stop-color="#b2c0cf"/><stop offset="100%" stop-color="#788698"/>
       </linearGradient>
       <linearGradient id="silverBlade" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#ffffff"/>
-        <stop offset="42%" stop-color="#eaf3fc"/>
-        <stop offset="82%" stop-color="#9db0c5"/>
-        <stop offset="100%" stop-color="#65758a"/>
+        <stop offset="0%" stop-color="#ffffff"/><stop offset="42%" stop-color="#eaf3fc"/><stop offset="82%" stop-color="#9db0c5"/><stop offset="100%" stop-color="#65758a"/>
       </linearGradient>
       <linearGradient id="redArmor" x1="0.15" y1="0" x2="0.85" y2="1">
-        <stop offset="0%" stop-color="#ff4d4d"/>
-        <stop offset="40%" stop-color="#e01e28"/>
-        <stop offset="84%" stop-color="#a61019"/>
-        <stop offset="100%" stop-color="#6e0810"/>
+        <stop offset="0%" stop-color="#ff4d4d"/><stop offset="40%" stop-color="#e01e28"/><stop offset="84%" stop-color="#a61019"/><stop offset="100%" stop-color="#6e0810"/>
       </linearGradient>
       <linearGradient id="redBright" x1="0" y1="0" x2="0.85" y2="1">
-        <stop offset="0%" stop-color="#ff645b"/>
-        <stop offset="50%" stop-color="#e6222c"/>
-        <stop offset="100%" stop-color="#9e0e18"/>
+        <stop offset="0%" stop-color="#ff645b"/><stop offset="50%" stop-color="#e6222c"/><stop offset="100%" stop-color="#9e0e18"/>
       </linearGradient>
       <linearGradient id="visorBlue" x1="0.15" y1="0" x2="0.82" y2="1">
-        <stop offset="0%" stop-color="#7ae6ff"/>
-        <stop offset="22%" stop-color="#1e84ff"/>
-        <stop offset="62%" stop-color="#0b3cd8"/>
-        <stop offset="100%" stop-color="#051a78"/>
+        <stop offset="0%" stop-color="#7ae6ff"/><stop offset="22%" stop-color="#1e84ff"/><stop offset="62%" stop-color="#0b3cd8"/><stop offset="100%" stop-color="#051a78"/>
       </linearGradient>
       <radialGradient id="goldCore" cx="38%" cy="34%" r="65%">
-        <stop offset="0%" stop-color="#fffad0"/>
-        <stop offset="35%" stop-color="#ffd23f"/>
-        <stop offset="76%" stop-color="#f29a13"/>
-        <stop offset="100%" stop-color="#b55904"/>
+        <stop offset="0%" stop-color="#fffad0"/><stop offset="35%" stop-color="#ffd23f"/><stop offset="76%" stop-color="#f29a13"/><stop offset="100%" stop-color="#b55904"/>
       </radialGradient>
       <linearGradient id="goldRim" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#fff0a6"/>
-        <stop offset="50%" stop-color="#ebb026"/>
-        <stop offset="100%" stop-color="#9c600b"/>
+        <stop offset="0%" stop-color="#fff0a6"/><stop offset="50%" stop-color="#ebb026"/><stop offset="100%" stop-color="#9c600b"/>
       </linearGradient>
       <linearGradient id="suitDark" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#303744"/>
-        <stop offset="55%" stop-color="#181c25"/>
-        <stop offset="100%" stop-color="#0c0f15"/>
+        <stop offset="0%" stop-color="#303744"/><stop offset="55%" stop-color="#181c25"/><stop offset="100%" stop-color="#0c0f15"/>
       </linearGradient>
 
       <g id="yh-head">
@@ -173,96 +149,12 @@
   `;
 
   const YANLONG_POSE_BODIES = {
-    idle: `
-      <g transform="translate(244, 362) scale(1.0)">
-        <g transform="translate(-24, 4) rotate(7)"><use href="#yh-leg"/></g>
-        <g transform="translate(24, 4) rotate(-8) scale(-1,1)"><use href="#yh-leg"/></g>
-        <g transform="translate(-56, -46) rotate(24)"><use href="#yh-arm"/></g>
-        <g transform="translate(0, -48)"><use href="#yh-torso"/></g>
-        <g transform="translate(58, -44) rotate(-24)">
-          <g transform="translate(6, 44) rotate(20) scale(0.84)"><use href="#yh-blade"/></g>
-          <use href="#yh-arm"/>
-        </g>
-        <g transform="translate(4, -148) rotate(3) scale(1.06)"><use href="#yh-head"/></g>
-      </g>
-    `,
-    run: `
-      <g transform="translate(252, 358) scale(1.0)">
-        <g transform="translate(-28, -2) rotate(32)"><use href="#yh-leg"/></g>
-        <g transform="translate(26, 2) rotate(-30) scale(-1,1)"><use href="#yh-leg"/></g>
-        <g transform="translate(-52, -46) rotate(68)">
-          <g transform="translate(-4, 44) rotate(12) scale(0.82)"><use href="#yh-blade"/></g>
-          <use href="#yh-arm"/>
-        </g>
-        <g transform="translate(8, -50) rotate(12)"><use href="#yh-torso"/></g>
-        <g transform="translate(58, -42) rotate(-42)"><use href="#yh-arm"/></g>
-        <g transform="translate(22, -144) rotate(9) scale(1.06)"><use href="#yh-head"/></g>
-      </g>
-    `,
-    attack: `
-      <g transform="translate(226, 362) scale(1.0)">
-        <g transform="translate(-32, 2) rotate(22)"><use href="#yh-leg"/></g>
-        <g transform="translate(32, 4) rotate(-24) scale(-1,1)"><use href="#yh-leg"/></g>
-        <g transform="translate(-58, -46) rotate(52)"><use href="#yh-arm"/></g>
-        <g transform="translate(8, -48) rotate(13)"><use href="#yh-torso"/></g>
-        <g transform="translate(16, -146) rotate(7) scale(1.06)"><use href="#yh-head"/></g>
-        <g transform="translate(66, -42) rotate(-62)">
-          <g transform="translate(10, 46) rotate(36) scale(0.88)"><use href="#yh-blade"/></g>
-          <use href="#yh-arm"/>
-        </g>
-      </g>
-    `,
-    ult: `
-      <g transform="translate(240, 362) scale(1.0)">
-        <g transform="translate(-26, 4) rotate(12)"><use href="#yh-leg"/></g>
-        <g transform="translate(26, 4) rotate(-14) scale(-1,1)"><use href="#yh-leg"/></g>
-        <g transform="translate(-58, -42) rotate(18)"><use href="#yh-arm"/></g>
-        <g transform="translate(60, -56) rotate(-118)">
-          <g transform="translate(6, 44) rotate(116) scale(0.88)"><use href="#yh-blade"/></g>
-          <use href="#yh-arm"/>
-        </g>
-        <g transform="translate(0, -50) rotate(-3)"><use href="#yh-torso"/></g>
-        <g transform="translate(2, -150) rotate(-3) scale(1.06)"><use href="#yh-head"/></g>
-      </g>
-    `,
-    bow: `
-      <g transform="translate(232, 362) scale(1.0)">
-        <g transform="translate(-28, 3) rotate(16)"><use href="#yh-leg"/></g>
-        <g transform="translate(28, 4) rotate(-18) scale(-1,1)"><use href="#yh-leg"/></g>
-        <g transform="translate(0, -48) rotate(-4)"><use href="#yh-torso"/></g>
-        <g transform="translate(-44, -48) rotate(-52)"><use href="#yh-arm"/></g>
-        <g transform="translate(52, -46) rotate(-84)"><use href="#yh-arm"/></g>
-        <g transform="translate(106, -54) scale(0.84)">
-          <polyline points="-18,-102 -82,0 -18,102" fill="none" stroke="#ffe570" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M12,-18 C52,-46 46,-88 -24,-114 C6,-84 18,-52 -6,-20 Z" fill="url(#silverBlade)" stroke="#090e18" stroke-width="5" stroke-linejoin="round"/>
-          <path d="M8,-26 C36,-50 32,-80 -12,-102 C6,-78 12,-52 -2,-28 Z" fill="url(#redBright)"/>
-          <path d="M36,-54 L58,-70 L42,-38 Z" fill="url(#redBright)" stroke="#090e18" stroke-width="4" stroke-linejoin="round"/>
-          <path d="M12,18 C52,46 46,88 -24,114 C6,84 18,52 -6,20 Z" fill="url(#silverBlade)" stroke="#090e18" stroke-width="5" stroke-linejoin="round"/>
-          <path d="M8,26 C36,50 32,80 -12,102 C6,78 12,52 -2,28 Z" fill="url(#redBright)"/>
-          <path d="M36,54 L58,70 L42,38 Z" fill="url(#redBright)" stroke="#090e18" stroke-width="4" stroke-linejoin="round"/>
-          <polygon points="-8,-34 28,-18 38,0 28,18 -8,34 -16,0" fill="url(#redArmor)" stroke="#090e18" stroke-width="5" stroke-linejoin="round"/>
-          <polygon points="-2,-20 18,-10 24,0 18,10 -2,20" fill="url(#silverPlate)" stroke="#090e18" stroke-width="3"/>
-          <circle cx="14" cy="0" r="11" fill="url(#goldCore)" stroke="#090e18" stroke-width="3.2"/>
-          <line x1="-82" y1="0" x2="78" y2="0" stroke="#fff6b8" stroke-width="7.5" stroke-linecap="round"/>
-          <polygon points="62,-15 104,0 62,15 74,0" fill="#ff7324" stroke="#fff7c2" stroke-width="2.5"/>
-        </g>
-        <g transform="translate(8, -148) rotate(4) scale(1.06)"><use href="#yh-head"/></g>
-      </g>
-    `,
-    punch: `
-      <g transform="translate(226, 362) scale(1.0)">
-        <g transform="translate(-34, 0) rotate(28)"><use href="#yh-leg"/></g>
-        <g transform="translate(34, 4) rotate(-26) scale(-1,1)"><use href="#yh-leg"/></g>
-        <g transform="translate(-54, -46) rotate(48)"><use href="#yh-arm"/></g>
-        <g transform="translate(10, -48) rotate(14)"><use href="#yh-torso"/></g>
-        <g transform="translate(22, -145) rotate(8) scale(1.06)"><use href="#yh-head"/></g>
-        <path d="M58,-52 L-22,-84 L16,-56 L-34,-44 L16,-32 L-16,-10 L62,-32 Z" fill="#ff7b24" opacity="0.88"/>
-        <g transform="translate(56, -46) rotate(-86)"><use href="#yh-arm"/></g>
-        <circle cx="110" cy="-42" r="36" fill="#ff6b24" opacity="0.52"/>
-        <circle cx="110" cy="-42" r="24" fill="url(#goldCore)" opacity="0.92"/>
-        <circle cx="112" cy="-42" r="13" fill="#fffbe6"/>
-      </g>
-    `
+    idle: `<g transform="translate(244, 362) scale(1.0)"><g transform="translate(-24, 4) rotate(7)"><use href="#yh-leg"/></g><g transform="translate(24, 4) rotate(-8) scale(-1,1)"><use href="#yh-leg"/></g><g transform="translate(-56, -46) rotate(24)"><use href="#yh-arm"/></g><g transform="translate(0, -48)"><use href="#yh-torso"/></g><g transform="translate(58, -44) rotate(-24)"><g transform="translate(6, 44) rotate(20) scale(0.84)"><use href="#yh-blade"/></g><use href="#yh-arm"/></g><g transform="translate(4, -148) rotate(3) scale(1.06)"><use href="#yh-head"/></g></g>`,
+    run: `<g transform="translate(252, 358) scale(1.0)"><g transform="translate(-28, -2) rotate(32)"><use href="#yh-leg"/></g><g transform="translate(26, 2) rotate(-30) scale(-1,1)"><use href="#yh-leg"/></g><g transform="translate(-52, -46) rotate(68)"><g transform="translate(-4, 44) rotate(12) scale(0.82)"><use href="#yh-blade"/></g><use href="#yh-arm"/></g><g transform="translate(8, -50) rotate(12)"><use href="#yh-torso"/></g><g transform="translate(58, -42) rotate(-42)"><use href="#yh-arm"/></g><g transform="translate(22, -144) rotate(9) scale(1.06)"><use href="#yh-head"/></g></g>`,
+    attack: `<g transform="translate(226, 362) scale(1.0)"><g transform="translate(-32, 2) rotate(22)"><use href="#yh-leg"/></g><g transform="translate(32, 4) rotate(-24) scale(-1,1)"><use href="#yh-leg"/></g><g transform="translate(-58, -46) rotate(52)"><use href="#yh-arm"/></g><g transform="translate(8, -48) rotate(13)"><use href="#yh-torso"/></g><g transform="translate(16, -146) rotate(7) scale(1.06)"><use href="#yh-head"/></g><g transform="translate(66, -42) rotate(-62)"><g transform="translate(10, 46) rotate(36) scale(0.88)"><use href="#yh-blade"/></g><use href="#yh-arm"/></g></g>`,
+    ult: `<g transform="translate(240, 362) scale(1.0)"><g transform="translate(-26, 4) rotate(12)"><use href="#yh-leg"/></g><g transform="translate(26, 4) rotate(-14) scale(-1,1)"><use href="#yh-leg"/></g><g transform="translate(-58, -42) rotate(18)"><use href="#yh-arm"/></g><g transform="translate(60, -56) rotate(-118)"><g transform="translate(6, 44) rotate(116) scale(0.88)"><use href="#yh-blade"/></g><use href="#yh-arm"/></g><g transform="translate(0, -50) rotate(-3)"><use href="#yh-torso"/></g><g transform="translate(2, -150) rotate(-3) scale(1.06)"><use href="#yh-head"/></g></g>`,
+    bow: `<g transform="translate(232, 362) scale(1.0)"><g transform="translate(-28, 3) rotate(16)"><use href="#yh-leg"/></g><g transform="translate(28, 4) rotate(-18) scale(-1,1)"><use href="#yh-leg"/></g><g transform="translate(0, -48) rotate(-4)"><use href="#yh-torso"/></g><g transform="translate(-44, -48) rotate(-52)"><use href="#yh-arm"/></g><g transform="translate(52, -46) rotate(-84)"><use href="#yh-arm"/></g><g transform="translate(106, -54) scale(0.84)"><polyline points="-18,-102 -82,0 -18,102" fill="none" stroke="#ffe570" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12,-18 C52,-46 46,-88 -24,-114 C6,-84 18,-52 -6,-20 Z" fill="url(#silverBlade)" stroke="#090e18" stroke-width="5" stroke-linejoin="round"/><path d="M8,-26 C36,-50 32,-80 -12,-102 C6,-78 12,-52 -2,-28 Z" fill="url(#redBright)"/><path d="M36,-54 L58,-70 L42,-38 Z" fill="url(#redBright)" stroke="#090e18" stroke-width="4" stroke-linejoin="round"/><path d="M12,18 C52,46 46,88 -24,114 C6,84 18,52 -6,20 Z" fill="url(#silverBlade)" stroke="#090e18" stroke-width="5" stroke-linejoin="round"/><path d="M8,26 C36,50 32,80 -12,102 C6,78 12,52 -2,28 Z" fill="url(#redBright)"/><path d="M36,54 L58,70 L42,38 Z" fill="url(#redBright)" stroke="#090e18" stroke-width="4" stroke-linejoin="round"/><polygon points="-8,-34 28,-18 38,0 28,18 -8,34 -16,0" fill="url(#redArmor)" stroke="#090e18" stroke-width="5" stroke-linejoin="round"/><polygon points="-2,-20 18,-10 24,0 18,10 -2,20" fill="url(#silverPlate)" stroke="#090e18" stroke-width="3"/><circle cx="14" cy="0" r="11" fill="url(#goldCore)" stroke="#090e18" stroke-width="3.2"/><line x1="-82" y1="0" x2="78" y2="0" stroke="#fff6b8" stroke-width="7.5" stroke-linecap="round"/><polygon points="62,-15 104,0 62,15 74,0" fill="#ff7324" stroke="#fff7c2" stroke-width="2.5"/></g><g transform="translate(8, -148) rotate(4) scale(1.06)"><use href="#yh-head"/></g></g>`,
+    punch: `<g transform="translate(226, 362) scale(1.0)"><g transform="translate(-34, 0) rotate(28)"><use href="#yh-leg"/></g><g transform="translate(34, 4) rotate(-26) scale(-1,1)"><use href="#yh-leg"/></g><g transform="translate(-54, -46) rotate(48)"><use href="#yh-arm"/></g><g transform="translate(10, -48) rotate(14)"><use href="#yh-torso"/></g><g transform="translate(22, -145) rotate(8) scale(1.06)"><use href="#yh-head"/></g><path d="M58,-52 L-22,-84 L16,-56 L-34,-44 L16,-32 L-16,-10 L62,-32 Z" fill="#ff7b24" opacity="0.88"/><g transform="translate(56, -46) rotate(-86)"><use href="#yh-arm"/></g><circle cx="110" cy="-42" r="36" fill="#ff6b24" opacity="0.52"/><circle cx="110" cy="-42" r="24" fill="url(#goldCore)" opacity="0.92"/><circle cx="112" cy="-42" r="13" fill="#fffbe6"/></g>`
   };
 
   function yanlongSvg(pose) {
@@ -369,14 +261,8 @@
         <path d="M-60,-48 L60,-48 L48,30 L-48,30 Z" fill="url(#bnArmor)" stroke="#0d0807" stroke-width="5.5" stroke-linejoin="round"/>
         <path d="M-38,-36 L38,-36 L28,16 L0,26 L-28,16 Z" fill="url(#bnIron)" stroke="#0d0807" stroke-width="4"/>
         <polygon points="0,-24 16,-6 0,12 -16,-6" fill="${windup ? '#ff2e5f' : '#e04238'}" stroke="#0d0807" stroke-width="3.5"/>
-        <g transform="translate(-64,-30)">
-          <circle cx="0" cy="0" r="27" fill="url(#bnIron)" stroke="#0d0807" stroke-width="5"/>
-          <path d="M-12,-20 L-26,-48 L4,-24 Z" fill="url(#bnHorn)" stroke="#0d0807" stroke-width="3.8"/>
-        </g>
-        <g transform="translate(64,-30)">
-          <circle cx="0" cy="0" r="27" fill="url(#bnIron)" stroke="#0d0807" stroke-width="5"/>
-          <path d="M12,-20 L26,-48 L-4,-24 Z" fill="url(#bnHorn)" stroke="#0d0807" stroke-width="3.8"/>
-        </g>
+        <g transform="translate(-64,-30)"><circle cx="0" cy="0" r="27" fill="url(#bnIron)" stroke="#0d0807" stroke-width="5"/><path d="M-12,-20 L-26,-48 L4,-24 Z" fill="url(#bnHorn)" stroke="#0d0807" stroke-width="3.8"/></g>
+        <g transform="translate(64,-30)"><circle cx="0" cy="0" r="27" fill="url(#bnIron)" stroke="#0d0807" stroke-width="5"/><path d="M12,-20 L26,-48 L-4,-24 Z" fill="url(#bnHorn)" stroke="#0d0807" stroke-width="3.8"/></g>
         <g transform="translate(0,-72)">
           <path d="M-30,-8 C-68,-12 -86,-42 -66,-68 C-56,-42 -42,-30 -24,-24 Z" fill="url(#bnHorn)" stroke="#0d0807" stroke-width="5" stroke-linejoin="round"/>
           <path d="M30,-8 C68,-12 86,-42 66,-68 C56,-42 42,-30 24,-24 Z" fill="url(#bnHorn)" stroke="#0d0807" stroke-width="5" stroke-linejoin="round"/>
@@ -397,7 +283,6 @@
   }
 
   function bossSvg(pose = 'idle') {
-    // 黑魔兽 (1:1 Canon Redraw from refs/armor-hero-1/异能兽/黑魔兽-02-全身斜正面修复图.png)
     const isWindup = pose === 'windup';
     const isWeak = pose === 'weakened';
     const eyeCol = isWeak ? '#72f0ff' : isWindup ? '#ff4242' : '#fff052';
@@ -409,18 +294,10 @@
 
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
       <defs>
-        <linearGradient id="bmFlesh" x1="0.1" y1="0" x2="0.9" y2="1">
-          <stop offset="0%" stop-color="#b83428"/><stop offset="48%" stop-color="#7a1b14"/><stop offset="100%" stop-color="#360908"/>
-        </linearGradient>
-        <linearGradient id="bmChitin" x1="0.1" y1="0" x2="0.9" y2="1">
-          <stop offset="0%" stop-color="#37473c"/><stop offset="45%" stop-color="#19241d"/><stop offset="100%" stop-color="#070a08"/>
-        </linearGradient>
-        <radialGradient id="bmGem" cx="38%" cy="32%" r="65%">
-          <stop offset="0%" stop-color="#d4ffe2"/><stop offset="45%" stop-color="${gemCol}"/><stop offset="100%" stop-color="#0b4d22"/>
-        </radialGradient>
-        <linearGradient id="bmFur" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#c2c7cc"/><stop offset="55%" stop-color="#767d85"/><stop offset="100%" stop-color="#2c3036"/>
-        </linearGradient>
+        <linearGradient id="bmFlesh" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#b83428"/><stop offset="48%" stop-color="#7a1b14"/><stop offset="100%" stop-color="#360908"/></linearGradient>
+        <linearGradient id="bmChitin" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#37473c"/><stop offset="45%" stop-color="#19241d"/><stop offset="100%" stop-color="#070a08"/></linearGradient>
+        <radialGradient id="bmGem" cx="38%" cy="32%" r="65%"><stop offset="0%" stop-color="#d4ffe2"/><stop offset="45%" stop-color="${gemCol}"/><stop offset="100%" stop-color="#0b4d22"/></radialGradient>
+        <linearGradient id="bmFur" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c2c7cc"/><stop offset="55%" stop-color="#767d85"/><stop offset="100%" stop-color="#2c3036"/></linearGradient>
       </defs>
       ${isWindup ? `<circle cx="256" cy="260" r="192" fill="none" stroke="#ff3842" stroke-width="11" stroke-dasharray="36 18" opacity="0.78"/>` : ''}
       ${isWeak ? `<circle cx="256" cy="296" r="162" fill="none" stroke="#ffd85e" stroke-width="10" stroke-dasharray="22 14" opacity="0.88"/>` : ''}
@@ -534,14 +411,8 @@
   function bowHoloSvg() {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
       <defs>
-        <radialGradient id="bhGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#ff9b3d" stop-opacity="0.45"/>
-          <stop offset="65%" stop-color="#ff2e38" stop-opacity="0.16"/>
-          <stop offset="100%" stop-color="#ff2e38" stop-opacity="0"/>
-        </radialGradient>
-        <linearGradient id="bhBeam" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#fff4b8"/><stop offset="45%" stop-color="#ff6e26"/><stop offset="100%" stop-color="#e61c2e"/>
-        </linearGradient>
+        <radialGradient id="bhGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ff9b3d" stop-opacity="0.45"/><stop offset="65%" stop-color="#ff2e38" stop-opacity="0.16"/><stop offset="100%" stop-color="#ff2e38" stop-opacity="0"/></radialGradient>
+        <linearGradient id="bhBeam" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff4b8"/><stop offset="45%" stop-color="#ff6e26"/><stop offset="100%" stop-color="#e61c2e"/></linearGradient>
       </defs>
       <circle cx="136" cy="128" r="112" fill="url(#bhGlow)"/>
       <g transform="translate(132,128)">
@@ -560,34 +431,16 @@
   function flameWingsSvg() {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 360" width="512" height="360">
       <defs>
-        <linearGradient id="fwOuter" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#fff29c" stop-opacity="0.92"/>
-          <stop offset="38%" stop-color="#ff6e24" stop-opacity="0.82"/>
-          <stop offset="80%" stop-color="#d91828" stop-opacity="0.62"/>
-          <stop offset="100%" stop-color="#7a0714" stop-opacity="0"/>
-        </linearGradient>
-        <linearGradient id="fwInner" x1="0" y1="0" x2="1" y2="0.8">
-          <stop offset="0%" stop-color="#fffbe0" stop-opacity="0.95"/>
-          <stop offset="55%" stop-color="#ffba33" stop-opacity="0.75"/>
-          <stop offset="100%" stop-color="#ff481c" stop-opacity="0"/>
-        </linearGradient>
+        <linearGradient id="fwOuter" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff29c" stop-opacity="0.92"/><stop offset="38%" stop-color="#ff6e24" stop-opacity="0.82"/><stop offset="80%" stop-color="#d91828" stop-opacity="0.62"/><stop offset="100%" stop-color="#7a0714" stop-opacity="0"/></linearGradient>
+        <linearGradient id="fwInner" x1="0" y1="0" x2="1" y2="0.8"><stop offset="0%" stop-color="#fffbe0" stop-opacity="0.95"/><stop offset="55%" stop-color="#ffba33" stop-opacity="0.75"/><stop offset="100%" stop-color="#ff481c" stop-opacity="0"/></linearGradient>
       </defs>
-      <g transform="translate(256,195)">
-        <path d="M-24,8 C-74,-52 -156,-132 -238,-156 C-198,-94 -184,-58 -226,-42 C-166,-22 -148,4 -198,38 C-132,32 -98,42 -136,84 C-78,66 -46,48 -20,34 Z" fill="url(#fwOuter)" stroke="#ffd670" stroke-width="3" stroke-opacity="0.75"/>
-        <path d="M-26,10 C-68,-34 -128,-88 -188,-108 C-152,-58 -140,-34 -168,-20 C-118,-4 -92,16 -122,42 C-74,34 -46,28 -22,22 Z" fill="url(#fwInner)"/>
-      </g>
-      <g transform="translate(256,195) scale(-1,1)">
-        <path d="M-24,8 C-74,-52 -156,-132 -238,-156 C-198,-94 -184,-58 -226,-42 C-166,-22 -148,4 -198,38 C-132,32 -98,42 -136,84 C-78,66 -46,48 -20,34 Z" fill="url(#fwOuter)" stroke="#ffd670" stroke-width="3" stroke-opacity="0.75"/>
-        <path d="M-26,10 C-68,-34 -128,-88 -188,-108 C-152,-58 -140,-34 -168,-20 C-118,-4 -92,16 -122,42 C-74,34 -46,28 -22,22 Z" fill="url(#fwInner)"/>
-      </g>
+      <g transform="translate(256,195)"><path d="M-24,8 C-74,-52 -156,-132 -238,-156 C-198,-94 -184,-58 -226,-42 C-166,-22 -148,4 -198,38 C-132,32 -98,42 -136,84 C-78,66 -46,48 -20,34 Z" fill="url(#fwOuter)" stroke="#ffd670" stroke-width="3" stroke-opacity="0.75"/><path d="M-26,10 C-68,-34 -128,-88 -188,-108 C-152,-58 -140,-34 -168,-20 C-118,-4 -92,16 -122,42 C-74,34 -46,28 -22,22 Z" fill="url(#fwInner)"/></g>
+      <g transform="translate(256,195) scale(-1,1)"><path d="M-24,8 C-74,-52 -156,-132 -238,-156 C-198,-94 -184,-58 -226,-42 C-166,-22 -148,4 -198,38 C-132,32 -98,42 -136,84 C-78,66 -46,48 -20,34 Z" fill="url(#fwOuter)" stroke="#ffd670" stroke-width="3" stroke-opacity="0.75"/><path d="M-26,10 C-68,-34 -128,-88 -188,-108 C-152,-58 -140,-34 -168,-20 C-118,-4 -92,16 -122,42 C-74,34 -46,28 -22,22 Z" fill="url(#fwInner)"/></g>
     </svg>`;
   }
 
   function floatingBladeSvg() {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-      ${YANLONG_DEFS}
-      <g transform="translate(128,128) scale(0.68) rotate(-22)"><use href="#yh-blade"/></g>
-    </svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">${YANLONG_DEFS}<g transform="translate(128,128) scale(0.68) rotate(-22)"><use href="#yh-blade"/></g></svg>`;
   }
 
   function svgToTexture(svgString, size = 512) {
@@ -618,10 +471,7 @@
       </defs>
       <circle cx="128" cy="128" r="108" fill="none" stroke="#45c4ff" stroke-width="8" stroke-dasharray="42 26" opacity="0.62"/>
       <g transform="translate(128,128)">
-        <path d="
-          M0,-102 L26,-78 L68,-80 L64,-44 L102,-24 L78,10 L96,48 L56,56 L50,96 L14,76
-          L-18,102 L-34,68 L-76,72 L-66,34 L-102,12 L-72,-20 L-88,-58 L-48,-58 L-40,-96 L-12,-76 Z"
-          fill="url(#erSilver)" stroke="#08101c" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M0,-102 L26,-78 L68,-80 L64,-44 L102,-24 L78,10 L96,48 L56,56 L50,96 L14,76 L-18,102 L-34,68 L-76,72 L-66,34 L-102,12 L-72,-20 L-88,-58 L-48,-58 L-40,-96 L-12,-76 Z" fill="url(#erSilver)" stroke="#08101c" stroke-width="5" stroke-linejoin="round"/>
         <circle cx="0" cy="0" r="64" fill="url(#erBlue)" stroke="#08101c" stroke-width="5"/>
         <circle cx="0" cy="0" r="46" fill="url(#erSilver)" stroke="#08101c" stroke-width="4"/>
         <circle cx="0" cy="0" r="28" fill="#08101c" fill-opacity="0.01" stroke="#45c4ff" stroke-width="4"/>
@@ -632,15 +482,9 @@
   function boomerangSvg() {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
       <defs>
-        <linearGradient id="bmSilver" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#dfe9f5"/><stop offset="100%" stop-color="#8da0b8"/>
-        </linearGradient>
-        <linearGradient id="bmRed" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#ff6a33"/><stop offset="50%" stop-color="#e61f29"/><stop offset="100%" stop-color="#9c0b16"/>
-        </linearGradient>
-        <radialGradient id="bmCore" cx="42%" cy="38%" r="60%">
-          <stop offset="0%" stop-color="#fffbe0"/><stop offset="45%" stop-color="#ffd23f"/><stop offset="100%" stop-color="#e86f0c"/>
-        </radialGradient>
+        <linearGradient id="bmSilver" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#dfe9f5"/><stop offset="100%" stop-color="#8da0b8"/></linearGradient>
+        <linearGradient id="bmRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff6a33"/><stop offset="50%" stop-color="#e61f29"/><stop offset="100%" stop-color="#9c0b16"/></linearGradient>
+        <radialGradient id="bmCore" cx="42%" cy="38%" r="60%"><stop offset="0%" stop-color="#fffbe0"/><stop offset="45%" stop-color="#ffd23f"/><stop offset="100%" stop-color="#e86f0c"/></radialGradient>
       </defs>
       <circle cx="128" cy="128" r="106" fill="none" stroke="#ff7a24" stroke-width="10" stroke-dasharray="46 28" opacity="0.65"/>
       <g transform="translate(128,128)">
@@ -661,42 +505,18 @@
 
   function createSealFloorTexture() {
     const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
+    canvas.width = 512; canvas.height = 512;
     const ctx = canvas.getContext('2d');
     ctx.translate(256, 256);
-
-    ctx.strokeStyle = 'rgba(255, 86, 48, 0.92)';
-    ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.arc(0, 0, 236, 0, Math.PI * 2); ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(255, 224, 118, 0.85)';
-    ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(0, 0, 212, 0, Math.PI * 2); ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(255, 118, 56, 0.82)';
-    ctx.lineWidth = 5;
-    for (let r = 0; r < 2; r++) {
-      ctx.save();
-      ctx.rotate((r * Math.PI) / 4);
-      ctx.strokeRect(-148, -148, 296, 296);
-      ctx.restore();
-    }
-
-    ctx.fillStyle = 'rgba(224, 34, 44, 0.24)';
-    ctx.beginPath(); ctx.arc(0, 0, 126, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#ffdf78';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-
-    ctx.fillStyle = '#fff3d4';
-    ctx.shadowColor = '#ff4424';
-    ctx.shadowBlur = 18;
-    ctx.font = '900 132px "KaiTi","STKaiti","Microsoft YaHei UI",serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = 'rgba(255, 86, 48, 0.92)'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(0, 0, 236, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 224, 118, 0.85)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 212, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 118, 56, 0.82)'; ctx.lineWidth = 5;
+    for (let r = 0; r < 2; r++) { ctx.save(); ctx.rotate((r * Math.PI) / 4); ctx.strokeRect(-148, -148, 296, 296); ctx.restore(); }
+    ctx.fillStyle = 'rgba(224, 34, 44, 0.24)'; ctx.beginPath(); ctx.arc(0, 0, 126, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffdf78'; ctx.lineWidth = 5; ctx.stroke();
+    ctx.fillStyle = '#fff3d4'; ctx.shadowColor = '#ff4424'; ctx.shadowBlur = 18;
+    ctx.font = '900 132px "KaiTi","STKaiti","Microsoft YaHei UI",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('炎', 0, 8);
-
     const tex = new T.CanvasTexture(canvas);
     tex.colorSpace = T.SRGBColorSpace;
     return tex;
@@ -704,55 +524,23 @@
 
   function createSealCardTexture(char = '斩') {
     const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 384;
+    canvas.width = 256; canvas.height = 384;
     const ctx = canvas.getContext('2d');
-
     const isCapture = char === '封';
     const grad = ctx.createLinearGradient(0, 0, 0, 384);
     if (isCapture) {
-      grad.addColorStop(0, 'rgba(255, 198, 56, 0.78)');
-      grad.addColorStop(0.5, 'rgba(224, 52, 42, 0.62)');
-      grad.addColorStop(1, 'rgba(255, 152, 38, 0.82)');
+      grad.addColorStop(0, 'rgba(255, 198, 56, 0.78)'); grad.addColorStop(0.5, 'rgba(224, 52, 42, 0.62)'); grad.addColorStop(1, 'rgba(255, 152, 38, 0.82)');
     } else {
-      grad.addColorStop(0, 'rgba(255, 68, 56, 0.72)');
-      grad.addColorStop(0.5, 'rgba(225, 24, 38, 0.56)');
-      grad.addColorStop(1, 'rgba(255, 118, 38, 0.78)');
+      grad.addColorStop(0, 'rgba(255, 68, 56, 0.72)'); grad.addColorStop(0.5, 'rgba(225, 24, 38, 0.56)'); grad.addColorStop(1, 'rgba(255, 118, 38, 0.78)');
     }
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.roundRect(14, 14, 228, 356, 22);
-    ctx.fill();
-
-    ctx.strokeStyle = isCapture ? '#ffe580' : '#ff9884';
-    ctx.lineWidth = 8;
-    ctx.shadowColor = isCapture ? '#ff9d24' : '#ff3824';
-    ctx.shadowBlur = 18;
-    ctx.stroke();
-
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(255, 232, 198, 0.85)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(30, 30, 196, 324, 14);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(255, 206, 178, 0.9)';
-    ctx.lineWidth = 3;
-    for (const [cx, cy] of [[48, 48], [208, 48], [48, 336], [208, 336]]) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, 9, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    ctx.fillStyle = '#fff8ec';
-    ctx.shadowColor = isCapture ? '#ff8c1a' : '#ff5626';
-    ctx.shadowBlur = 24;
-    ctx.font = '900 156px "KaiTi", "STKaiti", "Microsoft YaHei UI", serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.fillStyle = grad; ctx.beginPath(); ctx.roundRect(14, 14, 228, 356, 22); ctx.fill();
+    ctx.strokeStyle = isCapture ? '#ffe580' : '#ff9884'; ctx.lineWidth = 8; ctx.shadowColor = isCapture ? '#ff9d24' : '#ff3824'; ctx.shadowBlur = 18; ctx.stroke();
+    ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255, 232, 198, 0.85)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(30, 30, 196, 324, 14); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 206, 178, 0.9)'; ctx.lineWidth = 3;
+    for (const [cx, cy] of [[48, 48], [208, 48], [48, 336], [208, 336]]) { ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.fillStyle = '#fff8ec'; ctx.shadowColor = isCapture ? '#ff8c1a' : '#ff5626'; ctx.shadowBlur = 24;
+    ctx.font = '900 156px "KaiTi", "STKaiti", "Microsoft YaHei UI", serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(char, 128, 202);
-
     const tex = new T.CanvasTexture(canvas);
     tex.colorSpace = T.SRGBColorSpace;
     return tex;
@@ -760,40 +548,19 @@
 
   function createRiftPortalTexture() {
     const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 256;
+    canvas.width = 256; canvas.height = 256;
     const ctx = canvas.getContext('2d');
     ctx.translate(128, 128);
-
     const g = ctx.createRadialGradient(0, 0, 12, 0, 0, 120);
-    g.addColorStop(0, 'rgba(18, 6, 32, 0.98)');
-    g.addColorStop(0.45, 'rgba(92, 24, 148, 0.88)');
-    g.addColorStop(0.76, 'rgba(232, 42, 118, 0.72)');
-    g.addColorStop(1, 'rgba(232, 42, 118, 0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, 0, 120, 0, Math.PI * 2);
-    ctx.fill();
-
+    g.addColorStop(0, 'rgba(18, 6, 32, 0.98)'); g.addColorStop(0.45, 'rgba(92, 24, 148, 0.88)'); g.addColorStop(0.76, 'rgba(232, 42, 118, 0.72)'); g.addColorStop(1, 'rgba(232, 42, 118, 0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 120, 0, Math.PI * 2); ctx.fill();
     for (let i = 0; i < 6; i++) {
-      ctx.save();
-      ctx.rotate((i * Math.PI) / 3);
+      ctx.save(); ctx.rotate((i * Math.PI) / 3);
       ctx.strokeStyle = i % 2 === 0 ? 'rgba(255, 110, 186, 0.85)' : 'rgba(178, 108, 255, 0.8)';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.arc(14, 0, 52 + (i % 2) * 18, 0.2, 1.85);
-      ctx.stroke();
-      ctx.restore();
+      ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(14, 0, 52 + (i % 2) * 18, 0.2, 1.85); ctx.stroke(); ctx.restore();
     }
-
-    ctx.fillStyle = '#08030f';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 26, 46, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#ff6aa8';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-
+    ctx.fillStyle = '#08030f'; ctx.beginPath(); ctx.ellipse(0, 0, 26, 46, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ff6aa8'; ctx.lineWidth = 4; ctx.stroke();
     const tex = new T.CanvasTexture(canvas);
     tex.colorSpace = T.SRGBColorSpace;
     return tex;
@@ -801,55 +568,23 @@
 
   function createGroundShadowTexture() {
     const canvas = document.createElement('canvas');
-    canvas.width = 128;
-    canvas.height = 128;
+    canvas.width = 128; canvas.height = 128;
     const ctx = canvas.getContext('2d');
     const g = ctx.createRadialGradient(64, 64, 8, 64, 64, 60);
-    g.addColorStop(0, 'rgba(3, 6, 14, 0.78)');
-    g.addColorStop(0.58, 'rgba(3, 6, 14, 0.42)');
-    g.addColorStop(1, 'rgba(3, 6, 14, 0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 128, 128);
+    g.addColorStop(0, 'rgba(3, 6, 14, 0.78)'); g.addColorStop(0.58, 'rgba(3, 6, 14, 0.42)'); g.addColorStop(1, 'rgba(3, 6, 14, 0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
     return new T.CanvasTexture(canvas);
   }
 
   function createArenaFloorTexture(baseColor = '#182438', gridColor = 'rgba(138, 178, 224, 0.2)', style = 'rooftop') {
     const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
+    canvas.width = 512; canvas.height = 512;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = baseColor;
-    ctx.fillRect(0, 0, 512, 512);
-
-    ctx.strokeStyle = gridColor;
-    ctx.lineWidth = style === 'shadow_realm' ? 3 : 2;
-    for (let i = 0; i <= 512; i += 64) {
-      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
-    }
-
-    if (style === 'harbor') {
-      ctx.fillStyle = 'rgba(255, 206, 86, 0.14)';
-      for (let x = 0; x < 512; x += 128) ctx.fillRect(x, 0, 26, 8);
-    } else if (style === 'shadow_realm') {
-      ctx.fillStyle = 'rgba(255, 86, 168, 0.22)';
-      for (let x = 64; x < 512; x += 128) {
-        for (let y = 64; y < 512; y += 128) {
-          ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-    } else {
-      ctx.fillStyle = 'rgba(210, 232, 255, 0.1)';
-      for (let x = 0; x < 512; x += 64) {
-        for (let y = 0; y < 512; y += 64) ctx.fillRect(x + 6, y + 6, 4, 4);
-      }
-    }
-
+    ctx.fillStyle = baseColor; ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = gridColor; ctx.lineWidth = style === 'shadow_realm' ? 3 : 2;
+    for (let i = 0; i <= 512; i += 64) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke(); }
     const tex = new T.CanvasTexture(canvas);
-    tex.colorSpace = T.SRGBColorSpace;
-    tex.wrapS = T.RepeatWrapping;
-    tex.wrapT = T.RepeatWrapping;
-    tex.repeat.set(9, 9);
+    tex.colorSpace = T.SRGBColorSpace; tex.wrapS = T.RepeatWrapping; tex.wrapT = T.RepeatWrapping; tex.repeat.set(9, 9);
     return tex;
   }
 
@@ -893,25 +628,35 @@
     const arenaFloor = createArenaFloorTexture();
 
     const extra = window.ArmorRoster ? window.ArmorRoster.buildExtraSprites(T, svgToTexture) : null;
+    const more = window.ArmorExtra ? window.ArmorExtra.buildMoreSprites(T, svgToTexture) : null;
+    if (more && more.thunderAxe) weapons.thunderAxe = more.thunderAxe;
     const heroes = {
       yanlong: hero,
       fengying: extra ? extra.fengying : hero,
-      heixi: extra ? extra.heixi : hero
+      heixi: extra ? extra.heixi : hero,
+      dihu: more ? more.dihu : hero,
+      xueao: more ? more.xueao : hero
     };
     const heroesDefaults = {
       yanlong: { ...heroDefaults },
       fengying: extra ? { ...extra.fengying } : { ...heroDefaults },
-      heixi: extra ? { ...extra.heixi } : { ...heroDefaults }
+      heixi: extra ? { ...extra.heixi } : { ...heroDefaults },
+      dihu: more ? { ...more.dihu } : { ...heroDefaults },
+      xueao: more ? { ...more.xueao } : { ...heroDefaults }
     };
     const heroSealCards = {
       yanlong: sealCard,
       fengying: extra ? extra.sealCards.fengying : sealCard,
-      heixi: extra ? extra.sealCards.heixi : sealCard
+      heixi: extra ? extra.sealCards.heixi : sealCard,
+      dihu: more ? more.sealCards.dihu : sealCard,
+      xueao: more ? more.sealCards.xueao : sealCard
     };
     const heroFloorSeals = {
       yanlong: sealFloor,
       fengying: extra ? extra.floorSeals.fengying : sealFloor,
-      heixi: extra ? extra.floorSeals.heixi : sealFloor
+      heixi: extra ? extra.floorSeals.heixi : sealFloor,
+      dihu: more ? more.floorSeals.dihu : sealFloor,
+      xueao: more ? more.floorSeals.xueao : sealFloor
     };
 
     function loadCustomHeroPng(heroId, pose, file, onReady) {
@@ -922,22 +667,15 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          canvas.width = 512;
-          canvas.height = 512;
+          canvas.width = 512; canvas.height = 512;
           const ctx = canvas.getContext('2d');
-          const maxH = 512 * 0.84;
-          const maxW = 512 * 0.88;
+          const maxH = 512 * 0.84, maxW = 512 * 0.88;
           const scale = Math.min(maxW / img.width, maxH / img.height);
-          const dw = img.width * scale;
-          const dh = img.height * scale;
-          const dx = (512 - dw) / 2;
-          const dy = 512 * 0.92 - dh;
+          const dw = img.width * scale, dh = img.height * scale;
           ctx.clearRect(0, 0, 512, 512);
-          ctx.drawImage(img, dx, dy, dw, dh);
+          ctx.drawImage(img, (512 - dw) / 2, 512 * 0.92 - dh, dw, dh);
           const customTex = new T.CanvasTexture(canvas);
-          customTex.colorSpace = T.SRGBColorSpace;
-          customTex.minFilter = T.LinearFilter;
-          customTex.magFilter = T.LinearFilter;
+          customTex.colorSpace = T.SRGBColorSpace; customTex.minFilter = T.LinearFilter; customTex.magFilter = T.LinearFilter;
           targetHero[pose] = customTex;
           if (onReady) onReady(customTex, file.name);
         };
@@ -949,11 +687,8 @@
     function resetHeroPose(heroId = 'yanlong', pose = 'all') {
       const targetHero = heroes[heroId] || hero;
       const defs = heroesDefaults[heroId] || heroDefaults;
-      if (pose === 'all') {
-        for (const k of Object.keys(defs)) targetHero[k] = defs[k];
-      } else if (defs[pose]) {
-        targetHero[pose] = defs[pose];
-      }
+      if (pose === 'all') { for (const k of Object.keys(defs)) targetHero[k] = defs[k]; }
+      else if (defs[pose]) { targetHero[pose] = defs[pose]; }
     }
 
     const enemyThumbs = {
