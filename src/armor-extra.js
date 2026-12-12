@@ -4,19 +4,19 @@
   const EXTRA_HEROES = {
     dihu: {
       id: 'dihu', name: '地虎侠', shortTitle: '土之地虎铠甲', emblem: '虎', element: 'earth',
-      tagline: '狂野裂地 · 裂地刀 / 裂地爪 / 裂地劈',
+      tagline: '腾空爆发 · 裂地刀 / 裂地爪 / 裂地掌',
       accentColor: '#e08a1e', glowColor: '#ffc145', slashColor: '#f59e24', slashCore: '#fff6b8', afterimageColor: '#f0a030',
       ultChar: '劈', floorChar: '土', ultName: '裂 地 劈',
-      maxHp: 108, speed: 5.75, attackCd: 0.27, reach: 3.5, dashCd: 1.12,
-      skills: { dash: { name: '裂地跃步', sub: 'Space · 震地聚怪' }, e: { name: '裂地爪连抓', sub: 'E / 右键 · 三道虎爪波' }, q: { name: '裂地重劈', sub: 'Q · 破招岩柱冲击' }, ult: { name: '裂地劈 · 必杀', sub: 'R · 裂土十字斩' } }
+      maxHp: 108, speed: 5.75, attackCd: 0.27, reach: 3.5, dashCd: 1.12, energyGainMult: 1.00,
+      skills: { dash: { name: '腾空虎跃', sub: 'Space · 抛物线跃砸聚怪' }, e: { name: '裂地爪扑撕', sub: 'E / 右键 · 疾扑拉扯破甲' }, q: { name: '裂地掌坠砸', sub: 'Q · 跃空三层地裂岩波' }, ult: { name: '裂地劈 · 必杀', sub: 'R · 贯穿地裂岩柱峡谷' } }
     },
     xueao: {
       id: 'xueao', name: '雪獒侠', shortTitle: '金之雪獒铠甲', emblem: '獒', element: 'metal',
-      tagline: '狂雷重斧 · 震雷斧 / 震雷棍 / 震雷削',
+      tagline: '重装雷炮 · 震雷斧 / 震雷棍 / 震雷拳 · 爆发最高',
       accentColor: '#c4d2e3', glowColor: '#ffe570', slashColor: '#ffda47', slashCore: '#ffffff', afterimageColor: '#ffd866',
       ultChar: '削', floorChar: '金', ultName: '震 雷 削',
-      maxHp: 150, speed: 5.15, attackCd: 0.40, reach: 4.15, dashCd: 1.3,
-      skills: { dash: { name: '雷霆重踏', sub: 'Space · 震雷电环' }, e: { name: '震雷锁链斧', sub: 'E / 右键 · 回旋雷斧' }, q: { name: '震雷棍横扫', sub: 'Q · 破招连锁天雷' }, ult: { name: '震雷削 · 必杀', sub: 'R · 天雷十字裂斩' } }
+      maxHp: 150, speed: 5.15, attackCd: 0.40, reach: 4.15, dashCd: 1.3, energyGainMult: 0.80,
+      skills: { dash: { name: '雷霆重踏', sub: 'Space · 沉稳震步天雷' }, e: { name: '震雷棍旋风', sub: 'E / 右键 · 360°霸体大风车' }, q: { name: '震雷拳重炮', sub: 'Q · 霸体蓄力破招雷爆' }, ult: { name: '震雷削 · 必杀', sub: 'R · 锁敌天雷+巨斧天降' } }
     }
   };
 

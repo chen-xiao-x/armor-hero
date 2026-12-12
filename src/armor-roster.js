@@ -4,27 +4,27 @@
   const HEROES = {
     yanlong: {
       id: 'yanlong', name: '炎龙侠', shortTitle: '火之炎龙铠甲', emblem: '炎', element: 'fire',
-      tagline: '均衡爆发 · 月牙烈焰刀 / 烈焰镖 / 火焰拳',
+      tagline: '均衡全能 · 烈焰刀 / 烈焰镖 / 火焰拳 · 充能最快',
       accentColor: '#e0242c', glowColor: '#ff7b33', slashColor: '#ff6e24', slashCore: '#fff2a6', afterimageColor: '#ff5c26',
       ultChar: '斩', floorChar: '炎', ultName: '封 魔 斩',
-      maxHp: 110, speed: 5.45, attackCd: 0.30, reach: 3.65, dashCd: 1.30,
-      skills: { dash: { name: '焰影瞬步', sub: 'Space · 无敌残影' }, e: { name: '烈焰回旋镖', sub: 'E / 右键 · 弧线折返' }, q: { name: '火焰冲拳', sub: 'Q · 破招突进火柱' }, ult: { name: '封魔斩 · 必杀', sub: 'R · 炎阵十字斩' } }
+      maxHp: 110, speed: 5.45, attackCd: 0.30, reach: 3.65, dashCd: 1.30, energyGainMult: 1.10,
+      skills: { dash: { name: '焰影瞬步', sub: 'Space · 无敌残影' }, e: { name: '烈焰镖', sub: 'E / 右键 · 弧线折返锯割' }, q: { name: '火焰拳', sub: 'Q · 破招突进爆炎柱' }, ult: { name: '封魔斩 · 必杀', sub: 'R · 炎阵十字焦土' } }
     },
     fengying: {
       id: 'fengying', name: '风鹰侠', shortTitle: '木之风鹰铠甲', emblem: '鹰', element: 'wood',
-      tagline: '极速灵动 · 风鹰剑 / 风鹰弩 / 穿风刺',
+      tagline: '瞬移刺客 · 风鹰剑 / 风鹰弩 / 风鹰腿',
       accentColor: '#1a68e8', glowColor: '#45b8ff', slashColor: '#2ea4ff', slashCore: '#dff8ff', afterimageColor: '#369cff',
       ultChar: '刺', floorChar: '木', ultName: '穿 风 刺',
-      maxHp: 98, speed: 6.25, attackCd: 0.23, reach: 3.45, dashCd: 0.92,
-      skills: { dash: { name: '疾风掠影', sub: 'Space · 极速风刃' }, e: { name: '风鹰弩齐射', sub: 'E / 右键 · 五连穿风箭' }, q: { name: '穿风突刺', sub: 'Q · 长距贯穿破招' }, ult: { name: '穿风刺 · 必杀', sub: 'R · 疾风十字裂斩' } }
+      maxHp: 98, speed: 6.25, attackCd: 0.23, reach: 3.45, dashCd: 0.92, energyGainMult: 1.00,
+      skills: { dash: { name: '疾风瞬移', sub: 'Space · 穿障残影爆斩' }, e: { name: '风鹰弩齐射', sub: 'E / 右键 · 移动穿风箭雨' }, q: { name: '风鹰腿连闪', sub: 'Q · 三段折返穿梭破招' }, ult: { name: '穿风刺 · 必杀', sub: 'R · 定身八段幻影瞬斩' } }
     },
     heixi: {
       id: 'heixi', name: '黑犀侠', shortTitle: '水之黑犀铠甲', emblem: '犀', element: 'water',
-      tagline: '重装反击 · 流星枪 / 水甲盾 / 狂瀑扎',
+      tagline: '重装防反 · 流星枪 / 水甲盾 / 狂瀑顶',
       accentColor: '#d4c169', glowColor: '#e8eb38', slashColor: '#e8eb38', slashCore: '#ffffad', afterimageColor: '#c9d4e0',
       ultChar: '扎', floorChar: '水', ultName: '狂 瀑 扎',
-      maxHp: 145, speed: 4.95, attackCd: 0.36, reach: 4.35, dashCd: 1.42,
-      skills: { dash: { name: '重犀踏步', sub: 'Space · 寒水冲击' }, e: { name: '水甲盾反震', sub: 'E / 右键 · 犀盾+狂瀑波' }, q: { name: '流星贯刺', sub: 'Q · 三叉枪破招水涡' }, ult: { name: '狂瀑扎 · 必杀', sub: 'R · 怒海十字裂斩' } }
+      maxHp: 145, speed: 4.95, attackCd: 0.36, reach: 4.35, dashCd: 1.42, energyGainMult: 0.95,
+      skills: { dash: { name: '重犀踏步', sub: 'Space · 霸体寒水冲击' }, e: { name: '水甲盾防反', sub: 'E / 右键 · 1.2s格挡反震' }, q: { name: '狂瀑顶冲锋', sub: 'Q · 霸体推行聚怪重撞' }, ult: { name: '狂瀑扎 · 必杀', sub: 'R · 怒海巨浪推进龙卷' } }
     }
   };
 
