@@ -27,13 +27,55 @@
     }
   ];
 
+  const DIFFICULTIES = [
+    {
+      id: 'standard',
+      name: '标准突围',
+      tag: '推荐 · 正常成长',
+      desc: '固定 Boss 4800 血，构筑成型可畅快割草，走位失误仍有压力。',
+      enemyHpMult: 1.0,
+      enemyDmgMult: 1.0,
+      enemySpeedMult: 1.0,
+      hordeMult: 1.0,
+      bossHp: 4800,
+      bonusStones: 0,
+      rangerSpreadFromStart: false
+    },
+    {
+      id: 'hard',
+      name: '困难影潮',
+      tag: '怪潮+25% · +1魔灵石',
+      desc: '敌方伤害 1.45×、血量 1.35×、魔蛛兽开局三连散射，通关额外 +1 魔灵石。',
+      enemyHpMult: 1.35,
+      enemyDmgMult: 1.45,
+      enemySpeedMult: 1.12,
+      hordeMult: 1.25,
+      bossHp: 7600,
+      bonusStones: 1,
+      rangerSpreadFromStart: true
+    },
+    {
+      id: 'nightmare',
+      name: '噩梦影界',
+      tag: '极限压迫 · +2魔灵石',
+      desc: '敌方伤害 2.0×、血量 1.75×、全员高速绕障追击，通关额外 +2 魔灵石。',
+      enemyHpMult: 1.75,
+      enemyDmgMult: 2.0,
+      enemySpeedMult: 1.22,
+      hordeMult: 1.5,
+      bossHp: 11500,
+      bonusStones: 2,
+      rangerSpreadFromStart: true
+    }
+  ];
+
   const BESTIARY = [
     { id: 'grunt',       spriteKey: 'grunt',  name: '鳄鱼兽',       tier: '异能兽', desc: '第一部首位登场的经典异能兽，青灰鳄甲与利爪突袭。' },
-    { id: 'ranger',      spriteKey: 'ranger', name: '魔蛛兽',       tier: '异能兽', desc: '背生四条金属蜘蛛长足，擅长中远距离喷射暗影毒球。' },
+    { id: 'ranger',      spriteKey: 'ranger', name: '魔蛛兽',       tier: '异能兽', desc: '背生四条金属蜘蛛长足，擅长中远距离预判与散射暗影毒球。' },
     { id: 'brute',       spriteKey: 'brute',  name: '魔牛兽',       tier: '重甲兽', desc: '弯角重甲巨力怪，蓄力重锤砸地（可用 Q 破招打断）。' },
-    { id: 'elite_grunt', spriteKey: 'grunt',  name: '精英鳄鱼兽王', tier: '魔灵石', desc: '34 秒降临的强化鳄鱼兽，打至虚弱后可触发「封」字光帖封印。' },
-    { id: 'elite_brute', spriteKey: 'brute',  name: '精英魔牛兽王', tier: '魔灵石', desc: '66 秒降临的狂暴魔牛王，封印后直接奖励五行光影帖与魔灵石。' },
-    { id: 'boss',        spriteKey: 'boss',   name: '黑魔兽',       tier: '终极 Boss', desc: '第一部终极融合暗影大 Boss，虚弱后以必杀帖终结封印魔灵石。' }
+    { id: 'elite_grunt', spriteKey: 'grunt',  name: '精英鳄鱼兽王', tier: '魔灵石', desc: '55 秒降临的强化鳄鱼兽，打至虚弱后可触发「封」字光帖封印。' },
+    { id: 'elite_brute', spriteKey: 'brute',  name: '精英魔牛兽王', tier: '魔灵石', desc: '110 秒降临的狂暴魔牛王，封印后直接奖励五行光影帖与魔灵石。' },
+    { id: 'boss',        spriteKey: 'boss',   name: '黑魔兽',       tier: '终极 Boss', desc: '第一部终极融合暗影大 Boss，150 秒降临，半血狂暴，虚弱后以必杀帖终结封印。' }
   ];
 
   const TALENTS = [
@@ -80,9 +122,7 @@
       bestEndlessSec: 0,
       bestCombo: 0,
       bestKills: 0,
-      // 上一次首领战实测单目标 DPS（由真实 Boss 战时长反推），用于下次 Boss 血量校准
-      bossDps: 0,
-      bossDpsVer: 0,
+      selectedDifficulty: 'standard',
       unlockedArenas: ['plaza', 'harbor'],
       selectedArena: 'plaza',
       talents: { vitality: 0, charge: 0, power: 0, magnet: 0 },
@@ -105,6 +145,7 @@
         unlockedArenas: Array.isArray(parsed.unlockedArenas) ? parsed.unlockedArenas : ['plaza', 'harbor']
       };
       if (!ARENAS.some(a => a.id === memoryFallback.selectedArena)) memoryFallback.selectedArena = 'plaza';
+      if (!DIFFICULTIES.some(d => d.id === memoryFallback.selectedDifficulty)) memoryFallback.selectedDifficulty = 'standard';
       return memoryFallback;
     } catch {
       return memoryFallback;
@@ -138,5 +179,5 @@
     };
   }
 
-  window.LightShadowBase = { ARENAS, BESTIARY, TALENTS, loadSave, writeSave, recordKill, getTalentBonuses };
+  window.LightShadowBase = { ARENAS, DIFFICULTIES, BESTIARY, TALENTS, loadSave, writeSave, recordKill, getTalentBonuses };
 })();

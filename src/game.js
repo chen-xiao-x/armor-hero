@@ -19,18 +19,13 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ARENA_RADIUS = World.WORLD_HALF;
   const BOSS_SPAWN_TIME = 150;
-  // Boss 战目标时长（秒）：血量按玩家实测 DPS 倒推，让战斗稳定在这个量级
-  const BOSS_FIGHT_TARGET = 35;
-  // 校准数据版本号：玩家伤害结构变更时递增，旧版本的存档数据自动作废
-  const BOSS_DPS_VER = 2;
 
-  // ---- 玩家战力封顶（参照同类幸存者游戏的做法：每个乘区硬性封顶，杜绝无上限叠加）----
-  // 改前：slashDamage 可叠到 3.76 倍、攻速 haste 可叠到 0.49（攻速翻倍），敌方成长只有 2 倍 → 站桩无敌
-  const SLASH_DAMAGE_CAP = 2.5;   // 普攻伤害乘区上限
-  const HASTE_FLOOR = 0.6;        // 攻速乘区下限（越小攻速越快，0.6 = 最多快 67%）
-  const SHIELD_ABSORB_BASE = 45;  // 水甲基础吸收量（不再整次免疫）
+  // ---- 玩家战力封顶（保留硬上限防后期站桩无敌，但取消 Boss DPS 橡皮筋与敌伤吃玩家等级）----
+  const SLASH_DAMAGE_CAP = 2.5;     // 普攻伤害乘区上限
+  const HASTE_FLOOR = 0.6;          // 攻速乘区下限（0.6 = 最多快 67%）
+  const SHIELD_ABSORB_BASE = 45;    // 水甲基础吸收量（不再整次免疫）
   const SHIELD_ABSORB_PER_RANK = 15;
-  const SHIELD_CD_FLOOR = 6;      // 水甲冷却下限（秒）
+  const SHIELD_CD_FLOOR = 6;        // 水甲冷却下限（秒）
   const DAMAGE_REDUCTION_CAP = 0.7; // 减伤硬上限 70%
 
   // ---- Audio Synth (Layered Tokusatsu Action SFX, Zero External Files) ----
@@ -521,6 +516,11 @@
       addEnergy(10);
       spawnFloatText(x, 2.2, z, '熔岩地裂 +10能量', 'is-crit');
     }
+    // Resonance: 土生金 · 裂岩震雷!
+    if (b.resEarthMetal) {
+      triggerChainLightning(x, z, null, 4, 38);
+      spawnFloatText(x, 2.6, z, '裂岩震雷!', 'is-crit');
+    }
   }
 
   function spawnShadowRift() {
@@ -822,19 +822,22 @@
     });
   }
 
-  function launchBoomerang(originX, originZ, angle, curveSign = 1, studioPreview = false, useEagleRing = false) {
+  function launchBoomerang(originX, originZ, angle, curveSign = 1, studioPreview = false, weaponKind = false) {
     const dirX = Math.cos(angle);
     const dirZ = Math.sin(angle);
     const perpX = -dirZ * curveSign;
     const perpZ = dirX * curveSign;
+    const isEagle = weaponKind === true || weaponKind === 'eagleRing';
+    const isAxe = weaponKind === 'thunderAxe';
     const scale = state.build.evoRanged ? 1.42 : (state.build.boomRank >= 3 || state.build.fyRingRank >= 3) ? 1.2 : 1.0;
 
     const group = new T.Group();
     group.position.set(originX + dirX * 0.6, 0.92, originZ + dirZ * 0.6);
 
     const discGeo = new T.PlaneGeometry(2.05 * scale, 2.05 * scale);
+    const discTex = isAxe && sprites.weapons.thunderAxe ? sprites.weapons.thunderAxe : isEagle ? sprites.weapons.eagleRing : sprites.boomerang;
     const discMat = new T.MeshBasicMaterial({
-      map: useEagleRing ? sprites.weapons.eagleRing : sprites.boomerang, transparent: true, alphaTest: 0.15, side: T.DoubleSide, depthWrite: false
+      map: discTex, transparent: true, alphaTest: 0.15, side: T.DoubleSide, depthWrite: false
     });
     const disc = new T.Mesh(discGeo, discMat);
     disc.rotation.x = -Math.PI / 2 + 0.22;
@@ -842,7 +845,7 @@
 
     const haloGeo = new T.RingGeometry(0.88 * scale, 1.08 * scale, 28);
     const haloMat = new T.MeshBasicMaterial({
-      color: useEagleRing ? '#45c4ff' : '#ff962e', transparent: true, opacity: 0.68, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      color: isAxe ? '#ffe570' : isEagle ? '#45c4ff' : '#ff962e', transparent: true, opacity: 0.68, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const halo = new T.Mesh(haloGeo, haloMat);
     halo.rotation.x = -Math.PI / 2 + 0.22;
@@ -860,6 +863,7 @@
       group, disc, halo, geos: [discGeo, haloGeo], mats: [discMat, haloMat, shMat],
       x: originX + dirX * 0.6, z: originZ + dirZ * 0.6,
       dirX, dirZ, perpX, perpZ, curveSign, hitRadius: 1.38 * scale,
+      isThunderAxe: isAxe,
       phase: 'out', timer: 0,
       outDuration: studioPreview ? 0.48 : 0.44,
       hoverDuration: 0.28 + state.build.boomRank * 0.08,
@@ -1024,6 +1028,7 @@
   const state = {
     mode: 'menu', // 'menu' | 'playing' | 'upgrade' | 'paused' | 'ended' | 'studio' | 'base'
     runMode: 'standard', // 'standard' | 'endless'
+    difficultyId: save.selectedDifficulty || 'standard',
     heroId: 'yanlong',
     controlMode: 'auto',
     elapsed: 0,
@@ -1049,10 +1054,6 @@
     crystalStreak: 0,
     crystalStreakTimer: 0,
     comboStage: 0,
-    // 实测输出计量：用于按玩家真实单目标 DPS 倒推 Boss 血量，不再靠估算
-    dpsBuckets: [],
-    dpsTimer: 0,
-    dpsEnemyMap: new Map(),
     bossFightStart: 0,
     bossFightSec: 0,
     hitstop: 0,
@@ -1074,10 +1075,13 @@
     bossSealMode: false,
     upgradeOffers: [],
     rerollsLeft: 1,
+    banishesLeft: 2,
+    banishedIds: new Set(),
+    banishMode: false,
     heroScale: 1.0,
     build: Upgrades.createEmptyBuild(),
     player: {
-      x: 0, z: 0, facingSign: 1, visualFlip: 1, aimAngle: 0,
+      x: 0, z: 0, vx: 0, vz: 0, facingSign: 1, visualFlip: 1, aimAngle: 0,
       pose: 'idle', poseTimer: 0,
       attackCd: 0, dashCd: 0, dashTimer: 0, dashDx: 1, dashDz: 0, dashGhostTimer: 0,
       dashCleaveTimer: 0, boomCd: 0, punchCd: 0, invuln: 0, flashTimer: 0,
@@ -1087,6 +1091,33 @@
       pose: 'idle', closeup: false, showDummy: true, dummyKindIdx: 0, facingSign: 1
     }
   };
+
+  function diffCfg() {
+    return Base.DIFFICULTIES.find(d => d.id === state.difficultyId) || Base.DIFFICULTIES[0];
+  }
+
+  function renderDifficultyStrip() {
+    const host = $('diff-select-row');
+    if (!host) return;
+    host.replaceChildren();
+    for (const d of Base.DIFFICULTIES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.diff = d.id;
+      btn.className = 'diff-pill' + (state.difficultyId === d.id ? ' is-selected' : '');
+      btn.title = d.desc;
+      btn.innerHTML = `<strong>${d.name}</strong><span>${d.tag}</span>`;
+      btn.addEventListener('click', () => {
+        ensureAudio();
+        state.difficultyId = d.id;
+        save.selectedDifficulty = d.id;
+        Base.writeSave(save);
+        renderDifficultyStrip();
+        sfx.crystal(3);
+      });
+      host.appendChild(btn);
+    }
+  }
 
   function heroCfg() {
     return Roster.HEROES[state.heroId] || Roster.HEROES.yanlong;
@@ -1328,22 +1359,24 @@
       const rank = state.build.ranks[item.id] || 0;
       if (!rank) continue;
       const chip = document.createElement('span');
-      chip.className = 'build-chip' + (item.isEvolution ? ' is-evo' : '');
+      chip.className = 'build-chip' + (item.isEvolution ? ' is-evo' : '') + (item.isRisk ? ' is-risk' : '');
       chip.innerHTML = `<b>${item.icon}</b>${item.name}${item.maxRank > 1 ? ` Lv.${rank}` : ''}`;
       strip.appendChild(chip);
     }
   }
 
   function openUpgradePanel(sourceLabel = null) {
-    const offers = Upgrades.rollChoices(state.build, 3, heroCfg().element, state.heroId);
+    const offers = Upgrades.rollChoices(state.build, 3, heroCfg().element, state.heroId, state.banishedIds);
     if (offers.length === 0) {
       state.hp = Math.min(state.maxHp, state.hp + 30);
-      showToast('全部武装已满级！恢复 30 点铠甲强度。', 2.4);
+      addEnergy(25);
+      showToast('全部可用武装已满级！恢复 30 强度并 +25% 必杀能量。', 2.4);
       return;
     }
     state.mode = 'upgrade';
     state.upgradeOffers = offers;
     state.rerollsLeft = 1;
+    state.banishMode = false;
     keys.clear();
     mouse.down = false;
 
@@ -1356,13 +1389,16 @@
 
   function drawUpgradeCards() {
     const host = $('upgrade-cards');
+    const modal = document.querySelector('.upgrade-modal');
+    if (modal) modal.classList.toggle('is-banish-mode', state.banishMode);
     host.replaceChildren();
     state.upgradeOffers.forEach((item, idx) => {
       const curRank = state.build.ranks[item.id] || 0;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `u-card rarity-${item.rarity}`;
-      const rankLabel = item.isEvolution ? '进化突破' : `LV.${curRank} → ${curRank + 1}`;
+      const rankLabel = item.isEvolution ? '进化突破' : item.isRisk ? '风险契约' : `LV.${curRank} → ${curRank + 1}`;
+      const actionLabel = state.banishMode ? '点击永久排除此卡' : '选择强化';
       btn.innerHTML = `
         <div class="u-card-top">
           <span class="u-icon">${item.icon}</span>
@@ -1373,7 +1409,7 @@
         </div>
         <h3>${item.name}</h3>
         <p>${item.desc(curRank)}</p>
-        <div class="u-pick"><span>选择强化</span><kbd>${idx + 1}</kbd></div>
+        <div class="u-pick"><span>${actionLabel}</span><kbd>${idx + 1}</kbd></div>
       `;
       btn.addEventListener('click', () => pickUpgrade(idx));
       host.appendChild(btn);
@@ -1381,14 +1417,58 @@
     const rr = $('btn-reroll');
     rr.disabled = state.rerollsLeft <= 0;
     rr.textContent = state.rerollsLeft > 0 ? `重抽一次（剩 ${state.rerollsLeft} 次）` : '本次已重抽';
+
+    const bn = $('btn-banish-mode');
+    if (bn) {
+      bn.disabled = state.banishesLeft <= 0 && !state.banishMode;
+      bn.classList.toggle('is-active', state.banishMode);
+      bn.textContent = state.banishMode ? '取消滤卡（点击卡片排除）' : `封印滤卡（剩 ${state.banishesLeft} 次）`;
+    }
+  }
+
+  function skipUpgrade() {
+    if (state.mode !== 'upgrade') return;
+    state.upgradeOffers = [];
+    state.banishMode = false;
+    $('upgrade-overlay').hidden = true;
+    state.mode = 'playing';
+    state.hp = Math.min(state.maxHp, state.hp + 18);
+    addEnergy(25);
+    spawnRingVfx(state.player.x, state.player.z, 3.0, '#6ff5e8', 0.38);
+    showToast('已跳过强化：恢复 18 点铠甲强度并回复 25% 必杀能量！', 2.2);
+    sfx.crystal(6);
+    syncHud();
+    canvas.focus({ preventScroll: true });
+    checkLevelUp();
   }
 
   function pickUpgrade(index) {
     if (state.mode !== 'upgrade') return;
     const item = state.upgradeOffers[index];
     if (!item) return;
+
+    // Banish mode: permanently exclude this card for the rest of the run and deal a fresh replacement into its slot!
+    if (state.banishMode && state.banishesLeft > 0) {
+      state.banishedIds.add(item.id);
+      state.banishesLeft--;
+      state.banishMode = false;
+      const otherIds = new Set(state.upgradeOffers.filter((_, i) => i !== index).map(c => c.id));
+      const rep = Upgrades.rollChoices(state.build, 1, heroCfg().element, state.heroId, state.banishedIds, otherIds);
+      if (rep.length > 0) state.upgradeOffers[index] = rep[0];
+      else state.upgradeOffers.splice(index, 1);
+      showToast(`已封印排除「${item.name}」，本局不再出现！`, 2.2);
+      sfx.slash(2);
+      if (state.upgradeOffers.length === 0) {
+        skipUpgrade();
+        return;
+      }
+      drawUpgradeCards();
+      return;
+    }
+
     Upgrades.applyUpgrade(item, state.build, state);
     state.upgradeOffers = [];
+    state.banishMode = false;
     $('upgrade-overlay').hidden = true;
     state.mode = 'playing';
     renderBuildStrip();
@@ -1397,12 +1477,15 @@
       triggerBanner(`武装进化 · ${item.name}`, 1.25);
       spawnRingVfx(state.player.x, state.player.z, 5.2, '#ffe066', 0.55);
       sfx.evolution();
+    } else if (item.isRisk) {
+      triggerBanner(`风险契约 · ${item.name}`, 1.1);
+      spawnRingVfx(state.player.x, state.player.z, 4.4, '#ff4778', 0.48);
+      sfx.bossSpawn();
     } else {
       showToast(`已装备：${item.name}`, 2.2);
       sfx.crystal(4);
     }
     canvas.focus({ preventScroll: true });
-    // Chain next level-up if player gathered excess XP
     checkLevelUp();
   }
 
@@ -1411,7 +1494,8 @@
     if (state.xp >= state.xpNeed) {
       state.xp -= state.xpNeed;
       state.level++;
-      state.xpNeed = Math.round(10 + state.level * 5.5 + state.level * state.level * 0.4);
+      // 微调前 12 级经验曲线，让 150 秒一局稳稳升到 LV.12~14 完整体验超进化与五行共鸣
+      state.xpNeed = Math.round(8 + state.level * 4.2 + state.level * state.level * 0.28);
       openUpgradePanel();
     }
   }
@@ -1509,15 +1593,15 @@
     state.bossSpawned = false;
     state.bossRef = null;
     state.bossSealMode = false;
-    state.dpsBuckets = [];
-    state.dpsTimer = 0;
-    state.dpsEnemyMap = new Map();
     state.bossFightStart = 0;
     state.bossFightSec = 0;
+    state.banishesLeft = 2;
+    state.banishedIds = new Set();
+    state.banishMode = false;
     state.build = Upgrades.createEmptyBuild();
 
     const p = state.player;
-    p.x = 0; p.z = 0; p.facingSign = 1; p.visualFlip = 1;
+    p.x = 0; p.z = 0; p.vx = 0; p.vz = 0; p.facingSign = 1; p.visualFlip = 1;
     p.pose = 'idle'; p.poseTimer = 0; p.attackCd = 0.15;
     p.dashCd = 0; p.dashTimer = 0; p.dashCleaveTimer = 0;
     p.boomCd = 0; p.punchCd = 0; p.invuln = 0.8; p.flashTimer = 0;
@@ -1578,15 +1662,16 @@
     const pt = World.findClearSpawn(p.x, p.z, minD, maxD, isBoss ? 2.2 : 1.2, arena);
     const x = pt.x, z = pt.z;
 
-    const waveScale = 1 + Math.floor(state.elapsed / 45) * 0.16;
-    const bossScale = 1 + (state.level - 1) * 0.32;
+    const diff = diffCfg();
+    const waveScale = (1 + Math.floor(state.elapsed / 45) * 0.18) * diff.enemyHpMult;
+    const spdScale = diff.enemySpeedMult;
     const spec = isBoss
-      ? { hp: Math.round(1350 * bossScale), speed: 2.35, height: 4.15, shadow: 1.48, radius: 1.5 }
+      ? { hp: diff.bossHp, speed: 2.4 * spdScale, height: 4.15, shadow: 1.48, radius: 1.5 }
       : kind === 'brute'
-        ? { hp: Math.round(150 * waveScale), speed: 1.68, height: 2.6, shadow: 0.96, radius: 1.05 }
+        ? { hp: Math.round(150 * waveScale), speed: 1.72 * spdScale, height: 2.6, shadow: 0.96, radius: 1.05 }
         : kind === 'ranger'
-          ? { hp: Math.round(42 * waveScale), speed: 2.05, height: 1.98, shadow: 0.65, radius: 0.7 }
-          : { hp: Math.round(46 * waveScale), speed: 2.88, height: 1.82, shadow: 0.62, radius: 0.66 };
+          ? { hp: Math.round(42 * waveScale), speed: 2.1 * spdScale, height: 1.98, shadow: 0.65, radius: 0.7 }
+          : { hp: Math.round(46 * waveScale), speed: 2.95 * spdScale, height: 1.82, shadow: 0.62, radius: 0.66 };
 
     const rig = createBillboardRig(sprites.enemies[kind].idle, spec.height, spec.shadow);
     rig.root.position.set(x, 0, z);
@@ -1672,26 +1757,7 @@
     state.bossSealMode = false;
     state.endlessTier++;
     const boss = spawnEnemy('boss', -Math.PI / 2);
-
-    // 按实测单目标 DPS 倒推血量：目标让 Boss 战稳定在 BOSS_FIGHT_TARGET 秒
-    // Boss 血量降到 15% 进入虚弱，所以实际要打掉 85% 血量
-    // 优先用上一局真实 Boss 战反推的 DPS；没有历史数据时退回按秒峰值估算
-    const buckets = state.dpsBuckets || [];
-    const peakAvg = buckets.length
-      ? buckets.reduce((s, v) => s + v, 0) / buckets.length
-      : 0;
-    // 杂兵血量低、很快被打死，峰值会被血量上限截断，所以历史实测优先
-    // 校准版本：玩家伤害乘区改过封顶后，旧存档里的 bossDps 是按封顶前的输出测的，
-    // 沿用会让 Boss 血量虚高。版本不符时丢弃历史数据，只用本局峰值。
-    const measured = save.bossDpsVer === BOSS_DPS_VER && save.bossDps > 0 ? save.bossDps : peakAvg;
-    if (measured > 0) {
-      const targetHp = Math.round((measured * BOSS_FIGHT_TARGET) / 0.85);
-      // 下限：不低于等级公式的 60%（防止开局没输出时 Boss 太脆），上限：不超过 12 倍
-      const floor = Math.round(boss.maxHp * 0.6);
-      const cap = boss.maxHp * 12;
-      boss.maxHp = clamp(targetHp, floor, cap);
-      boss.hp = boss.maxHp;
-    }
+    // 固定难度血量（彻底取消 DPS 橡皮筋）：胡牌就能爽快秒杀，构筑弱就需要硬实力周旋
     state.bossFightStart = state.elapsed;
     state.bossFightSec = 0;
 
@@ -1700,7 +1766,8 @@
       boss.hp = boss.maxHp;
     }
     state.bossRef = boss;
-    $('boss-name').textContent = state.endlessTier > 1 ? `黑魔兽 · 终极形态 ${state.endlessTier}` : '黑魔兽 · 终极异能兽';
+    const dName = diffCfg().name;
+    $('boss-name').textContent = state.endlessTier > 1 ? `黑魔兽 · 终极形态 ${state.endlessTier}` : `黑魔兽 · ${dName}`;
     $('boss-hud').hidden = false;
     $('boss-hud').classList.remove('is-weakened');
     $('boss-state-tag').textContent = '终极异能兽降临 · 留意扇形与冲锋预警';
@@ -1744,7 +1811,7 @@
   function addEnergy(amount) {
     const bonuses = Base.getTalentBonuses(save);
     const combo = getComboTier();
-    const mult = bonuses.energyMult * combo.energyMult * (1 + (state.build.metalThunder >= 3 ? 0.2 : 0) + (state.build.resFireEarth ? 0.15 : 0));
+    const mult = bonuses.energyMult * combo.energyMult * state.build.riskEnergyMult * (1 + (state.build.metalThunder >= 3 ? 0.2 : 0) + (state.build.resFireEarth ? 0.15 : 0));
     state.energy = Math.min(state.maxEnergy, state.energy + amount * mult);
   }
 
@@ -1770,23 +1837,18 @@
       return;
     }
 
-    // Metal · Snow-Mastiff Crit & Chain Lightning + Permanent Light-Shadow Power Talent!
-    dmg *= Base.getTalentBonuses(save).damageMult;
+    // Metal · Snow-Mastiff Crit & Risk Pact Crit + Permanent Light-Shadow Power Talent!
     const b = state.build;
+    dmg *= Base.getTalentBonuses(save).damageMult * b.riskDmgMult;
     let isCrit = heavy;
-    if (!fromChain && b.metalThunder > 0) {
-      const critChance = b.metalThunder >= 2 ? 0.35 : 0.2;
-      if (Math.random() < critChance) {
-        dmg *= 1.75;
-        isCrit = true;
-        if (b.metalThunder >= 3) addEnergy(4);
+    const critChance = (b.metalThunder >= 2 ? 0.35 : b.metalThunder >= 1 ? 0.2 : 0) + b.riskCritBonus;
+    if (!fromChain && critChance > 0 && Math.random() < critChance) {
+      dmg *= 1.75;
+      isCrit = true;
+      if (b.metalThunder >= 3) addEnergy(4);
+      if (b.metalThunder > 0) {
         triggerChainLightning(e.x, e.z, e, b.metalThunder >= 2 ? 3 : 2, dmg * 0.55);
       }
-    }
-
-    // 实测单目标输出：按秒累计「对单个敌人的最高伤害」，用于倒推 Boss 血量
-    if (state.dpsEnemyMap) {
-      state.dpsEnemyMap.set(e, (state.dpsEnemyMap.get(e) || 0) + dmg);
     }
 
     e.hp -= dmg;
@@ -1859,16 +1921,11 @@
 
   function sealBossVictory(boss) {
     state.kills++;
+    const stoneReward = 2 + (diffCfg().bonusStones || 0);
     state.sealedStones++;
-    state.runStonesBanked = (state.runStonesBanked || 0) + 2;
-    save.stones += 2;
+    state.runStonesBanked = (state.runStonesBanked || 0) + stoneReward;
+    save.stones += stoneReward;
     state.bossFightSec = state.bossFightStart > 0 ? state.elapsed - state.bossFightStart : 0;
-    // 用真实 Boss 战数据反推单目标 DPS，存进存档供下一局校准
-    if (state.bossFightSec > 1.5) {
-      save.bossDps = Math.round((boss.maxHp * 0.85) / state.bossFightSec);
-      save.bossDpsVer = BOSS_DPS_VER;
-      Base.writeSave(save);
-    }
     const bx = boss.x, bz = boss.z;
     // 先摘模型再跑特效/存档：任何一步抛异常都不会留下僵尸怪
     scene.remove(boss.rig.root);
@@ -1884,11 +1941,10 @@
     triggerBanner('魔 灵 石 封 印 ！', 1.3);
 
     if (state.runMode === 'endless') {
-      // Endless Mode: bank +2 Shadow Stones, heal +45 HP, grant Bonus Upgrade, and schedule next stronger Boss!
       state.bossSpawned = false;
       state.nextBossTime = state.elapsed + 75;
       state.hp = Math.min(state.maxHp, state.hp + 45);
-      showToast(`无尽影潮：封印黑魔兽 +2 魔灵石！75 秒后更强形态降临！`, 3.6);
+      showToast(`无尽影潮：封印黑魔兽 +${stoneReward} 魔灵石！75 秒后更强形态降临！`, 3.6);
       setTimeout(() => { if (state.mode === 'playing') openUpgradePanel('封印黑魔兽 · 额外光影强化！'); }, 650);
     } else {
       setTimeout(() => finishRun(true), 850);
@@ -1899,10 +1955,11 @@
     const p = state.player;
     const b = state.build;
     if (state.mode !== 'playing') return;
-    // 威胁成长：敌方伤害主要吃玩家等级（玩家越强，敌人越狠），时间项只做小幅抬升
-    // 改前是「时间项 0.55 + 等级项 0.03」，LV.15 只有 1.97 倍；现在 LV.15 约 4.1 倍
-    const threat = 1 + Math.min(0.3, (state.elapsed / 150) * 0.3) + Math.max(0, state.level - 1) * 0.2;
-    dmg = Math.round(dmg * threat);
+    // 纯时间轴 + 难度档位成长（彻底取消敌伤吃玩家等级，升级永远是正向变强！）
+    const diff = diffCfg();
+    const timeThreat = 1 + Math.min(1.15, (state.elapsed / 150) * 1.15);
+    const dr = clamp(b.damageReduction || 0, 0, DAMAGE_REDUCTION_CAP);
+    dmg = Math.max(1, Math.round(dmg * timeThreat * diff.enemyDmgMult * b.riskTakenMult * (1 - dr)));
     if (p.invuln > 0) {
       if (p.dashTimer > 0) {
         state.evades++;
@@ -1915,13 +1972,12 @@
     }
 
     // Water · Black-Rhino Shield：吸收固定数值（不再整次免疫），超出部分照常扣血
-    // 改前是「白吃一整次伤害 + 冷却最低 3.25 秒 + 回 22 血」，200 血每秒最多掉 22 → 数学上不可能死
     if ((b.waterShield > 0 || state.heroId === 'heixi') && p.shieldReady) {
       p.shieldReady = false;
       const baseCd = b.waterShield >= 3 ? 8 : b.waterShield >= 2 ? 10 : 12;
       const rawCd = (b.resMetalWater || b.evoFortress) ? baseCd * 0.5 : baseCd;
       p.shieldCd = Math.max(SHIELD_CD_FLOOR, rawCd);
-      const absorb = SHIELD_ABSORB_BASE + b.waterShield * SHIELD_ABSORB_PER_RANK;
+      const absorb = SHIELD_ABSORB_BASE + b.waterShield * SHIELD_ABSORB_PER_RANK + (b.riskShieldBonus || 0);
       const absorbed = Math.min(dmg, absorb);
       dmg -= absorbed;
       const rad = b.waterShield >= 2 ? 5.4 : 4.0;
@@ -1992,7 +2048,7 @@
     p.facingSign = Math.cos(angle) >= 0 ? 1 : -1;
     p.pose = 'attack';
     p.poseTimer = isFinisher ? 0.24 : 0.18;
-    const haste = getComboTier().hasteMult * (b.bladeArc >= 3 ? 0.84 : 1.0) * (b.woodWind >= 2 ? 0.86 : 1.0) * (b.resWoodFire ? 0.82 : 1.0) * (b.resWaterWood ? 0.84 : 1.0);
+    const haste = getComboTier().hasteMult * (b.bladeArc >= 3 ? 0.84 : 1.0) * (b.woodWind >= 2 ? 0.86 : 1.0) * (b.resWoodFire ? 0.82 : 1.0) * (b.resWaterWood ? 0.84 : 1.0) * b.riskHasteMult;
     // 攻速乘区下限：叠再多层也不会快过 HASTE_FLOOR
     p.attackCd = (isFinisher ? cfg.attackCd + 0.1 : cfg.attackCd) * Math.max(HASTE_FLOOR, haste);
 
@@ -2013,7 +2069,7 @@
     if (isFinisher && b.wxFire > 0) {
       spawnBurnZone(p.x + Math.cos(angle) * 2.0, p.z + Math.sin(angle) * 2.0, 2.3 + b.wxFire * 0.6, 3.2);
     }
-    if (isFinisher && b.earthQuake > 0) {
+    if (isFinisher && (b.earthQuake > 0 || (state.heroId === 'dihu' && b.bladeArc >= 3))) {
       triggerEarthQuake(p.x + Math.cos(angle) * 1.8, p.z + Math.sin(angle) * 1.8);
     }
     if (b.evoBlade && state.comboStage === 2) {
@@ -2022,6 +2078,9 @@
         if (e.hp > 0 && Math.hypot(e.x - p.x, e.z - p.z) <= 5.2 + e.radius) {
           damageEnemy(e, dmg * 0.65, 5.5, true);
         }
+      }
+      if (state.heroId === 'xueao') {
+        triggerChainLightning(p.x, p.z, null, 4, dmg * 0.75);
       }
     }
 
@@ -2061,7 +2120,7 @@
     else { p.dashDx = Math.cos(p.aimAngle); p.dashDz = Math.sin(p.aimAngle); }
     if (Math.abs(p.dashDx) > 0.08) p.facingSign = p.dashDx >= 0 ? 1 : -1;
     p.dashTimer = 0.21;
-    p.dashCd = cfg.dashCd * (b.woodWind >= 1 ? 0.78 : 1.0);
+    p.dashCd = cfg.dashCd * (b.woodWind >= 1 ? 0.78 : 1.0) * b.riskCdMult;
     p.invuln = Math.max(p.invuln, 0.38);
     p.pose = 'run'; p.poseTimer = 0.22; p.dashGhostTimer = 0;
     spawnRingVfx(p.x, p.z, 1.45, cfg.glowColor, 0.28);
@@ -2086,6 +2145,24 @@
         }
       }
     }
+    // Earth-Tiger innate seismic pull leap!
+    if (state.heroId === 'dihu') {
+      spawnRingVfx(p.x, p.z, 3.6, '#f5a623', 0.34);
+      for (const e of enemies) {
+        if (e.hp > 0 && !e.weakened) {
+          const d = Math.hypot(e.x - p.x, e.z - p.z);
+          if (d <= 3.8 + e.radius) {
+            if (!e.isBoss && d > 0.6) { e.vx += ((p.x - e.x) / d) * 3.8; e.vz += ((p.z - e.z) / d) * 3.8; }
+            damageEnemy(e, 15, 0, false, false, true);
+          }
+        }
+      }
+    }
+    // Snow-Mastiff innate thunder stomp!
+    if (state.heroId === 'xueao') {
+      spawnRingVfx(p.x, p.z, 3.4, '#ffe570', 0.34);
+      triggerChainLightning(p.x, p.z, null, 3, 22);
+    }
     if (b.resWoodFire) spawnBurnZone(p.x, p.z, 2.2, 3.6);
     sfx.dash();
   }
@@ -2100,7 +2177,7 @@
 
     if (state.heroId === 'fengying') {
       // 风鹰侠 E：亲自换手举起「风鹰弩」穿透穿风箭齐射！
-      p.boomCd = b.boomRank >= 1 ? 2.1 : 2.7;
+      p.boomCd = (b.boomRank >= 1 ? 2.1 : 2.7) * b.riskCdMult;
       p.pose = 'bow'; p.poseTimer = 0.45;
       heroGlow.intensity = 6.0;
       const bolts = b.boomRank >= 2 ? 8 : b.boomRank >= 1 ? 6 : 5;
@@ -2122,7 +2199,7 @@
       // 黑犀侠 E：亲自换手举起「水甲盾」展开护盾并震出 360° 狂瀑寒水波！
       // 改前：每次直接 shieldReady = true（冷却 2.9s 可无限刷护盾）+ 无条件回 12~18 血
       // 现在：不再直接重置水甲（只缩短剩余冷却 2 秒），回血改成需要 boomRank 支撑的小额
-      p.boomCd = b.boomRank >= 1 ? 2.9 : 3.8;
+      p.boomCd = (b.boomRank >= 1 ? 2.9 : 3.8) * b.riskCdMult;
       p.pose = 'bow'; p.poseTimer = 0.52;
       if (!p.shieldReady) p.shieldCd = Math.max(0, p.shieldCd - 2);
       p.invuln = Math.max(p.invuln, 0.35);
@@ -2149,8 +2226,50 @@
       return;
     }
 
+    if (state.heroId === 'dihu') {
+      // 地虎侠 E：亲自换手「裂地爪」释放多道金岩虎爪波 + 震地聚怪！
+      p.boomCd = (b.boomRank >= 1 ? 2.3 : 3.0) * b.riskCdMult;
+      p.pose = 'bow'; p.poseTimer = 0.46;
+      heroGlow.intensity = 6.4;
+      const claws = b.boomRank >= 3 ? 7 : b.boomRank >= 1 ? 5 : 3;
+      const clawDmg = 26 + b.boomRank * 9;
+      for (let i = 0; i < claws; i++) {
+        const off = (i - (claws - 1) / 2) * 0.2;
+        spawnSwordWave(p.x, p.z, angle + off, clawDmg, 1.15, true);
+      }
+      if (b.boomRank >= 2) {
+        triggerEarthQuake(p.x + Math.cos(angle) * 2.4, p.z + Math.sin(angle) * 2.4);
+        state.hp = Math.min(state.maxHp, state.hp + 8);
+      } else {
+        spawnRingVfx(p.x + Math.cos(angle) * 2.0, p.z + Math.sin(angle) * 2.0, 3.4, '#f5a623', 0.34);
+      }
+      if (b.evoRanged) {
+        addEnergy(12);
+        const alive = enemies.filter(e => e.hp > 0);
+        for (let k = 0; k < Math.min(4, alive.length); k++) spawnFlameArrow(p.x, p.z, alive[k], 1);
+      }
+      sfx.slash(2);
+      return;
+    }
+
+    if (state.heroId === 'xueao') {
+      // 雪獒侠 E：亲自换手「震雷锁链斧」甩出旋转金银雷斧，悬停期间劈出连锁天雷！
+      p.boomCd = (b.boomRank >= 1 ? 2.55 : 3.25) * b.riskCdMult;
+      p.pose = 'bow'; p.poseTimer = 0.46;
+      heroGlow.intensity = 6.6;
+      if (b.boomRank >= 2 || b.evoRanged) {
+        launchBoomerang(p.x, p.z, angle - 0.26, 1, false, 'thunderAxe');
+        launchBoomerang(p.x, p.z, angle + 0.26, -1, false, 'thunderAxe');
+      } else {
+        launchBoomerang(p.x, p.z, angle, 1, false, 'thunderAxe');
+      }
+      spawnRingVfx(p.x, p.z, 1.8, '#ffe570', 0.28);
+      sfx.boomerangThrow();
+      return;
+    }
+
     // 炎龙侠 E：真·弧线折返烈焰回旋镖！
-    p.boomCd = b.boomRank >= 1 ? 2.45 : 3.15;
+    p.boomCd = (b.boomRank >= 1 ? 2.45 : 3.15) * b.riskCdMult;
     p.pose = 'attack'; p.poseTimer = 0.28;
     heroGlow.intensity = 5.4;
 
@@ -2172,7 +2291,7 @@
     const dx = Math.cos(angle), dz = Math.sin(angle);
     p.aimAngle = angle;
     p.facingSign = dx >= 0 ? 1 : -1;
-    p.punchCd = b.punchRank >= 1 ? 3.3 : 4.1;
+    p.punchCd = (b.punchRank >= 1 ? 3.3 : 4.1) * b.riskCdMult;
     p.pose = 'punch'; p.poseTimer = 0.44;
     p.invuln = Math.max(p.invuln, 0.36);
 
@@ -2232,7 +2351,21 @@
     for (const r of rifts) {
       if (r.hp > 0 && Math.hypot(r.x - p.x, r.z - p.z) <= 5.2) damageRift(r, punchDmg);
     }
-    if (b.earthQuake > 0) triggerEarthQuake(p.x, p.z);
+    if (b.earthQuake > 0 || state.heroId === 'dihu') {
+      if (state.heroId === 'dihu' && b.earthQuake === 0) {
+        spawnRingVfx(p.x, p.z, 4.0, '#f5a623', 0.38);
+      } else {
+        triggerEarthQuake(p.x, p.z);
+      }
+    }
+    if (state.heroId === 'dihu' && b.evoRanged) {
+      addEnergy(12);
+      const alive = enemies.filter(e => e.hp > 0);
+      for (let k = 0; k < Math.min(4, alive.length); k++) spawnFlameArrow(p.x, p.z, alive[k], 1);
+    }
+    if (state.heroId === 'xueao') {
+      triggerChainLightning(p.x, p.z, null, b.punchRank >= 2 ? 5 : 3, 36 + b.punchRank * 10);
+    }
   }
 
   function triggerUltimate() {
@@ -2429,19 +2562,6 @@
     }
 
     state.elapsed += dt;
-
-    // 每秒结算一次实测单目标 DPS（取该秒内对单个敌人的最高伤害），保留最近 12 秒
-    if (state.dpsEnemyMap) {
-      state.dpsTimer += dt;
-      if (state.dpsTimer >= 1) {
-        state.dpsTimer -= 1;
-        let peak = 0;
-        for (const v of state.dpsEnemyMap.values()) if (v > peak) peak = v;
-        state.dpsBuckets.push(peak);
-        if (state.dpsBuckets.length > 12) state.dpsBuckets.shift();
-        state.dpsEnemyMap = new Map();
-      }
-    }
     if (state.comboTimer > 0) {
       state.comboTimer -= rawDt;
       if (state.comboTimer <= 0) state.comboHits = 0;
@@ -2477,8 +2597,9 @@
     p.poseTimer = Math.max(0, p.poseTimer - dt);
     p.flashTimer = Math.max(0, p.flashTimer - rawDt);
 
-    // Movement / Dash
+    // Movement / Dash (track real velocity p.vx/p.vz for enemy predictive lead!)
     const mv = readMoveInput();
+    const prevX = p.x, prevZ = p.z;
     if (p.dashTimer > 0) {
       p.dashTimer = Math.max(0, p.dashTimer - dt);
       p.x += p.dashDx * 15.8 * dt;
@@ -2490,13 +2611,17 @@
         if (b.resWoodFire) spawnBurnZone(p.x, p.z, 1.9, 3.2);
       }
     } else {
-      const moveSpeed = heroCfg().speed * (1 + b.woodWind * 0.1 + (b.resWaterWood ? 0.18 : 0));
+      const moveSpeed = heroCfg().speed * (1 + b.woodWind * 0.1 + (b.resWaterWood ? 0.18 : 0)) * b.riskMoveMult;
       p.x += mv.x * moveSpeed * dt;
       p.z += mv.z * moveSpeed * dt;
       if (mv.len > 0.08 && p.poseTimer <= 0) {
         if (Math.abs(mv.x) > 0.08) p.facingSign = mv.x > 0 ? 1 : -1;
         p.aimAngle = Math.atan2(mv.z, mv.x);
       }
+    }
+    if (dt > 0.0001) {
+      p.vx = (p.x - prevX) / dt;
+      p.vz = (p.z - prevZ) / dt;
     }
 
     // Black-Rhino Water Shield Recharge (also innate for 黑犀侠!)
@@ -2598,19 +2723,19 @@
       }
     }
 
-    // Supply Chests at 28s & 62s
+    // Supply Chests at 45s & 105s
     if (state.chestIdx < state.chestMarks.length && state.elapsed >= state.chestMarks[state.chestIdx]) {
       state.chestIdx++;
       spawnSupplyChest();
     }
 
-    // Shadow Rifts at 18s, 46s, 72s
+    // Shadow Rifts at 28s, 72s, 118s
     if (state.riftIdx < state.riftMarks.length && state.elapsed >= state.riftMarks[state.riftIdx]) {
       state.riftIdx++;
       spawnShadowRift();
     }
 
-    // Elite Yineng Beasts at 34s & 66s (can be sealed into Shadow Stones!)
+    // Elite Yineng Beasts at 55s & 110s (can be sealed into Shadow Stones!)
     if (state.eliteIdx < state.eliteMarks.length && state.elapsed >= state.eliteMarks[state.eliteIdx].time) {
       const em = state.eliteMarks[state.eliteIdx++];
       spawnEliteEnemy(em.kind, em.name);
@@ -2621,10 +2746,12 @@
       spawnBoss();
     }
 
-    // Wave Enemy Spawner
+    // Wave Enemy Spawner (scaled cleanly by selected difficulty tier!)
+    const diff = diffCfg();
     const wave = state.bossSpawned ? 4 : state.elapsed < 45 ? 1 : state.elapsed < 90 ? 2 : 3;
     state.spawnTimer -= dt;
-    const maxCap = state.bossSpawned ? 11 : wave === 1 ? 12 : wave === 2 ? 18 : 24;
+    const baseCap = state.bossSpawned ? 12 : wave === 1 ? 14 : wave === 2 ? 22 : 30;
+    const maxCap = Math.min(45, Math.round(baseCap * diff.hordeMult));
     if (state.spawnTimer <= 0 && enemies.length < maxCap && !state.bossSealMode) {
       let kind = 'grunt';
       const roll = Math.random();
@@ -2634,7 +2761,8 @@
         else if (roll < 0.55) kind = 'ranger';
       }
       spawnEnemy(kind);
-      state.spawnTimer = state.bossSpawned ? 2.6 : wave === 1 ? 1.15 : wave === 2 ? 0.95 : 0.78;
+      const baseCd = state.bossSpawned ? 2.4 : wave === 1 ? 1.05 : wave === 2 ? 0.85 : 0.68;
+      state.spawnTimer = baseCd / diff.hordeMult;
     }
 
     // Update Enemies & Boss AI (FROZEN SOLID during 禅定印 time-freeze!)
@@ -2911,7 +3039,7 @@
       c.mesh.position.set(c.x, 0.36 + Math.sin(state.elapsed * 4.5 + i) * 0.09, c.z);
       c.mesh.rotation.y += dt * 3;
       if (d < 0.85) {
-        state.xp += c.xp * bonuses.xpMult;
+        state.xp += c.xp * bonuses.xpMult * b.riskXpMult;
         addEnergy(c.energy);
         state.crystalStreak = Math.min(14, state.crystalStreak + 1);
         state.crystalStreakTimer = 0.9;
@@ -2926,39 +3054,59 @@
 
   function updateRegularEnemy(e, dt, dx, dz, dist) {
     const p = state.player;
+    const diff = diffCfg();
+    const riskSpd = state.build.riskEnemySpeedMult || 1;
     if (e.state === 'windup') {
       e.stateTimer -= dt;
       const prog = clamp(1 - e.stateTimer / e.windupDuration, 0.05, 1);
       if (e.telegraph) e.telegraph.update(prog);
       if (e.stateTimer <= 0) {
         if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
-        e.state = 'recover'; e.stateTimer = 0.45;
-        e.attackCd = e.kind === 'brute' ? 2.1 : e.kind === 'ranger' ? 2.0 : 1.25;
+        e.state = 'recover'; e.stateTimer = 0.42;
+        e.attackCd = e.kind === 'brute' ? 2.0 : e.kind === 'ranger' ? 1.85 : 1.15;
         if (e.kind === 'ranger') {
-          spawnEnemyBolt(e.x, e.z, dx / dist, dz / dist);
-          spawnRingVfx(e.x, e.z, 0.9, '#e048ff', 0.24);
+          // 魔蛛兽：预判玩家移动提前量 + 60 秒后（或困难/噩梦开局）三连扇形封路散射！
+          const boltSpeed = diff.id === 'nightmare' ? 9.4 : 8.4;
+          const leadT = clamp(dist / boltSpeed, 0.1, 0.48);
+          const aimX = p.x + (p.vx || 0) * leadT - e.x;
+          const aimZ = p.z + (p.vz || 0) * leadT - e.z;
+          const baseAng = Math.atan2(aimZ, aimX);
+          const spread = (diff.rangerSpreadFromStart || state.elapsed >= 60) ? [-0.24, 0, 0.24] : [0];
+          for (const off of spread) {
+            const a = baseAng + off;
+            spawnEnemyBolt(e.x, e.z, Math.cos(a), Math.sin(a), boltSpeed);
+          }
+          spawnRingVfx(e.x, e.z, 1.0, '#e048ff', 0.24);
         } else if (e.kind === 'brute') {
           spawnRingVfx(e.slamX, e.slamZ, e.slamRadius, '#ff2e63', 0.36);
           state.shake = Math.max(state.shake, 0.28);
           sfx.slam();
           if (Math.hypot(p.x - e.slamX, p.z - e.slamZ) <= e.slamRadius) hurtPlayer(22);
         } else {
-          e.vx += (dx / dist) * 5.2; e.vz += (dz / dist) * 5.2;
+          // 鳄鱼兽：顺着目标落点快速扑咬，逼出闪避与完美闪避！
+          const ldx = e.slamX - e.x, ldz = e.slamZ - e.z;
+          const lLen = Math.hypot(ldx, ldz) || 1;
+          e.vx += (ldx / lLen) * 6.8; e.vz += (ldz / lLen) * 6.8;
           spawnRingVfx(e.slamX, e.slamZ, e.slamRadius, '#ff4c7b', 0.22);
-          if (Math.hypot(p.x - e.slamX, p.z - e.slamZ) <= e.slamRadius + 0.2) hurtPlayer(11);
+          if (Math.hypot(p.x - e.slamX, p.z - e.slamZ) <= e.slamRadius + 0.25) hurtPlayer(11);
         }
       }
     } else if (e.state === 'recover') {
       e.stateTimer -= dt;
       if (e.stateTimer <= 0) e.state = 'move';
     } else {
-      const triggerDist = e.kind === 'ranger' ? 9.6 : e.kind === 'brute' ? 3.2 : 1.85;
+      const triggerDist = e.kind === 'ranger' ? 10.6 : e.kind === 'brute' ? 3.5 : 2.15;
       if (dist <= triggerDist && e.attackCd <= 0) {
         e.state = 'windup';
-        e.windupDuration = e.kind === 'brute' ? 1.05 : e.kind === 'ranger' ? 0.72 : 0.44;
+        e.windupDuration = e.kind === 'brute' ? 0.98 : e.kind === 'ranger' ? 0.65 : 0.4;
         e.stateTimer = e.windupDuration;
-        e.slamX = e.kind === 'brute' ? p.x * 0.45 + e.x * 0.55 : e.x + (dx / dist) * 0.7;
-        e.slamZ = e.kind === 'brute' ? p.z * 0.45 + e.z * 0.55 : e.z + (dz / dist) * 0.7;
+        if (e.kind === 'brute') {
+          e.slamX = p.x * 0.55 + e.x * 0.45 + (p.vx || 0) * 0.3;
+          e.slamZ = p.z * 0.55 + e.z * 0.45 + (p.vz || 0) * 0.3;
+        } else {
+          e.slamX = e.x + (dx / dist) * 0.85 + (p.vx || 0) * 0.2;
+          e.slamZ = e.z + (dz / dist) * 0.85 + (p.vz || 0) * 0.2;
+        }
         if (e.kind !== 'ranger') e.telegraph = createCircleTelegraph(e.slamX, e.slamZ, e.slamRadius);
         else spawnRingVfx(e.x, e.z, 1.15, '#ff48a4', 0.45);
       } else {
@@ -2971,8 +3119,11 @@
         }
         const slowMult = e.slowTimer > 0 ? 0.65 : 1;
         const keepFar = e.kind === 'ranger' && dist < 5.5 ? -0.6 : 1;
-        e.x += ((dx / dist) * keepFar * e.speed * slowMult + sepX * 1.4) * dt;
-        e.z += ((dz / dist) * keepFar * e.speed * slowMult + sepZ * 1.4) * dt;
+        const rawDirX = (dx / dist) * keepFar;
+        const rawDirZ = (dz / dist) * keepFar;
+        const steered = World.steerAroundObstacles(e.x, e.z, rawDirX, rawDirZ, e.radius * 0.8, arena);
+        e.x += (steered.x * e.speed * slowMult * riskSpd + sepX * 1.4) * dt;
+        e.z += (steered.z * e.speed * slowMult * riskSpd + sepZ * 1.4) * dt;
       }
     }
   }
@@ -3070,9 +3221,10 @@
         }
         e.stateTimer = e.windupDuration;
       } else {
-        const spd = e.speed * (e.phase2 ? 1.25 : 1);
-        e.x += (dx / dist) * spd * dt;
-        e.z += (dz / dist) * spd * dt;
+        const spd = e.speed * (e.phase2 ? 1.25 : 1) * (state.build.riskEnemySpeedMult || 1);
+        const steered = World.steerAroundObstacles(e.x, e.z, dx / dist, dz / dist, e.radius * 0.8, arena);
+        e.x += steered.x * spd * dt;
+        e.z += steered.z * spd * dt;
       }
     }
   }
@@ -3129,11 +3281,15 @@
     heroGlow.position.set(p.x, 1.5, p.z + 0.4);
     heroGlow.intensity += (2.4 - heroGlow.intensity) * (1 - Math.exp(-dt * 8));
 
-    // Fire / Water Aura Visual Ring (adapts color to current Armor Hero!)
+    // Fire / Water / Earth / Metal Aura Visual Ring (adapts color to current Armor Hero!)
     if (state.mode === 'playing' && b.auraRank > 0) {
       auraGroup.visible = true;
-      auraRingOuter.material.color.set(state.heroId === 'heixi' ? '#38a8ff' : '#ff6e24');
-      auraRingInner.material.color.set(state.heroId === 'heixi' ? '#dff6ff' : '#ffe16e');
+      auraRingOuter.material.color.set(
+        state.heroId === 'heixi' ? '#38a8ff' : state.heroId === 'dihu' ? '#f59e24' : state.heroId === 'xueao' ? '#ffe570' : '#ff6e24'
+      );
+      auraRingInner.material.color.set(
+        state.heroId === 'heixi' ? '#dff6ff' : state.heroId === 'dihu' ? '#fff4b2' : state.heroId === 'xueao' ? '#ffffff' : '#ffe16e'
+      );
       const auraR = 2.6 + b.auraRank * 0.6;
       auraGroup.position.set(p.x, 0.09, p.z);
       auraGroup.scale.setScalar(auraR);
@@ -3216,7 +3372,8 @@
           }
           if (bm.timer >= bm.outDuration) {
             bm.phase = 'hover'; bm.timer = 0; bm.hoverTick = 0;
-            spawnRingVfx(bm.x, bm.z, 2.1, '#ff942e', 0.28);
+            spawnRingVfx(bm.x, bm.z, 2.1, bm.isThunderAxe ? '#ffe570' : '#ff942e', 0.28);
+            if (!bm.studioPreview && bm.isThunderAxe) triggerChainLightning(bm.x, bm.z, null, 3, 28 + b.boomRank * 8);
             sfx.boomerangSpin();
           }
         } else if (bm.phase === 'hover') {
@@ -3462,10 +3619,25 @@
   $('btn-reroll').addEventListener('click', () => {
     if (state.mode !== 'upgrade' || state.rerollsLeft <= 0) return;
     state.rerollsLeft--;
-    state.upgradeOffers = Upgrades.rollChoices(state.build, 3, heroCfg().element, state.heroId);
+    state.banishMode = false;
+    state.upgradeOffers = Upgrades.rollChoices(state.build, 3, heroCfg().element, state.heroId, state.banishedIds);
     drawUpgradeCards();
     sfx.crystal(3);
   });
+
+  if ($('btn-banish-mode')) {
+    $('btn-banish-mode').addEventListener('click', () => {
+      if (state.mode !== 'upgrade') return;
+      if (!state.banishMode && state.banishesLeft <= 0) return;
+      state.banishMode = !state.banishMode;
+      drawUpgradeCards();
+      sfx.crystal(2);
+    });
+  }
+
+  if ($('btn-skip-upgrade')) {
+    $('btn-skip-upgrade').addEventListener('click', skipUpgrade);
+  }
 
   $('slot-dash').addEventListener('click', triggerDash);
   $('slot-boom').addEventListener('click', triggerBoomerang);
@@ -3597,6 +3769,7 @@
 
   selectHero('yanlong');
   renderArenaStrip();
+  renderDifficultyStrip();
   syncStoneDisplays();
   setControlMode('auto');
   syncHud();
