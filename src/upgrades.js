@@ -333,6 +333,203 @@
     },
 
     // =========================================================================
+    // 3.5 地虎侠专属本命武装帖（heroOnly: 'dihu'）
+    // =========================================================================
+    {
+      id: 'dh_blade',
+      heroOnly: 'dihu',
+      element: 'earth',
+      branchLabel: '地虎专属 · 裂地刀',
+      icon: '刀',
+      name: '虎啸裂地刃帖',
+      maxRank: 3,
+      rarity: 'rare',
+      desc: rank => [
+        '裂地刀挥斩弧度扩大 20%，三段终结斩向前斩出一道穿透金岩刀波！',
+        '每次普攻都附带穿透金岩刀波，近战伤害提升 22%。',
+        '攻速提升 16%，刀波落地附带震地聚怪效果。'
+      ][rank] || '强化裂地刀。',
+      apply: b => { b.bladeArc++; b.slashDamage *= 1.2; }
+    },
+    {
+      id: 'dh_claw',
+      heroOnly: 'dihu',
+      element: 'earth',
+      branchLabel: '地虎专属 · 裂地爪',
+      icon: '爪',
+      name: '狂虎裂地爪帖',
+      maxRank: 3,
+      rarity: 'epic',
+      desc: rank => [
+        'E 裂地爪连抓冷却 -22%，爪波增至 5 道宽幅穿透金爪并拉近敌人！',
+        '裂地爪命中自动触发一圈「裂地岩环」，眩晕周围小怪并回血 8 点。',
+        '裂地爪升级为 7 道狂虎金爪齐发，中近距离瞬间清屏。'
+      ][rank] || '强化裂地爪。',
+      apply: b => { b.boomRank++; b.earthQuake++; }
+    },
+    {
+      id: 'dh_cleave',
+      heroOnly: 'dihu',
+      element: 'earth',
+      branchLabel: '地虎专属 · 裂地劈',
+      icon: '劈',
+      name: '裂岩重劈帖',
+      maxRank: 3,
+      rarity: 'rare',
+      desc: rank => [
+        'Q 裂地重劈冷却 -20%，突进路径连环引爆 2 道冲天裂地岩柱！',
+        '连环引爆 3 道金岩柱，最大铠甲强度 +25 且破招打断回血 14 点。',
+        '重劈冲击距离与震地聚怪半径大幅扩大。'
+      ][rank] || '强化裂地重劈。',
+      apply: (b, state) => {
+        b.punchRank++;
+        if (b.punchRank === 2) { state.maxHp += 25; state.hp = Math.min(state.maxHp, state.hp + 25); }
+      }
+    },
+    {
+      id: 'dh_aura',
+      heroOnly: 'dihu',
+      element: 'earth',
+      branchLabel: '地虎专属 · 聚岩阵',
+      icon: '岩',
+      name: '厚土流沙环帖',
+      maxRank: 2,
+      rarity: 'common',
+      desc: rank => [
+        '脚底展开旋转金黄厚土环，持续伤害并强力减速贴身异能兽！',
+        '厚土环半径扩大至 3.8 米，贴身敌人同时受到震地牵引。'
+      ][rank] || '强化厚土流沙环。',
+      apply: b => { b.auraRank++; }
+    },
+    {
+      id: 'evo_dh_king',
+      heroOnly: 'dihu',
+      element: 'earth',
+      branchLabel: '地虎武装进化',
+      icon: '霸',
+      name: '霸虎裂地千钧斩',
+      maxRank: 1,
+      rarity: 'evolution',
+      isEvolution: true,
+      prereq: b => b.bladeArc >= 2,
+      desc: () => '【裂地刀超进化】每次挥刀斩出双层巨幅金岩刀波，三段斩引爆 360° 裂地地震环聚怪重击！',
+      apply: b => { b.evoBlade = true; b.slashDamage *= 1.32; }
+    },
+    {
+      id: 'evo_dh_quake',
+      heroOnly: 'dihu',
+      element: 'earth',
+      branchLabel: '地虎武装进化',
+      icon: '震',
+      name: '地裂天崩 · 虎爪绝阵',
+      maxRank: 1,
+      rarity: 'evolution',
+      isEvolution: true,
+      prereq: b => b.boomRank >= 2 || b.punchRank >= 2,
+      desc: () => '【裂地爪超进化】每次释放 E 裂地爪或 Q 裂地重劈，额外向外喷射 4 支追踪金岩穿刺弹并回能 +12%！',
+      apply: b => { b.evoRanged = true; }
+    },
+
+    // =========================================================================
+    // 3.6 雪獒侠专属本命武装帖（heroOnly: 'xueao'）
+    // =========================================================================
+    {
+      id: 'xa_axe',
+      heroOnly: 'xueao',
+      element: 'metal',
+      branchLabel: '雪獒专属 · 震雷斧',
+      icon: '斧',
+      name: '狂雷重斧帖',
+      maxRank: 3,
+      rarity: 'rare',
+      desc: rank => [
+        '震雷斧重劈弧度扩大 20%、暴击率 +15%，三段重斧斩出穿透金雷斧芒！',
+        '每次普攻都斩出穿透金雷斧芒，斧击伤害提升 22% 并触发连锁金雷。',
+        '攻速提升 16%，暴击额外充能必杀帖，斧斧带雷。'
+      ][rank] || '强化震雷斧。',
+      apply: b => { b.bladeArc++; b.metalThunder++; b.slashDamage *= 1.2; }
+    },
+    {
+      id: 'xa_chain',
+      heroOnly: 'xueao',
+      element: 'metal',
+      branchLabel: '雪獒专属 · 锁链斧',
+      icon: '链',
+      name: '双旋震雷链斧帖',
+      maxRank: 3,
+      rarity: 'epic',
+      desc: rank => [
+        'E 震雷锁链斧冷却 -22%，远端悬停锯割加长且命中附带天雷电弧！',
+        '一次甩出「双枚左右对称交叉」旋转震雷斧，电弧交错收割全场！',
+        '双斧体积更大，折返命中回复必杀能量并引爆范围雷环。'
+      ][rank] || '强化震雷锁链斧。',
+      apply: b => { b.boomRank++; }
+    },
+    {
+      id: 'xa_staff',
+      heroOnly: 'xueao',
+      element: 'metal',
+      branchLabel: '雪獒专属 · 震雷棍',
+      icon: '棍',
+      name: '震雷破天棍帖',
+      maxRank: 3,
+      rarity: 'rare',
+      desc: rank => [
+        'Q 震雷棍横扫冷却 -20%，突进路径劈下 2 道冲天金雷光柱！',
+        '劈下 3 道天雷柱并向周围弹射连锁金雷，破招打断回血 14 点。',
+        '震雷棍横扫范围与突进距离大幅扩大。'
+      ][rank] || '强化震雷棍。',
+      apply: b => { b.punchRank++; }
+    },
+    {
+      id: 'xa_armor',
+      heroOnly: 'xueao',
+      element: 'metal',
+      branchLabel: '雪獒专属 · 银獒甲',
+      icon: '铠',
+      name: '白银獒甲帖',
+      maxRank: 2,
+      rarity: 'common',
+      desc: rank => [
+        '最大铠甲强度 +30 并回血 30，受击减伤 +12%，周身展开银金雷环灼烧贴身敌人！',
+        '受击减伤再 +10%，银金雷环半径扩大至 3.8 米并减速贴身敌人。'
+      ][rank] || '强化白银獒甲。',
+      apply: (b, state) => {
+        b.auraRank++;
+        b.damageReduction += b.auraRank === 1 ? 0.12 : 0.1;
+        if (b.auraRank === 1) { state.maxHp += 30; state.hp = Math.min(state.maxHp, state.hp + 30); }
+      }
+    },
+    {
+      id: 'evo_xa_thunder',
+      heroOnly: 'xueao',
+      element: 'metal',
+      branchLabel: '雪獒武装进化',
+      icon: '霄',
+      name: '九霄震雷巨斧斩',
+      maxRank: 1,
+      rarity: 'evolution',
+      isEvolution: true,
+      prereq: b => b.bladeArc >= 2,
+      desc: () => '【震雷斧超进化】每次挥斧斩出双层炽金巨幅雷芒，三段重斧引爆 360° 九霄天雷环并弹射 4 道连锁金雷！',
+      apply: b => { b.evoBlade = true; b.slashDamage *= 1.32; }
+    },
+    {
+      id: 'evo_xa_storm',
+      heroOnly: 'xueao',
+      element: 'metal',
+      branchLabel: '雪獒武装进化',
+      icon: '霆',
+      name: '雷霆万钧 · 链斧天网',
+      maxRank: 1,
+      rarity: 'evolution',
+      isEvolution: true,
+      prereq: b => b.boomRank >= 2 || b.punchRank >= 2,
+      desc: () => '【链斧震棍超进化】双旋震雷斧放大 40%，飞行与悬停期间持续向四周喷射追踪金雷箭矢！',
+      apply: b => { b.evoRanged = true; }
+    },
+
+    // =========================================================================
     // 4. 跨铠甲五行借力帖（不与当前铠甲本命元素重复，用于激活五行相生共鸣！）
     // =========================================================================
     {
@@ -385,6 +582,7 @@
     },
     {
       id: 'earth_quake',
+      excludeHero: 'dihu',
       element: 'earth',
       branchLabel: '跨行借力 · 土之地虎',
       icon: '土',
@@ -403,6 +601,7 @@
     },
     {
       id: 'metal_thunder',
+      excludeHero: 'xueao',
       element: 'metal',
       branchLabel: '跨行借力 · 金之雪獒',
       icon: '金',
@@ -471,6 +670,87 @@
       prereq: (_b, c) => c.water >= 1 && c.wood >= 2,
       desc: () => '【五行共鸣】移速与攻速 +18%，每次释放 E 技能或触发风刃自动回复 6 点铠甲强度！',
       apply: b => { b.resWaterWood = true; }
+    },
+    {
+      id: 'res_earth_metal',
+      element: 'metal',
+      branchLabel: '五行共鸣 · 土生金',
+      icon: '撼',
+      name: '土生金 · 裂岩震雷',
+      maxRank: 1,
+      rarity: 'resonance',
+      isEvolution: true,
+      prereq: (_b, c) => (c.earth >= 1 && c.metal >= 2) || (c.earth >= 2 && c.metal >= 1),
+      desc: () => '【五行共鸣】每次触发裂地岩环自动劈出 4 道连锁金雷，全暴击率 +15% 且受击减伤 +10%！',
+      apply: b => { b.resEarthMetal = true; b.riskCritBonus += 0.15; b.damageReduction += 0.1; }
+    },
+
+    // =========================================================================
+    // 6. 影界风险帖（高回报带明确代价，制造真实取舍！）
+    // =========================================================================
+    {
+      id: 'risk_glass_cannon',
+      element: null,
+      branchLabel: '影界风险帖 · 舍守求攻',
+      icon: '狂',
+      name: '暗影狂刃帖',
+      maxRank: 1,
+      rarity: 'risk',
+      isRisk: true,
+      desc: () => '全攻击伤害 +38%、暴击率 +12%；【代价】受到的所有伤害 +28%。',
+      apply: b => { b.riskDmgMult *= 1.38; b.riskCritBonus += 0.12; b.riskTakenMult *= 1.28; }
+    },
+    {
+      id: 'risk_blood_pact',
+      element: null,
+      branchLabel: '影界风险帖 · 燃血必杀',
+      icon: '血',
+      name: '燃血光影帖',
+      maxRank: 1,
+      rarity: 'risk',
+      isRisk: true,
+      desc: () => '必杀充能效率 +45%、全技能冷却 -15%；【代价】最大铠甲强度 -20%。',
+      apply: (b, state) => {
+        b.riskEnergyMult *= 1.45;
+        b.riskCdMult *= 0.85;
+        state.maxHp = Math.max(55, Math.round(state.maxHp * 0.8));
+        state.hp = Math.min(state.hp, state.maxHp);
+      }
+    },
+    {
+      id: 'risk_heavy_core',
+      element: null,
+      branchLabel: '影界风险帖 · 重甲镇岳',
+      icon: '镇',
+      name: '重甲镇岳帖',
+      maxRank: 1,
+      rarity: 'risk',
+      isRisk: true,
+      desc: () => '最大强度 +55 并回血 55、受击减伤 +20%、水甲吸收 +20；【代价】移速 -14%。',
+      apply: (b, state) => {
+        state.maxHp += 55;
+        state.hp = Math.min(state.maxHp, state.hp + 55);
+        b.damageReduction += 0.2;
+        b.riskShieldBonus += 20;
+        b.riskMoveMult *= 0.86;
+      }
+    },
+    {
+      id: 'risk_overclock',
+      element: null,
+      branchLabel: '影界风险帖 · 贪潮滚雪球',
+      icon: '潮',
+      name: '影潮过载帖',
+      maxRank: 1,
+      rarity: 'risk',
+      isRisk: true,
+      desc: () => '全攻速提升 20%（受攻速上限约束，满攻速时不再叠加）、经验获取 +35%；【代价】移速 -8% 且敌方移速 +12%。',
+      apply: b => {
+        b.riskHasteMult *= 0.82;
+        b.riskXpMult *= 1.35;
+        b.riskMoveMult *= 0.92;
+        b.riskEnemySpeedMult *= 1.12;
+      }
     }
   ];
 
@@ -495,7 +775,19 @@
       resFireEarth: false,
       resMetalWater: false,
       resWaterWood: false,
-      slashDamage: 1.0
+      resEarthMetal: false,
+      slashDamage: 1.0,
+      damageReduction: 0,
+      riskDmgMult: 1.0,
+      riskTakenMult: 1.0,
+      riskCritBonus: 0,
+      riskEnergyMult: 1.0,
+      riskCdMult: 1.0,
+      riskMoveMult: 1.0,
+      riskShieldBonus: 0,
+      riskHasteMult: 1.0,
+      riskXpMult: 1.0,
+      riskEnemySpeedMult: 1.0
     };
   }
 
@@ -503,16 +795,19 @@
     const counts = { fire: 0, wood: 0, water: 0, earth: 0, metal: 0 };
     if (counts[innateElement] !== undefined) counts[innateElement] = 1;
     for (const item of CATALOG) {
-      if (item.isEvolution) continue;
+      if (item.isEvolution || item.isRisk) continue;
       const r = build.ranks[item.id] || 0;
       if (r > 0 && item.element) counts[item.element] += r;
     }
     return counts;
   }
 
-  function rollChoices(build, count = 3, innateElement = 'fire', heroId = 'yanlong') {
+  function rollChoices(build, count = 3, innateElement = 'fire', heroId = 'yanlong', banishedIds = null, excludeIds = null) {
     const counts = getElementCounts(build, innateElement);
+    const totalPicked = Object.values(build.ranks).reduce((s, v) => s + v, 0);
     const eligible = CATALOG.filter(item => {
+      if (banishedIds && banishedIds.has(item.id)) return false;
+      if (excludeIds && excludeIds.has(item.id)) return false;
       if (item.heroOnly && item.heroOnly !== heroId) return false;
       if (item.excludeHero && item.excludeHero === heroId) return false;
       const rank = build.ranks[item.id] || 0;
@@ -522,8 +817,9 @@
     });
 
     const special = eligible.filter(x => x.isEvolution);
-    const heroOwn = eligible.filter(x => !x.isEvolution && x.heroOnly === heroId);
-    const crossWx = eligible.filter(x => !x.isEvolution && !x.heroOnly);
+    const heroOwn = eligible.filter(x => !x.isEvolution && !x.isRisk && x.heroOnly === heroId);
+    const crossWx = eligible.filter(x => !x.isEvolution && !x.isRisk && !x.heroOnly);
+    const riskCards = eligible.filter(x => x.isRisk);
 
     const shuffle = arr => {
       const a = arr.slice();
@@ -537,19 +833,24 @@
     const sSpec = shuffle(special);
     const sOwn = shuffle(heroOwn);
     const sCross = shuffle(crossWx);
+    const sRisk = shuffle(riskCards);
     const picks = [];
 
-    // Guaranteed balance: 1 newly unlocked Evolution/Resonance if ready, then ~2 hero-signature cards + 1 cross-element Wu-Xing card!
+    const wantRisk = count >= 2 && totalPicked >= 1 && sRisk.length > 0 && Math.random() < 0.34;
+    const reserveTail = (wantRisk ? 1 : 0) + (sCross.length > 0 ? 1 : 0);
+
+    // Guaranteed balance: 1 Evolution/Resonance if ready, hero-signature cards, cross Wu-Xing card, and ~34% chance of 1 Risk card!
     if (sSpec.length > 0) picks.push(sSpec[0]);
     for (const item of sOwn) {
-      if (picks.length >= Math.min(count - (sCross.length > 0 ? 1 : 0), count)) break;
+      if (picks.length >= Math.max(1, count - reserveTail)) break;
       picks.push(item);
     }
+    if (wantRisk && picks.length < count) picks.push(sRisk[0]);
     for (const item of sCross) {
       if (picks.length >= count) break;
       picks.push(item);
     }
-    for (const item of [...sOwn, ...sSpec.slice(1)]) {
+    for (const item of [...sOwn, ...sRisk.slice(wantRisk ? 1 : 0), ...sSpec.slice(1)]) {
       if (picks.length >= count) break;
       if (!picks.includes(item)) picks.push(item);
     }
