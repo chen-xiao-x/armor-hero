@@ -3,79 +3,30 @@
 
   const EXTRA_HEROES = {
     dihu: {
-      id: 'dihu',
-      name: '地虎侠',
-      shortTitle: '土之地虎铠甲',
-      emblem: '虎',
-      element: 'earth',
+      id: 'dihu', name: '地虎侠', shortTitle: '土之地虎铠甲', emblem: '虎', element: 'earth',
       tagline: '狂野裂地 · 裂地刀 / 裂地爪 / 裂地劈',
-      accentColor: '#e08a1e',
-      glowColor: '#ffc145',
-      slashColor: '#f59e24',
-      slashCore: '#fff6b8',
-      afterimageColor: '#f0a030',
-      ultChar: '劈',
-      floorChar: '土',
-      ultName: '裂 地 劈',
-      maxHp: 124,
-      speed: 5.75,
-      attackCd: 0.27,
-      reach: 3.8,
-      dashCd: 1.12,
-      skills: {
-        dash:  { name: '裂地跃步', sub: 'Space · 震地聚怪' },
-        e:     { name: '裂地爪连抓', sub: 'E / 右键 · 三道虎爪波' },
-        q:     { name: '裂地重劈', sub: 'Q · 破招岩柱冲击' },
-        ult:   { name: '裂地劈 · 必杀', sub: 'R · 裂土十字斩' }
-      }
+      accentColor: '#e08a1e', glowColor: '#ffc145', slashColor: '#f59e24', slashCore: '#fff6b8', afterimageColor: '#f0a030',
+      ultChar: '劈', floorChar: '土', ultName: '裂 地 劈',
+      maxHp: 108, speed: 5.75, attackCd: 0.27, reach: 3.5, dashCd: 1.12,
+      skills: { dash: { name: '裂地跃步', sub: 'Space · 震地聚怪' }, e: { name: '裂地爪连抓', sub: 'E / 右键 · 三道虎爪波' }, q: { name: '裂地重劈', sub: 'Q · 破招岩柱冲击' }, ult: { name: '裂地劈 · 必杀', sub: 'R · 裂土十字斩' } }
     },
     xueao: {
-      id: 'xueao',
-      name: '雪獒侠',
-      shortTitle: '金之雪獒铠甲',
-      emblem: '獒',
-      element: 'metal',
+      id: 'xueao', name: '雪獒侠', shortTitle: '金之雪獒铠甲', emblem: '獒', element: 'metal',
       tagline: '狂雷重斧 · 震雷斧 / 震雷棍 / 震雷削',
-      accentColor: '#6884a8',
-      glowColor: '#ffe570',
-      slashColor: '#ffda47',
-      slashCore: '#ffffff',
-      afterimageColor: '#ffd866',
-      ultChar: '削',
-      floorChar: '金',
-      ultName: '震 雷 削',
-      maxHp: 138,
-      speed: 5.15,
-      attackCd: 0.34,
-      reach: 4.15,
-      dashCd: 1.3,
-      skills: {
-        dash:  { name: '雷霆重踏', sub: 'Space · 震雷电环' },
-        e:     { name: '震雷锁链斧', sub: 'E / 右键 · 回旋雷斧' },
-        q:     { name: '震雷棍横扫', sub: 'Q · 破招连锁天雷' },
-        ult:   { name: '震雷削 · 必杀', sub: 'R · 天雷十字裂斩' }
-      }
+      accentColor: '#c4d2e3', glowColor: '#ffe570', slashColor: '#ffda47', slashCore: '#ffffff', afterimageColor: '#ffd866',
+      ultChar: '削', floorChar: '金', ultName: '震 雷 削',
+      maxHp: 150, speed: 5.15, attackCd: 0.40, reach: 4.15, dashCd: 1.3,
+      skills: { dash: { name: '雷霆重踏', sub: 'Space · 震雷电环' }, e: { name: '震雷锁链斧', sub: 'E / 右键 · 回旋雷斧' }, q: { name: '震雷棍横扫', sub: 'Q · 破招连锁天雷' }, ult: { name: '震雷削 · 必杀', sub: 'R · 天雷十字裂斩' } }
     }
   };
 
   const DIHU_DEFS = `
     <defs>
-      <linearGradient id="dhGold" x1="0.15" y1="0" x2="0.85" y2="1">
-        <stop offset="0%" stop-color="#ffd96e"/><stop offset="38%" stop-color="#e89422"/><stop offset="82%" stop-color="#b5590c"/><stop offset="100%" stop-color="#6e2e04"/>
-      </linearGradient>
-      <linearGradient id="dhBright" x1="0.1" y1="0" x2="0.9" y2="1">
-        <stop offset="0%" stop-color="#fff0a6"/><stop offset="48%" stop-color="#f5aa2c"/><stop offset="100%" stop-color="#b85a0c"/>
-      </linearGradient>
-      <linearGradient id="dhSilver" x1="0.1" y1="0" x2="0.9" y2="1">
-        <stop offset="0%" stop-color="#ffffff"/><stop offset="36%" stop-color="#e6edf5"/><stop offset="76%" stop-color="#aebbc9"/><stop offset="100%" stop-color="#6c7b8c"/>
-      </linearGradient>
-      <linearGradient id="dhBlue" x1="0.1" y1="0" x2="0.9" y2="1">
-        <stop offset="0%" stop-color="#7ce4ff"/><stop offset="42%" stop-color="#1e80f5"/><stop offset="100%" stop-color="#0b318f"/>
-      </linearGradient>
-      <linearGradient id="dhSuit" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#362822"/><stop offset="55%" stop-color="#1c1411"/><stop offset="100%" stop-color="#0b0807"/>
-      </linearGradient>
-
+      <linearGradient id="dhGold" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0%" stop-color="#ffd96e"/><stop offset="38%" stop-color="#e89422"/><stop offset="82%" stop-color="#b5590c"/><stop offset="100%" stop-color="#6e2e04"/></linearGradient>
+      <linearGradient id="dhBright" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#fff0a6"/><stop offset="48%" stop-color="#f5aa2c"/><stop offset="100%" stop-color="#b85a0c"/></linearGradient>
+      <linearGradient id="dhSilver" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="36%" stop-color="#e6edf5"/><stop offset="76%" stop-color="#aebbc9"/><stop offset="100%" stop-color="#6c7b8c"/></linearGradient>
+      <linearGradient id="dhBlue" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#7ce4ff"/><stop offset="42%" stop-color="#1e80f5"/><stop offset="100%" stop-color="#0b318f"/></linearGradient>
+      <linearGradient id="dhSuit" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#362822"/><stop offset="55%" stop-color="#1c1411"/><stop offset="100%" stop-color="#0b0807"/></linearGradient>
       <g id="dh-head">
         <path d="M-46,-14 L-78,-30 L-62,-4 L-76,4 L-56,16 L-68,26 L-40,32 Z" fill="url(#dhSilver)" stroke="#140c06" stroke-width="4.2" stroke-linejoin="round"/>
         <path d="M46,-14 L78,-30 L62,-4 L76,4 L56,16 L68,26 L40,32 Z" fill="url(#dhSilver)" stroke="#140c06" stroke-width="4.2" stroke-linejoin="round"/>
@@ -90,7 +41,6 @@
         <path d="M-22,20 L-16,46 L-10,26 M22,20 L16,46 L10,26" fill="url(#dhSilver)" stroke="#140c06" stroke-width="2.4" stroke-linejoin="round"/>
         <path d="M-14,42 L0,36 L14,42 L10,58 L0,61 L-10,58 Z" fill="url(#dhGold)" stroke="#140c06" stroke-width="3.6" stroke-linejoin="round"/>
       </g>
-
       <g id="dh-torso">
         <path d="M-44,-36 L44,-36 L36,52 L-36,52 Z" fill="url(#dhSuit)" stroke="#140c06" stroke-width="5" stroke-linejoin="round"/>
         <g transform="translate(-58,-18)">
@@ -120,7 +70,6 @@
         <circle cx="0" cy="49" r="11" fill="#f8fafc" stroke="#140c06" stroke-width="2.6"/>
         <path d="M0,38 A11,11 0 0,1 0,60 A5.5,5.5 0 0,1 0,49 A5.5,5.5 0 0,0 0,38 Z" fill="#18120e"/>
       </g>
-
       <g id="dh-arm">
         <rect x="-14" y="-6" width="28" height="44" rx="11" fill="url(#dhSuit)" stroke="#140c06" stroke-width="4.6"/>
         <rect x="-16" y="1" width="32" height="8" rx="3" fill="url(#dhSilver)" stroke="#140c06" stroke-width="2.6"/>
@@ -129,7 +78,6 @@
         <path d="M12,4 L24,10 L16,18 L24,26 L13,32 Z" fill="url(#dhGold)" stroke="#140c06" stroke-width="2.8" stroke-linejoin="round"/>
         <circle cx="0" cy="43" r="13" fill="url(#dhSuit)" stroke="#140c06" stroke-width="4.5"/>
       </g>
-
       <g id="dh-leg">
         <path d="M-19,0 L19,0 L17,40 L-17,40 Z" fill="url(#dhSuit)" stroke="#140c06" stroke-width="4.6"/>
         <path d="M-20,2 L-9,8 L-12,30 L-22,26 Z" fill="url(#dhSilver)" stroke="#140c06" stroke-width="2.8"/>
@@ -141,7 +89,6 @@
         <polygon points="0,24 10,34 0,44 -10,34" fill="url(#dhSilver)" stroke="#140c06" stroke-width="2.4"/>
         <path d="M-19,80 L19,80 L28,96 C29,104 22,108 10,108 L-18,108 C-23,108 -24,102 -21,95 Z" fill="url(#dhSilver)" stroke="#140c06" stroke-width="4.6"/>
       </g>
-
       <g id="dh-blade">
         <path d="M-8,28 L8,28 L10,74 L-10,74 Z" fill="url(#dhGold)" stroke="#140c06" stroke-width="4.2"/>
         <circle cx="0" cy="56" r="6" fill="url(#dhBlue)" stroke="#140c06" stroke-width="2.4"/>
@@ -155,7 +102,6 @@
         <line x1="-14" y1="-104" x2="14" y2="-104" stroke="#8a3e08" stroke-width="3"/>
         <line x1="-12" y1="-142" x2="14" y2="-142" stroke="#8a3e08" stroke-width="3"/>
       </g>
-
       <g id="dh-claw">
         <path d="M-22,-32 L24,-26 L30,26 L-22,32 Z" fill="url(#dhGold)" stroke="#140c06" stroke-width="4.6" stroke-linejoin="round"/>
         <circle cx="0" cy="0" r="10" fill="url(#dhBlue)" stroke="#140c06" stroke-width="3"/>
@@ -167,100 +113,22 @@
   `;
 
   const DIHU_POSES = {
-    idle: `
-      <g transform="translate(244,362)">
-        <g transform="translate(-24,4) rotate(8)"><use href="#dh-leg"/></g>
-        <g transform="translate(24,4) rotate(-8) scale(-1,1)"><use href="#dh-leg"/></g>
-        <g transform="translate(-56,-46) rotate(24)"><use href="#dh-arm"/></g>
-        <g transform="translate(0,-48)"><use href="#dh-torso"/></g>
-        <g transform="translate(56,-44) rotate(-26)">
-          <g transform="translate(4,40) rotate(116) scale(0.84)"><use href="#dh-blade"/></g>
-          <use href="#dh-arm"/>
-        </g>
-        <g transform="translate(4,-142) rotate(3) scale(1.06)"><use href="#dh-head"/></g>
-      </g>`,
-    run: `
-      <g transform="translate(252,358)">
-        <g transform="translate(-28,-2) rotate(34)"><use href="#dh-leg"/></g>
-        <g transform="translate(26,2) rotate(-32) scale(-1,1)"><use href="#dh-leg"/></g>
-        <g transform="translate(-52,-46) rotate(68)">
-          <g transform="translate(0,42) rotate(130) scale(0.82)"><use href="#dh-blade"/></g>
-          <use href="#dh-arm"/>
-        </g>
-        <g transform="translate(8,-50) rotate(14)"><use href="#dh-torso"/></g>
-        <g transform="translate(58,-42) rotate(-42)"><use href="#dh-arm"/></g>
-        <g transform="translate(22,-138) rotate(9) scale(1.06)"><use href="#dh-head"/></g>
-      </g>`,
-    attack: `
-      <g transform="translate(224,362)">
-        <g transform="translate(-32,2) rotate(24)"><use href="#dh-leg"/></g>
-        <g transform="translate(32,4) rotate(-26) scale(-1,1)"><use href="#dh-leg"/></g>
-        <g transform="translate(-58,-46) rotate(54)"><use href="#dh-arm"/></g>
-        <g transform="translate(8,-48) rotate(14)"><use href="#dh-torso"/></g>
-        <g transform="translate(16,-140) rotate(7) scale(1.06)"><use href="#dh-head"/></g>
-        <g transform="translate(64,-42) rotate(-72)">
-          <g transform="translate(6,44) rotate(166) scale(0.9)"><use href="#dh-blade"/></g>
-          <use href="#dh-arm"/>
-        </g>
-      </g>`,
-    bow: `
-      <g transform="translate(226,362)">
-        <g transform="translate(-28,3) rotate(18)"><use href="#dh-leg"/></g>
-        <g transform="translate(28,4) rotate(-20) scale(-1,1)"><use href="#dh-leg"/></g>
-        <g transform="translate(-48,-48) rotate(32)"><use href="#dh-arm"/></g>
-        <g transform="translate(2,-48) rotate(8)"><use href="#dh-torso"/></g>
-        <g transform="translate(54,-46) rotate(-84)"><use href="#dh-arm"/></g>
-        <g transform="translate(100,-42) scale(0.95)"><use href="#dh-claw"/></g>
-        <g transform="translate(10,-142) rotate(5) scale(1.06)"><use href="#dh-head"/></g>
-      </g>`,
-    punch: `
-      <g transform="translate(222,362)">
-        <g transform="translate(-36,0) rotate(32)"><use href="#dh-leg"/></g>
-        <g transform="translate(34,4) rotate(-28) scale(-1,1)"><use href="#dh-leg"/></g>
-        <g transform="translate(-56,-46) rotate(56)"><use href="#dh-arm"/></g>
-        <g transform="translate(12,-48) rotate(16)"><use href="#dh-torso"/></g>
-        <g transform="translate(24,-138) rotate(9) scale(1.06)"><use href="#dh-head"/></g>
-        <path d="M58,-50 L-24,-78 L14,-52 L-38,-40 L14,-28 L-18,-8 L62,-30 Z" fill="#ffb838" opacity="0.78"/>
-        <g transform="translate(60,-46) rotate(-88)">
-          <g transform="translate(4,42) rotate(180) scale(0.9)"><use href="#dh-blade"/></g>
-          <use href="#dh-arm"/>
-        </g>
-      </g>`,
-    ult: `
-      <g transform="translate(240,362)">
-        <g transform="translate(-26,4) rotate(12)"><use href="#dh-leg"/></g>
-        <g transform="translate(26,4) rotate(-14) scale(-1,1)"><use href="#dh-leg"/></g>
-        <g transform="translate(-58,-42) rotate(18)"><use href="#dh-arm"/></g>
-        <g transform="translate(58,-56) rotate(-122)">
-          <g transform="translate(4,42) rotate(192) scale(0.9)"><use href="#dh-blade"/></g>
-          <use href="#dh-arm"/>
-        </g>
-        <g transform="translate(0,-50) rotate(-3)"><use href="#dh-torso"/></g>
-        <g transform="translate(2,-144) rotate(-3) scale(1.06)"><use href="#dh-head"/></g>
-      </g>`
+    idle: `<g transform="translate(244,362)"><g transform="translate(-24,4) rotate(8)"><use href="#dh-leg"/></g><g transform="translate(24,4) rotate(-8) scale(-1,1)"><use href="#dh-leg"/></g><g transform="translate(-56,-46) rotate(24)"><use href="#dh-arm"/></g><g transform="translate(0,-48)"><use href="#dh-torso"/></g><g transform="translate(56,-44) rotate(-26)"><g transform="translate(4,40) rotate(116) scale(0.84)"><use href="#dh-blade"/></g><use href="#dh-arm"/></g><g transform="translate(4,-142) rotate(3) scale(1.06)"><use href="#dh-head"/></g></g>`,
+    run: `<g transform="translate(252,358)"><g transform="translate(-28,-2) rotate(34)"><use href="#dh-leg"/></g><g transform="translate(26,2) rotate(-32) scale(-1,1)"><use href="#dh-leg"/></g><g transform="translate(-52,-46) rotate(68)"><g transform="translate(0,42) rotate(130) scale(0.82)"><use href="#dh-blade"/></g><use href="#dh-arm"/></g><g transform="translate(8,-50) rotate(14)"><use href="#dh-torso"/></g><g transform="translate(58,-42) rotate(-42)"><use href="#dh-arm"/></g><g transform="translate(22,-138) rotate(9) scale(1.06)"><use href="#dh-head"/></g></g>`,
+    attack: `<g transform="translate(224,362)"><g transform="translate(-32,2) rotate(24)"><use href="#dh-leg"/></g><g transform="translate(32,4) rotate(-26) scale(-1,1)"><use href="#dh-leg"/></g><g transform="translate(-58,-46) rotate(54)"><use href="#dh-arm"/></g><g transform="translate(8,-48) rotate(14)"><use href="#dh-torso"/></g><g transform="translate(16,-140) rotate(7) scale(1.06)"><use href="#dh-head"/></g><g transform="translate(64,-42) rotate(-72)"><g transform="translate(6,44) rotate(166) scale(0.9)"><use href="#dh-blade"/></g><use href="#dh-arm"/></g></g>`,
+    bow: `<g transform="translate(226,362)"><g transform="translate(-28,3) rotate(18)"><use href="#dh-leg"/></g><g transform="translate(28,4) rotate(-20) scale(-1,1)"><use href="#dh-leg"/></g><g transform="translate(-48,-48) rotate(32)"><use href="#dh-arm"/></g><g transform="translate(2,-48) rotate(8)"><use href="#dh-torso"/></g><g transform="translate(54,-46) rotate(-84)"><use href="#dh-arm"/></g><g transform="translate(100,-42) scale(0.95)"><use href="#dh-claw"/></g><g transform="translate(10,-142) rotate(5) scale(1.06)"><use href="#dh-head"/></g></g>`,
+    punch: `<g transform="translate(222,362)"><g transform="translate(-36,0) rotate(32)"><use href="#dh-leg"/></g><g transform="translate(34,4) rotate(-28) scale(-1,1)"><use href="#dh-leg"/></g><g transform="translate(-56,-46) rotate(56)"><use href="#dh-arm"/></g><g transform="translate(12,-48) rotate(16)"><use href="#dh-torso"/></g><g transform="translate(24,-138) rotate(9) scale(1.06)"><use href="#dh-head"/></g><path d="M58,-50 L-24,-78 L14,-52 L-38,-40 L14,-28 L-18,-8 L62,-30 Z" fill="#ffb838" opacity="0.78"/><g transform="translate(60,-46) rotate(-88)"><g transform="translate(4,42) rotate(180) scale(0.9)"><use href="#dh-blade"/></g><use href="#dh-arm"/></g></g>`,
+    ult: `<g transform="translate(240,362)"><g transform="translate(-26,4) rotate(12)"><use href="#dh-leg"/></g><g transform="translate(26,4) rotate(-14) scale(-1,1)"><use href="#dh-leg"/></g><g transform="translate(-58,-42) rotate(18)"><use href="#dh-arm"/></g><g transform="translate(58,-56) rotate(-122)"><g transform="translate(4,42) rotate(192) scale(0.9)"><use href="#dh-blade"/></g><use href="#dh-arm"/></g><g transform="translate(0,-50) rotate(-3)"><use href="#dh-torso"/></g><g transform="translate(2,-144) rotate(-3) scale(1.06)"><use href="#dh-head"/></g></g>`
   };
 
   const XUEAO_DEFS = `
     <defs>
-      <linearGradient id="xaSilver" x1="0.1" y1="0" x2="0.9" y2="1">
-        <stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#e5edf5"/><stop offset="76%" stop-color="#a5b4c4"/><stop offset="100%" stop-color="#647282"/>
-      </linearGradient>
-      <linearGradient id="xaSteel" x1="0.15" y1="0" x2="0.85" y2="1">
-        <stop offset="0%" stop-color="#cad6e3"/><stop offset="50%" stop-color="#7f8fa3"/><stop offset="100%" stop-color="#3c4654"/>
-      </linearGradient>
-      <linearGradient id="xaBlue" x1="0.1" y1="0" x2="0.9" y2="1">
-        <stop offset="0%" stop-color="#5c9eff"/><stop offset="45%" stop-color="#1e4eb8"/><stop offset="100%" stop-color="#091d59"/>
-      </linearGradient>
-      <linearGradient id="xaGold" x1="0.1" y1="0" x2="0.9" y2="1">
-        <stop offset="0%" stop-color="#fff4ad"/><stop offset="45%" stop-color="#e8b82e"/><stop offset="100%" stop-color="#8c5e08"/>
-      </linearGradient>
-      <linearGradient id="xaFur" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#c9933a"/><stop offset="55%" stop-color="#87541c"/><stop offset="100%" stop-color="#40230a"/>
-      </linearGradient>
-      <linearGradient id="xaSuit" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#303238"/><stop offset="55%" stop-color="#18191f"/><stop offset="100%" stop-color="#090a0e"/>
-      </linearGradient>
-
+      <linearGradient id="xaSilver" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#e5edf5"/><stop offset="76%" stop-color="#a5b4c4"/><stop offset="100%" stop-color="#647282"/></linearGradient>
+      <linearGradient id="xaSteel" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0%" stop-color="#cad6e3"/><stop offset="50%" stop-color="#7f8fa3"/><stop offset="100%" stop-color="#3c4654"/></linearGradient>
+      <linearGradient id="xaBlue" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#5c9eff"/><stop offset="45%" stop-color="#1e4eb8"/><stop offset="100%" stop-color="#091d59"/></linearGradient>
+      <linearGradient id="xaGold" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#fff4ad"/><stop offset="45%" stop-color="#e8b82e"/><stop offset="100%" stop-color="#8c5e08"/></linearGradient>
+      <linearGradient id="xaFur" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c9933a"/><stop offset="55%" stop-color="#87541c"/><stop offset="100%" stop-color="#40230a"/></linearGradient>
+      <linearGradient id="xaSuit" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#303238"/><stop offset="55%" stop-color="#18191f"/><stop offset="100%" stop-color="#090a0e"/></linearGradient>
       <g id="xa-head">
         <path d="M-46,-14 L-56,-40 L-54,-88 L-30,-66 L0,-76 L30,-66 L54,-88 L56,-40 L46,-14 L54,8 L38,44 L16,58 L-16,58 L-38,44 L-54,8 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="5" stroke-linejoin="round"/>
         <polygon points="-38,-56 -48,-66 -28,-48" fill="url(#xaSteel)" stroke="#0d131f" stroke-width="3"/>
@@ -272,23 +140,12 @@
         <path d="M-22,6 L0,0 L22,6 L26,48 L0,58 L-26,48 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="4" stroke-linejoin="round"/>
         <path d="M-16,22 C-6,18 6,18 16,22 M-14,34 C-4,30 4,30 14,34 M-10,46 L10,46" fill="none" stroke="#536275" stroke-width="3.2" stroke-linecap="round"/>
       </g>
-
       <g id="xa-torso">
         <path d="M-46,-36 L46,-36 L38,52 L-38,52 Z" fill="url(#xaSuit)" stroke="#0d131f" stroke-width="5.2" stroke-linejoin="round"/>
         <path d="M-38,-46 L-56,-44 L-50,-28 L-64,-18 L-52,0 L-60,16 L-36,20 L-30,-32 Z" fill="url(#xaFur)" stroke="#1c0f05" stroke-width="3.6" stroke-linejoin="round"/>
         <path d="M38,-46 L56,-44 L50,-28 L64,-18 L52,0 L60,16 L36,20 L30,-32 Z" fill="url(#xaFur)" stroke="#1c0f05" stroke-width="3.6" stroke-linejoin="round"/>
-
-        <g transform="translate(-66,-16)">
-          <path d="M-36,24 C-42,-16 -14,-40 24,-34 L28,24 C4,36 -22,36 -36,24 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="5" stroke-linejoin="round"/>
-          <path d="M-28,-16 L12,-24 L16,12 L-22,18 Z" fill="url(#xaSteel)" opacity="0.38"/>
-          <polygon points="-24,-4 -8,-12 -6,4 -20,8" fill="url(#xaBlue)" stroke="#0d131f" stroke-width="2.6"/>
-        </g>
-        <g transform="translate(66,-16) scale(-1,1)">
-          <path d="M-36,24 C-42,-16 -14,-40 24,-34 L28,24 C4,36 -22,36 -36,24 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="5" stroke-linejoin="round"/>
-          <path d="M-28,-16 L12,-24 L16,12 L-22,18 Z" fill="url(#xaSteel)" opacity="0.38"/>
-          <polygon points="-24,-4 -8,-12 -6,4 -20,8" fill="url(#xaBlue)" stroke="#0d131f" stroke-width="2.6"/>
-        </g>
-
+        <g transform="translate(-66,-16)"><path d="M-36,24 C-42,-16 -14,-40 24,-34 L28,24 C4,36 -22,36 -36,24 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="5" stroke-linejoin="round"/><path d="M-28,-16 L12,-24 L16,12 L-22,18 Z" fill="url(#xaSteel)" opacity="0.38"/><polygon points="-24,-4 -8,-12 -6,4 -20,8" fill="url(#xaBlue)" stroke="#0d131f" stroke-width="2.6"/></g>
+        <g transform="translate(66,-16) scale(-1,1)"><path d="M-36,24 C-42,-16 -14,-40 24,-34 L28,24 C4,36 -22,36 -36,24 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="5" stroke-linejoin="round"/><path d="M-28,-16 L12,-24 L16,12 L-22,18 Z" fill="url(#xaSteel)" opacity="0.38"/><polygon points="-24,-4 -8,-12 -6,4 -20,8" fill="url(#xaBlue)" stroke="#0d131f" stroke-width="2.6"/></g>
         <path d="M-42,-34 L42,-34 L36,26 L0,40 L-36,26 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="4.8" stroke-linejoin="round"/>
         <path d="M-30,-22 L-8,-14 L-12,-4 L-32,-10 Z M30,-22 L8,-14 L12,-4 L32,-10 Z" fill="url(#xaSteel)" opacity="0.55"/>
         <path d="M-32,4 L-18,6 M-30,12 L-16,14 M32,4 L18,6 M30,12 L16,14" stroke="#2c3747" stroke-width="3.6" stroke-linecap="round"/>
@@ -296,7 +153,6 @@
         <polygon points="-6,0 6,0 9,8 0,15 -9,8" fill="#7cb8ff" opacity="0.5"/>
         <polygon points="-38,24 -48,30 -34,34" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="2.8"/>
         <polygon points="38,24 48,30 34,34" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="2.8"/>
-
         <rect x="-44" y="38" width="88" height="22" rx="6" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="4.8"/>
         <line x1="-29" y1="40" x2="-29" y2="58" stroke="#536478" stroke-width="3"/>
         <line x1="29" y1="40" x2="29" y2="58" stroke="#536478" stroke-width="3"/>
@@ -304,7 +160,6 @@
         <circle cx="0" cy="49" r="10.5" fill="#ffffff" stroke="#0d131f" stroke-width="2.4"/>
         <path d="M0,38.5 A10.5,10.5 0 0,1 0,59.5 A5.25,5.25 0 0,1 0,49 A5.25,5.25 0 0,0 0,38.5 Z" fill="#111827"/>
       </g>
-
       <g id="xa-arm">
         <rect x="-15" y="-6" width="30" height="44" rx="11" fill="url(#xaSuit)" stroke="#0d131f" stroke-width="4.8"/>
         <rect x="-17" y="4" width="34" height="10" rx="3" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="2.8"/>
@@ -314,7 +169,6 @@
         <circle cx="0" cy="24" r="4.5" fill="#ffffff" stroke="#0d131f" stroke-width="2.2"/>
         <circle cx="0" cy="43" r="13.5" fill="url(#xaSuit)" stroke="#0d131f" stroke-width="4.6"/>
       </g>
-
       <g id="xa-leg">
         <path d="M-19,0 L19,0 L17,40 L-17,40 Z" fill="url(#xaSuit)" stroke="#0d131f" stroke-width="4.8"/>
         <path d="M-20,4 L-10,10 L-12,30 L-21,26 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="2.6"/>
@@ -327,7 +181,6 @@
         <polygon points="16,32 28,28 16,38" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="2.6"/>
         <path d="M-20,80 L20,80 L29,96 C30,105 22,109 10,109 L-19,109 C-24,109 -25,102 -22,95 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="4.8"/>
       </g>
-
       <g id="xa-axe">
         <rect x="-5.5" y="-110" width="11" height="228" rx="4" fill="url(#xaSteel)" stroke="#0d131f" stroke-width="4.2"/>
         <circle cx="0" cy="126" r="10" fill="none" stroke="url(#xaGold)" stroke-width="4.5"/>
@@ -339,7 +192,6 @@
         <path d="M48,-96 C66,-104 78,-108 86,-116 C82,-92 74,-74 60,-60" fill="none" stroke="#fff6b8" stroke-width="3.2" stroke-linecap="round"/>
         <path d="M-16,-96 L-44,-108 L-30,-74 L-16,-78 Z" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="4" stroke-linejoin="round"/>
       </g>
-
       <g id="xa-staff">
         <rect x="-7" y="-155" width="14" height="310" rx="6" fill="url(#xaSilver)" stroke="#0d131f" stroke-width="4.6"/>
         <rect x="-11" y="-44" width="22" height="88" rx="5" fill="url(#xaBlue)" stroke="#0d131f" stroke-width="4"/>
@@ -351,78 +203,12 @@
   `;
 
   const XUEAO_POSES = {
-    idle: `
-      <g transform="translate(242,362)">
-        <g transform="translate(-26,4) rotate(6)"><use href="#xa-leg"/></g>
-        <g transform="translate(26,4) rotate(-6) scale(-1,1)"><use href="#xa-leg"/></g>
-        <g transform="translate(-62,-44) rotate(22)"><use href="#xa-arm"/></g>
-        <g transform="translate(0,-48)"><use href="#xa-torso"/></g>
-        <g transform="translate(62,-42) rotate(-22)">
-          <g transform="translate(12,38) rotate(32) scale(0.84)"><use href="#xa-axe"/></g>
-          <use href="#xa-arm"/>
-        </g>
-        <g transform="translate(2,-146) rotate(2) scale(1.06)"><use href="#xa-head"/></g>
-      </g>`,
-    run: `
-      <g transform="translate(250,358)">
-        <g transform="translate(-28,-2) rotate(28)"><use href="#xa-leg"/></g>
-        <g transform="translate(26,2) rotate(-26) scale(-1,1)"><use href="#xa-leg"/></g>
-        <g transform="translate(-58,-44) rotate(58)">
-          <g transform="translate(0,40) rotate(32) scale(0.82)"><use href="#xa-axe"/></g>
-          <use href="#xa-arm"/>
-        </g>
-        <g transform="translate(8,-50) rotate(11)"><use href="#xa-torso"/></g>
-        <g transform="translate(62,-40) rotate(-38)"><use href="#xa-arm"/></g>
-        <g transform="translate(20,-142) rotate(7) scale(1.06)"><use href="#xa-head"/></g>
-      </g>`,
-    attack: `
-      <g transform="translate(220,362)">
-        <g transform="translate(-32,2) rotate(20)"><use href="#xa-leg"/></g>
-        <g transform="translate(32,4) rotate(-22) scale(-1,1)"><use href="#xa-leg"/></g>
-        <g transform="translate(-62,-44) rotate(48)"><use href="#xa-arm"/></g>
-        <g transform="translate(8,-48) rotate(12)"><use href="#xa-torso"/></g>
-        <g transform="translate(16,-144) rotate(6) scale(1.06)"><use href="#xa-head"/></g>
-        <g transform="translate(66,-42) rotate(-78)">
-          <g transform="translate(4,42) rotate(162) scale(0.88)"><use href="#xa-axe"/></g>
-          <use href="#xa-arm"/>
-        </g>
-      </g>`,
-    bow: `
-      <g transform="translate(228,362)">
-        <g transform="translate(-28,3) rotate(14)"><use href="#xa-leg"/></g>
-        <g transform="translate(28,4) rotate(-16) scale(-1,1)"><use href="#xa-leg"/></g>
-        <g transform="translate(-56,-44) rotate(36)"><use href="#xa-arm"/></g>
-        <g transform="translate(0,-48) rotate(-4)"><use href="#xa-torso"/></g>
-        <path d="M-46,-2 C0,36 62,22 108,-38" fill="none" stroke="#dce6f2" stroke-width="5.5" stroke-dasharray="10 6" stroke-linecap="round"/>
-        <g transform="translate(56,-46) rotate(-86)"><use href="#xa-arm"/></g>
-        <g transform="translate(114,-44) rotate(72) scale(0.76)"><use href="#xa-axe"/></g>
-        <g transform="translate(4,-146) rotate(3) scale(1.06)"><use href="#xa-head"/></g>
-      </g>`,
-    punch: `
-      <g transform="translate(218,362)">
-        <g transform="translate(-36,0) rotate(28)"><use href="#xa-leg"/></g>
-        <g transform="translate(34,4) rotate(-24) scale(-1,1)"><use href="#xa-leg"/></g>
-        <g transform="translate(-60,-44) rotate(50)"><use href="#xa-arm"/></g>
-        <g transform="translate(10,-48) rotate(14)"><use href="#xa-torso"/></g>
-        <g transform="translate(22,-142) rotate(8) scale(1.06)"><use href="#xa-head"/></g>
-        <path d="M56,-48 L-28,-76 L14,-50 L-36,-38 L14,-26 L-18,-6 L60,-28 Z" fill="#ffe570" opacity="0.78"/>
-        <g transform="translate(62,-44) rotate(-88)">
-          <g transform="translate(4,44) rotate(180) scale(0.82)"><use href="#xa-staff"/></g>
-          <use href="#xa-arm"/>
-        </g>
-      </g>`,
-    ult: `
-      <g transform="translate(240,362)">
-        <g transform="translate(-26,4) rotate(10)"><use href="#xa-leg"/></g>
-        <g transform="translate(26,4) rotate(-12) scale(-1,1)"><use href="#xa-leg"/></g>
-        <g transform="translate(-60,-42) rotate(18)"><use href="#xa-arm"/></g>
-        <g transform="translate(60,-56) rotate(-122)">
-          <g transform="translate(4,40) rotate(126) scale(0.86)"><use href="#xa-axe"/></g>
-          <use href="#xa-arm"/>
-        </g>
-        <g transform="translate(0,-50) rotate(-3)"><use href="#xa-torso"/></g>
-        <g transform="translate(2,-148) rotate(-3) scale(1.06)"><use href="#xa-head"/></g>
-      </g>`
+    idle: `<g transform="translate(242,362)"><g transform="translate(-26,4) rotate(6)"><use href="#xa-leg"/></g><g transform="translate(26,4) rotate(-6) scale(-1,1)"><use href="#xa-leg"/></g><g transform="translate(-62,-44) rotate(22)"><use href="#xa-arm"/></g><g transform="translate(0,-48)"><use href="#xa-torso"/></g><g transform="translate(62,-42) rotate(-22)"><g transform="translate(12,38) rotate(32) scale(0.84)"><use href="#xa-axe"/></g><use href="#xa-arm"/></g><g transform="translate(2,-146) rotate(2) scale(1.06)"><use href="#xa-head"/></g></g>`,
+    run: `<g transform="translate(250,358)"><g transform="translate(-28,-2) rotate(28)"><use href="#xa-leg"/></g><g transform="translate(26,2) rotate(-26) scale(-1,1)"><use href="#xa-leg"/></g><g transform="translate(-58,-44) rotate(58)"><g transform="translate(0,40) rotate(32) scale(0.82)"><use href="#xa-axe"/></g><use href="#xa-arm"/></g><g transform="translate(8,-50) rotate(11)"><use href="#xa-torso"/></g><g transform="translate(62,-40) rotate(-38)"><use href="#xa-arm"/></g><g transform="translate(20,-142) rotate(7) scale(1.06)"><use href="#xa-head"/></g></g>`,
+    attack: `<g transform="translate(220,362)"><g transform="translate(-32,2) rotate(20)"><use href="#xa-leg"/></g><g transform="translate(32,4) rotate(-22) scale(-1,1)"><use href="#xa-leg"/></g><g transform="translate(-62,-44) rotate(48)"><use href="#xa-arm"/></g><g transform="translate(8,-48) rotate(12)"><use href="#xa-torso"/></g><g transform="translate(16,-144) rotate(6) scale(1.06)"><use href="#xa-head"/></g><g transform="translate(66,-42) rotate(-78)"><g transform="translate(4,42) rotate(162) scale(0.88)"><use href="#xa-axe"/></g><use href="#xa-arm"/></g></g>`,
+    bow: `<g transform="translate(228,362)"><g transform="translate(-28,3) rotate(14)"><use href="#xa-leg"/></g><g transform="translate(28,4) rotate(-16) scale(-1,1)"><use href="#xa-leg"/></g><g transform="translate(-56,-44) rotate(36)"><use href="#xa-arm"/></g><g transform="translate(0,-48) rotate(-4)"><use href="#xa-torso"/></g><path d="M-46,-2 C0,36 62,22 108,-38" fill="none" stroke="#dce6f2" stroke-width="5.5" stroke-dasharray="10 6" stroke-linecap="round"/><g transform="translate(56,-46) rotate(-86)"><use href="#xa-arm"/></g><g transform="translate(114,-44) rotate(72) scale(0.76)"><use href="#xa-axe"/></g><g transform="translate(4,-146) rotate(3) scale(1.06)"><use href="#xa-head"/></g></g>`,
+    punch: `<g transform="translate(218,362)"><g transform="translate(-36,0) rotate(28)"><use href="#xa-leg"/></g><g transform="translate(34,4) rotate(-24) scale(-1,1)"><use href="#xa-leg"/></g><g transform="translate(-60,-44) rotate(50)"><use href="#xa-arm"/></g><g transform="translate(10,-48) rotate(14)"><use href="#xa-torso"/></g><g transform="translate(22,-142) rotate(8) scale(1.06)"><use href="#xa-head"/></g><path d="M56,-48 L-28,-76 L14,-50 L-36,-38 L14,-26 L-18,-6 L60,-28 Z" fill="#ffe570" opacity="0.78"/><g transform="translate(62,-44) rotate(-88)"><g transform="translate(4,44) rotate(180) scale(0.82)"><use href="#xa-staff"/></g><use href="#xa-arm"/></g></g>`,
+    ult: `<g transform="translate(240,362)"><g transform="translate(-26,4) rotate(10)"><use href="#xa-leg"/></g><g transform="translate(26,4) rotate(-12) scale(-1,1)"><use href="#xa-leg"/></g><g transform="translate(-60,-42) rotate(18)"><use href="#xa-arm"/></g><g transform="translate(60,-56) rotate(-122)"><g transform="translate(4,40) rotate(126) scale(0.86)"><use href="#xa-axe"/></g><use href="#xa-arm"/></g><g transform="translate(0,-50) rotate(-3)"><use href="#xa-torso"/></g><g transform="translate(2,-148) rotate(-3) scale(1.06)"><use href="#xa-head"/></g></g>`
   };
 
   function thunderAxeSpinSvg() {
@@ -435,69 +221,48 @@
       <g transform="translate(128,128)">
         <path d="M-8,-14 C28,-38 72,-54 102,-96 C106,-28 74,26 16,24 Z" fill="url(#taSil)" stroke="#0d131f" stroke-width="5" stroke-linejoin="round"/>
         <path d="M12,-14 C40,-32 68,-44 86,-72 C84,-28 60,8 22,12 Z" fill="url(#taGld)"/>
-        <g transform="rotate(180)">
-          <path d="M-8,-14 C28,-38 72,-54 102,-96 C106,-28 74,26 16,24 Z" fill="url(#taSil)" stroke="#0d131f" stroke-width="5" stroke-linejoin="round"/>
-          <path d="M12,-14 C40,-32 68,-44 86,-72 C84,-28 60,8 22,12 Z" fill="url(#taGld)"/>
-        </g>
+        <g transform="rotate(180)"><path d="M-8,-14 C28,-38 72,-54 102,-96 C106,-28 74,26 16,24 Z" fill="url(#taSil)" stroke="#0d131f" stroke-width="5" stroke-linejoin="round"/><path d="M12,-14 C40,-32 68,-44 86,-72 C84,-28 60,8 22,12 Z" fill="url(#taGld)"/></g>
         <circle cx="0" cy="0" r="22" fill="#1e4eb8" stroke="#0d131f" stroke-width="5"/>
         <circle cx="0" cy="0" r="10" fill="#fff6b8"/>
       </g>
     </svg>`;
   }
 
-  function buildSvg(defs, body) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${defs}${body}</svg>`;
-  }
+  function buildSvg(defs, body) { return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${defs}${body}</svg>`; }
 
   function createSealCard(T, char, palette) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 256; canvas.height = 384;
+    const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 384;
     const ctx = canvas.getContext('2d');
     const grad = ctx.createLinearGradient(0, 0, 0, 384);
-    grad.addColorStop(0, palette[0]);
-    grad.addColorStop(0.5, palette[1]);
-    grad.addColorStop(1, palette[2]);
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.roundRect(14, 14, 228, 356, 22); ctx.fill();
+    grad.addColorStop(0, palette[0]); grad.addColorStop(0.5, palette[1]); grad.addColorStop(1, palette[2]);
+    ctx.fillStyle = grad; ctx.beginPath(); ctx.roundRect(14, 14, 228, 356, 22); ctx.fill();
     ctx.strokeStyle = palette[3]; ctx.lineWidth = 8; ctx.shadowColor = palette[3]; ctx.shadowBlur = 18; ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(255, 248, 225, 0.88)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.roundRect(30, 30, 196, 324, 14); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255, 248, 225, 0.88)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(30, 30, 196, 324, 14); ctx.stroke();
     ctx.fillStyle = '#ffffff'; ctx.shadowColor = palette[3]; ctx.shadowBlur = 24;
-    ctx.font = '900 156px "KaiTi","STKaiti","Microsoft YaHei UI",serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 156px "KaiTi","STKaiti","Microsoft YaHei UI",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(char, 128, 202);
-    const tex = new T.CanvasTexture(canvas);
-    tex.colorSpace = T.SRGBColorSpace;
+    const tex = new T.CanvasTexture(canvas); tex.colorSpace = T.SRGBColorSpace;
     return tex;
   }
 
   function createFloorSeal(T, char, strokeMain, strokeSub, fillCenter) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512; canvas.height = 512;
-    const ctx = canvas.getContext('2d');
-    ctx.translate(256, 256);
-    ctx.strokeStyle = strokeMain; ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.arc(0, 0, 236, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = strokeSub; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(0, 0, 212, 0, Math.PI * 2); ctx.stroke();
+    const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 512;
+    const ctx = canvas.getContext('2d'); ctx.translate(256, 256);
+    ctx.strokeStyle = strokeMain; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(0, 0, 236, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = strokeSub; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 212, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = strokeMain; ctx.lineWidth = 5;
     for (let r = 0; r < 2; r++) { ctx.save(); ctx.rotate((r * Math.PI) / 4); ctx.strokeRect(-148, -148, 296, 296); ctx.restore(); }
-    ctx.fillStyle = fillCenter;
-    ctx.beginPath(); ctx.arc(0, 0, 126, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = fillCenter; ctx.beginPath(); ctx.arc(0, 0, 126, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = strokeSub; ctx.lineWidth = 5; ctx.stroke();
     ctx.fillStyle = '#ffffff'; ctx.shadowColor = strokeMain; ctx.shadowBlur = 18;
-    ctx.font = '900 132px "KaiTi","STKaiti","Microsoft YaHei UI",serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 132px "KaiTi","STKaiti","Microsoft YaHei UI",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(char, 0, 8);
-    const tex = new T.CanvasTexture(canvas);
-    tex.colorSpace = T.SRGBColorSpace;
+    const tex = new T.CanvasTexture(canvas); tex.colorSpace = T.SRGBColorSpace;
     return tex;
   }
 
   function buildMoreSprites(T, svgToTexture) {
-    const dihu = {};
-    const xueao = {};
+    const dihu = {}, xueao = {};
     for (const pose of ['idle', 'run', 'attack', 'bow', 'punch', 'ult']) {
       dihu[pose] = svgToTexture(buildSvg(DIHU_DEFS, DIHU_POSES[pose]), 512).tex;
       xueao[pose] = svgToTexture(buildSvg(XUEAO_DEFS, XUEAO_POSES[pose]), 512).tex;

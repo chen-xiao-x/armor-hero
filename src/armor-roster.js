@@ -3,113 +3,39 @@
 
   const HEROES = {
     yanlong: {
-      id: 'yanlong',
-      name: '炎龙侠',
-      shortTitle: '火之炎龙铠甲',
-      emblem: '炎',
-      element: 'fire',
+      id: 'yanlong', name: '炎龙侠', shortTitle: '火之炎龙铠甲', emblem: '炎', element: 'fire',
       tagline: '均衡爆发 · 月牙烈焰刀 / 烈焰镖 / 火焰拳',
-      accentColor: '#e0242c',
-      glowColor: '#ff7b33',
-      slashColor: '#ff6e24',
-      slashCore: '#fff2a6',
-      afterimageColor: '#ff5c26',
-      ultChar: '斩',
-      floorChar: '炎',
-      ultName: '封 魔 斩',
-      maxHp: 110,
-      speed: 5.45,
-      attackCd: 0.30,
-      reach: 3.65,
-      dashCd: 1.30,
-      skills: {
-        dash:  { name: '焰影瞬步', sub: 'Space · 无敌残影' },
-        e:     { name: '烈焰回旋镖', sub: 'E / 右键 · 弧线折返' },
-        q:     { name: '火焰冲拳', sub: 'Q · 破招突进火柱' },
-        ult:   { name: '封魔斩 · 必杀', sub: 'R · 炎阵十字斩' }
-      }
+      accentColor: '#e0242c', glowColor: '#ff7b33', slashColor: '#ff6e24', slashCore: '#fff2a6', afterimageColor: '#ff5c26',
+      ultChar: '斩', floorChar: '炎', ultName: '封 魔 斩',
+      maxHp: 110, speed: 5.45, attackCd: 0.30, reach: 3.65, dashCd: 1.30,
+      skills: { dash: { name: '焰影瞬步', sub: 'Space · 无敌残影' }, e: { name: '烈焰回旋镖', sub: 'E / 右键 · 弧线折返' }, q: { name: '火焰冲拳', sub: 'Q · 破招突进火柱' }, ult: { name: '封魔斩 · 必杀', sub: 'R · 炎阵十字斩' } }
     },
     fengying: {
-      id: 'fengying',
-      name: '风鹰侠',
-      shortTitle: '木之风鹰铠甲',
-      emblem: '鹰',
-      element: 'wood',
+      id: 'fengying', name: '风鹰侠', shortTitle: '木之风鹰铠甲', emblem: '鹰', element: 'wood',
       tagline: '极速灵动 · 风鹰剑 / 风鹰弩 / 穿风刺',
-      accentColor: '#1a68e8',
-      glowColor: '#45b8ff',
-      slashColor: '#2ea4ff',
-      slashCore: '#dff8ff',
-      afterimageColor: '#369cff',
-      ultChar: '刺',
-      floorChar: '木',
-      ultName: '穿 风 刺',
-      maxHp: 98,
-      speed: 6.25,
-      attackCd: 0.23,
-      reach: 3.45,
-      dashCd: 0.92,
-      skills: {
-        dash:  { name: '疾风掠影', sub: 'Space · 极速风刃' },
-        e:     { name: '风鹰弩齐射', sub: 'E / 右键 · 五连穿风箭' },
-        q:     { name: '穿风突刺', sub: 'Q · 长距贯穿破招' },
-        ult:   { name: '穿风刺 · 必杀', sub: 'R · 疾风十字裂斩' }
-      }
+      accentColor: '#1a68e8', glowColor: '#45b8ff', slashColor: '#2ea4ff', slashCore: '#dff8ff', afterimageColor: '#369cff',
+      ultChar: '刺', floorChar: '木', ultName: '穿 风 刺',
+      maxHp: 98, speed: 6.25, attackCd: 0.23, reach: 3.45, dashCd: 0.92,
+      skills: { dash: { name: '疾风掠影', sub: 'Space · 极速风刃' }, e: { name: '风鹰弩齐射', sub: 'E / 右键 · 五连穿风箭' }, q: { name: '穿风突刺', sub: 'Q · 长距贯穿破招' }, ult: { name: '穿风刺 · 必杀', sub: 'R · 疾风十字裂斩' } }
     },
     heixi: {
-      id: 'heixi',
-      name: '黑犀侠',
-      shortTitle: '水之黑犀铠甲',
-      emblem: '犀',
-      element: 'water',
-      tagline: '重装反击 · 三叉流星枪 / 水甲盾 / 狂瀑扎',
-      accentColor: '#3688e8',
-      glowColor: '#45c8ff',
-      slashColor: '#38a8ff',
-      slashCore: '#dff6ff',
-      afterimageColor: '#45b8ff',
-      ultChar: '扎',
-      floorChar: '水',
-      ultName: '狂 瀑 扎',
-      maxHp: 145,
-      speed: 4.95,
-      attackCd: 0.36,
-      reach: 4.35,
-      dashCd: 1.42,
-      skills: {
-        dash:  { name: '重犀踏步', sub: 'Space · 寒水冲击' },
-        e:     { name: '水甲盾反震', sub: 'E / 右键 · 犀盾+狂瀑波' },
-        q:     { name: '流星贯刺', sub: 'Q · 三叉枪破招水涡' },
-        ult:   { name: '狂瀑扎 · 必杀', sub: 'R · 怒海十字裂斩' }
-      }
+      id: 'heixi', name: '黑犀侠', shortTitle: '水之黑犀铠甲', emblem: '犀', element: 'water',
+      tagline: '重装反击 · 流星枪 / 水甲盾 / 狂瀑扎',
+      accentColor: '#d4c169', glowColor: '#e8eb38', slashColor: '#e8eb38', slashCore: '#ffffad', afterimageColor: '#c9d4e0',
+      ultChar: '扎', floorChar: '水', ultName: '狂 瀑 扎',
+      maxHp: 145, speed: 4.95, attackCd: 0.36, reach: 4.35, dashCd: 1.42,
+      skills: { dash: { name: '重犀踏步', sub: 'Space · 寒水冲击' }, e: { name: '水甲盾反震', sub: 'E / 右键 · 犀盾+狂瀑波' }, q: { name: '流星贯刺', sub: 'Q · 三叉枪破招水涡' }, ult: { name: '狂瀑扎 · 必杀', sub: 'R · 怒海十字裂斩' } }
     }
   };
 
-  // =========================================================================
-  // 1. 风鹰侠 (1:1 Traced from User's 6 Official Reference Photos!)
-  // =========================================================================
   const FENGYING_DEFS = `
     <defs>
-      <linearGradient id="fyBlue" x1="0.15" y1="0" x2="0.85" y2="1">
-        <stop offset="0%" stop-color="#3894ff"/><stop offset="42%" stop-color="#145ce0"/><stop offset="85%" stop-color="#0b3494"/><stop offset="100%" stop-color="#051a52"/>
-      </linearGradient>
-      <linearGradient id="fyDome" x1="0.2" y1="0" x2="0.8" y2="1">
-        <stop offset="0%" stop-color="#4e5a6e"/><stop offset="50%" stop-color="#222a38"/><stop offset="100%" stop-color="#0d121c"/>
-      </linearGradient>
-      <linearGradient id="fySilver" x1="0.1" y1="0" x2="0.9" y2="1">
-        <stop offset="0%" stop-color="#ffffff"/><stop offset="34%" stop-color="#eaf1f8"/><stop offset="74%" stop-color="#b4c2d1"/><stop offset="100%" stop-color="#758496"/>
-      </linearGradient>
-      <linearGradient id="fyGold" x1="0.15" y1="0" x2="0.85" y2="1">
-        <stop offset="0%" stop-color="#fff4a8"/><stop offset="40%" stop-color="#ffd52e"/><stop offset="82%" stop-color="#d99710"/><stop offset="100%" stop-color="#8c5404"/>
-      </linearGradient>
-      <linearGradient id="fyRedEye" x1="0.1" y1="0" x2="0.9" y2="1">
-        <stop offset="0%" stop-color="#ff5e66"/><stop offset="40%" stop-color="#e81522"/><stop offset="85%" stop-color="#9e0712"/><stop offset="100%" stop-color="#5c0309"/>
-      </linearGradient>
-      <linearGradient id="fySuit" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#2d3440"/><stop offset="60%" stop-color="#141820"/><stop offset="100%" stop-color="#090c12"/>
-      </linearGradient>
-
-      <!-- Canon 风鹰侠 Helmet -->
+      <linearGradient id="fyBlue" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0%" stop-color="#3894ff"/><stop offset="42%" stop-color="#145ce0"/><stop offset="85%" stop-color="#0b3494"/><stop offset="100%" stop-color="#051a52"/></linearGradient>
+      <linearGradient id="fyDome" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0%" stop-color="#4e5a6e"/><stop offset="50%" stop-color="#222a38"/><stop offset="100%" stop-color="#0d121c"/></linearGradient>
+      <linearGradient id="fySilver" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="34%" stop-color="#eaf1f8"/><stop offset="74%" stop-color="#b4c2d1"/><stop offset="100%" stop-color="#758496"/></linearGradient>
+      <linearGradient id="fyGold" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0%" stop-color="#fff4a8"/><stop offset="40%" stop-color="#ffd52e"/><stop offset="82%" stop-color="#d99710"/><stop offset="100%" stop-color="#8c5404"/></linearGradient>
+      <linearGradient id="fyRedEye" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#ff5e66"/><stop offset="40%" stop-color="#e81522"/><stop offset="85%" stop-color="#9e0712"/><stop offset="100%" stop-color="#5c0309"/></linearGradient>
+      <linearGradient id="fySuit" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2d3440"/><stop offset="60%" stop-color="#141820"/><stop offset="100%" stop-color="#090c12"/></linearGradient>
       <g id="fy-head">
         <ellipse cx="0" cy="-24" rx="48" ry="44" fill="url(#fyDome)" stroke="#080d18" stroke-width="5"/>
         <path d="M-44,-2 L-34,26 L-15,44 L15,44 L34,26 L44,-2 Z" fill="url(#fyBlue)" stroke="#080d18" stroke-width="4.6" stroke-linejoin="round"/>
@@ -117,23 +43,7 @@
         <path d="M44,6 L36,28 L28,25 L35,6 Z" fill="url(#fySilver)" stroke="#080d18" stroke-width="2.2"/>
         <path d="M-4,12 L4,12 L3,39 L-3,39 Z" fill="url(#fySilver)" stroke="#080d18" stroke-width="1.8"/>
         <path d="M-17,34 L0,40 L17,34 L10,49 L0,53 L-10,49 Z" fill="url(#fySilver)" stroke="#080d18" stroke-width="3.6" stroke-linejoin="round"/>
-        <path d="
-          M-48,-6
-          L-58,-22 L-51,-26
-          C-56,-52 -48,-80 -28,-94
-          C-34,-70 -32,-46 -14,-32
-          L0,-24 L14,-32
-          C32,-46 34,-70 28,-94
-          C48,-80 56,-52 51,-26
-          L58,-22 L48,-6
-          C44,8 40,15 35,17
-          C40,2 38,-10 26,-16
-          L0,14
-          L-26,-16
-          C-38,-10 -40,2 -35,17
-          C-40,15 -44,8 -48,-6
-          Z"
-          fill="url(#fySilver)" stroke="#080d18" stroke-width="4.6" stroke-linejoin="round"/>
+        <path d="M-48,-6 L-58,-22 L-51,-26 C-56,-52 -48,-80 -28,-94 C-34,-70 -32,-46 -14,-32 L0,-24 L14,-32 C32,-46 34,-70 28,-94 C48,-80 56,-52 51,-26 L58,-22 L48,-6 C44,8 40,15 35,17 C40,2 38,-10 26,-16 L0,14 L-26,-16 C-38,-10 -40,2 -35,17 C-40,15 -44,8 -48,-6 Z" fill="url(#fySilver)" stroke="#080d18" stroke-width="4.6" stroke-linejoin="round"/>
         <path d="M-46,-12 C-28,-14 -11,-1 -4,17 C-22,23 -42,13 -46,-12 Z" fill="url(#fyRedEye)" stroke="#2e0308" stroke-width="3" stroke-linejoin="round"/>
         <path d="M46,-12 C28,-14 11,-1 4,17 C22,23 42,13 46,-12 Z" fill="url(#fyRedEye)" stroke="#2e0308" stroke-width="3" stroke-linejoin="round"/>
         <path d="M-38,-8 C-27,-9 -16,-2 -11,7 C-21,7 -32,2 -38,-8 Z" fill="#ffc2c7" opacity="0.68"/>
@@ -144,17 +54,11 @@
         <line x1="-5" y1="-52" x2="5" y2="-52" stroke="#082463" stroke-width="1.8"/>
         <line x1="-3.8" y1="-68" x2="3.8" y2="-68" stroke="#082463" stroke-width="1.8"/>
       </g>
-
-      <!-- Canon 风鹰侠 Torso & SYMMETRIC TWIN SHOULDER CHAKRAM RINGS (对称双肩回旋圈 · 风鹰环!) -->
       <g id="fy-torso">
         <path d="M-42,-36 L42,-36 L34,52 L-34,52 Z" fill="url(#fySuit)" stroke="#080d18" stroke-width="5" stroke-linejoin="round"/>
-
-        <!-- LEFT SIDE (viewer left): Blue-Silver-Gold Shoulder + Iconic Hollow Serrated Wind Eagle Chakram Ring -->
         <g transform="translate(-58,-18)">
           <g transform="translate(-14,-34) rotate(-24)">
-            <path d="
-              M-26,-16 L-44,-26 L-28,-2 L-46,12 L-22,18 L-28,34 L-4,24 L14,38 L16,18 L34,16 L22,-2 L36,-20 L14,-22 L6,-40 L-10,-24 Z"
-              fill="url(#fySilver)" stroke="#080d18" stroke-width="3.6" stroke-linejoin="round"/>
+            <path d="M-26,-16 L-44,-26 L-28,-2 L-46,12 L-22,18 L-28,34 L-4,24 L14,38 L16,18 L34,16 L22,-2 L36,-20 L14,-22 L6,-40 L-10,-24 Z" fill="url(#fySilver)" stroke="#080d18" stroke-width="3.6" stroke-linejoin="round"/>
             <circle cx="-4" cy="-2" r="24" fill="none" stroke="url(#fyGold)" stroke-width="8"/>
             <circle cx="-4" cy="-2" r="27" fill="none" stroke="#080d18" stroke-width="3"/>
             <circle cx="-4" cy="-2" r="14" fill="#0d1524" fill-opacity="0.12" stroke="#080d18" stroke-width="3"/>
@@ -163,13 +67,9 @@
           <path d="M-26,6 C-26,-12 -8,-20 12,-14 L10,12 C-6,18 -20,16 -26,6 Z" fill="url(#fySilver)" stroke="#080d18" stroke-width="3.2"/>
           <ellipse cx="-10" cy="2" rx="15" ry="12" fill="url(#fyGold)" stroke="#080d18" stroke-width="3"/>
         </g>
-
-        <!-- RIGHT SIDE (viewer right): Symmetric Mirror Blue-Silver-Gold Shoulder + Second Wind Eagle Chakram Ring -->
         <g transform="translate(58,-18) scale(-1,1)">
           <g transform="translate(-14,-34) rotate(-24)">
-            <path d="
-              M-26,-16 L-44,-26 L-28,-2 L-46,12 L-22,18 L-28,34 L-4,24 L14,38 L16,18 L34,16 L22,-2 L36,-20 L14,-22 L6,-40 L-10,-24 Z"
-              fill="url(#fySilver)" stroke="#080d18" stroke-width="3.6" stroke-linejoin="round"/>
+            <path d="M-26,-16 L-44,-26 L-28,-2 L-46,12 L-22,18 L-28,34 L-4,24 L14,38 L16,18 L34,16 L22,-2 L36,-20 L14,-22 L6,-40 L-10,-24 Z" fill="url(#fySilver)" stroke="#080d18" stroke-width="3.6" stroke-linejoin="round"/>
             <circle cx="-4" cy="-2" r="24" fill="none" stroke="url(#fyGold)" stroke-width="8"/>
             <circle cx="-4" cy="-2" r="27" fill="none" stroke="#080d18" stroke-width="3"/>
             <circle cx="-4" cy="-2" r="14" fill="#0d1524" fill-opacity="0.12" stroke="#080d18" stroke-width="3"/>
@@ -178,13 +78,11 @@
           <path d="M-26,6 C-26,-12 -8,-20 12,-14 L10,12 C-6,18 -20,16 -26,6 Z" fill="url(#fySilver)" stroke="#080d18" stroke-width="3.2"/>
           <ellipse cx="-10" cy="2" rx="15" ry="12" fill="url(#fyGold)" stroke="#080d18" stroke-width="3"/>
         </g>
-
         <path d="M-38,-34 L38,-34 L32,26 L0,38 L-32,26 Z" fill="url(#fyBlue)" stroke="#080d18" stroke-width="4.8" stroke-linejoin="round"/>
         <path d="M-32,-28 L-10,-16 L0,-24 L10,-16 L32,-28 L24,18 L0,35 L-24,18 Z" fill="url(#fySilver)" stroke="#080d18" stroke-width="4.2" stroke-linejoin="round"/>
         <polygon points="-18,-12 18,-12 10,-2 -10,-2" fill="url(#fyGold)" stroke="#080d18" stroke-width="2.4"/>
         <polygon points="-14,6 14,6 0,20" fill="url(#fyGold)" stroke="#080d18" stroke-width="2.4"/>
         <line x1="-22" y1="-2" x2="22" y2="-2" stroke="#6d7e94" stroke-width="2.4"/>
-
         <rect x="-42" y="38" width="84" height="22" rx="6" fill="url(#fySilver)" stroke="#080d18" stroke-width="4.6"/>
         <line x1="-29" y1="40" x2="-29" y2="58" stroke="#536478" stroke-width="3"/>
         <line x1="29" y1="40" x2="29" y2="58" stroke="#536478" stroke-width="3"/>
@@ -194,7 +92,6 @@
         <circle cx="0" cy="49" r="9.5" fill="#f8fafc" stroke="#080d18" stroke-width="2.2"/>
         <path d="M0,39.5 A9.5,9.5 0 0,1 0,58.5 A4.75,4.75 0 0,1 0,49 A4.75,4.75 0 0,0 0,39.5 Z" fill="#111827"/>
       </g>
-
       <g id="fy-arm">
         <rect x="-14" y="-6" width="28" height="44" rx="11" fill="url(#fySuit)" stroke="#080d18" stroke-width="4.6"/>
         <rect x="-15" y="1" width="30" height="8" rx="3" fill="url(#fySilver)" stroke="#080d18" stroke-width="2.6"/>
@@ -203,7 +100,6 @@
         <path d="M12,-4 L26,-16 L18,6 L28,2 L18,18 L26,20 L13,30 Z" fill="url(#fyBlue)" stroke="#080d18" stroke-width="3" stroke-linejoin="round"/>
         <circle cx="0" cy="43" r="13" fill="url(#fySuit)" stroke="#080d18" stroke-width="4.5"/>
       </g>
-
       <g id="fy-leg">
         <path d="M-18,0 L18,0 L16,40 L-16,40 Z" fill="url(#fySuit)" stroke="#080d18" stroke-width="4.6"/>
         <path d="M-20,0 L-6,6 L-10,16 L-22,12 Z M-21,12 L-8,18 L-12,28 L-23,24 Z" fill="url(#fySilver)" stroke="#080d18" stroke-width="2.8" stroke-linejoin="round"/>
@@ -217,7 +113,6 @@
         <path d="M-18,80 L18,80 L27,96 C28,104 21,108 9,108 L-17,108 C-22,108 -23,102 -20,95 Z" fill="url(#fyBlue)" stroke="#080d18" stroke-width="4.6"/>
         <path d="M-16,84 L17,84 L20,93 L-17,93 Z" fill="url(#fySilver)" stroke="#080d18" stroke-width="2.6"/>
       </g>
-
       <g id="fy-sword">
         <path d="M-20,56 L-24,4 L-12,-24 L14,-24 L24,6 L18,56 L0,64 Z" fill="url(#fyBlue)" stroke="#080d18" stroke-width="4.6" stroke-linejoin="round"/>
         <path d="M-24,18 L-10,-8 L16,-8 L22,18 L4,30 L-12,30 Z" fill="url(#fySilver)" stroke="#080d18" stroke-width="3.2" stroke-linejoin="round"/>
@@ -227,7 +122,6 @@
         <path d="M-4,-72 C-8,-108 -2,-146 10,-182 C14,-146 12,-108 6,-72 Z" fill="url(#fyBlue)"/>
         <path d="M0,-76 L4,-148" stroke="#ffd83b" stroke-width="4" stroke-linecap="round"/>
       </g>
-
       <g id="fy-crossbow">
         <path d="M-14,-74 L22,-22 L22,22 L-14,74 L-4,22 L-4,-22 Z" fill="url(#fyBlue)" stroke="#080d18" stroke-width="4.8" stroke-linejoin="round"/>
         <path d="M-10,-60 L16,-18 L16,18 L-10,60 L-2,16 L-2,-16 Z" fill="url(#fySilver)" stroke="#080d18" stroke-width="3.2"/>
@@ -241,110 +135,27 @@
   `;
 
   const FENGYING_POSES = {
-    idle: `
-      <g transform="translate(244,362)">
-        <g transform="translate(-24,4) rotate(8)"><use href="#fy-leg"/></g>
-        <g transform="translate(24,4) rotate(-8) scale(-1,1)"><use href="#fy-leg"/></g>
-        <g transform="translate(-56,-46) rotate(24)"><use href="#fy-arm"/></g>
-        <g transform="translate(0,-48)"><use href="#fy-torso"/></g>
-        <g transform="translate(56,-44) rotate(-26)">
-          <g transform="translate(4,40) rotate(118) scale(0.84)"><use href="#fy-sword"/></g>
-          <use href="#fy-arm"/>
-        </g>
-        <g transform="translate(4,-138) rotate(3) scale(1.06)"><use href="#fy-head"/></g>
-      </g>`,
-    run: `
-      <g transform="translate(252,358)">
-        <g transform="translate(-28,-2) rotate(34)"><use href="#fy-leg"/></g>
-        <g transform="translate(26,2) rotate(-32) scale(-1,1)"><use href="#fy-leg"/></g>
-        <g transform="translate(-52,-46) rotate(68)">
-          <g transform="translate(0,42) rotate(130) scale(0.82)"><use href="#fy-sword"/></g>
-          <use href="#fy-arm"/>
-        </g>
-        <g transform="translate(8,-50) rotate(14)"><use href="#fy-torso"/></g>
-        <g transform="translate(58,-42) rotate(-42)"><use href="#fy-arm"/></g>
-        <g transform="translate(22,-134) rotate(9) scale(1.06)"><use href="#fy-head"/></g>
-      </g>`,
-    attack: `
-      <g transform="translate(226,362)">
-        <g transform="translate(-32,2) rotate(24)"><use href="#fy-leg"/></g>
-        <g transform="translate(32,4) rotate(-26) scale(-1,1)"><use href="#fy-leg"/></g>
-        <g transform="translate(-58,-46) rotate(54)"><use href="#fy-arm"/></g>
-        <g transform="translate(8,-48) rotate(14)"><use href="#fy-torso"/></g>
-        <g transform="translate(16,-136) rotate(7) scale(1.06)"><use href="#fy-head"/></g>
-        <g transform="translate(64,-42) rotate(-72)">
-          <g transform="translate(6,44) rotate(168) scale(0.9)"><use href="#fy-sword"/></g>
-          <use href="#fy-arm"/>
-        </g>
-      </g>`,
-    bow: `
-      <g transform="translate(230,362)">
-        <g transform="translate(-28,3) rotate(16)"><use href="#fy-leg"/></g>
-        <g transform="translate(28,4) rotate(-18) scale(-1,1)"><use href="#fy-leg"/></g>
-        <g transform="translate(-44,-48) rotate(30)"><use href="#fy-arm"/></g>
-        <g transform="translate(0,-48) rotate(-3)"><use href="#fy-torso"/></g>
-        <g transform="translate(54,-46) rotate(-84)"><use href="#fy-arm"/></g>
-        <g transform="translate(108,-46) scale(0.92)"><use href="#fy-crossbow"/></g>
-        <g transform="translate(8,-138) rotate(4) scale(1.06)"><use href="#fy-head"/></g>
-      </g>`,
-    punch: `
-      <g transform="translate(224,362)">
-        <g transform="translate(-36,0) rotate(32)"><use href="#fy-leg"/></g>
-        <g transform="translate(34,4) rotate(-28) scale(-1,1)"><use href="#fy-leg"/></g>
-        <g transform="translate(-56,-46) rotate(56)"><use href="#fy-arm"/></g>
-        <g transform="translate(12,-48) rotate(16)"><use href="#fy-torso"/></g>
-        <g transform="translate(24,-134) rotate(9) scale(1.06)"><use href="#fy-head"/></g>
-        <path d="M58,-50 L-24,-78 L14,-52 L-38,-40 L14,-28 L-18,-8 L62,-30 Z" fill="#45b8ff" opacity="0.72"/>
-        <g transform="translate(58,-46) rotate(-88)">
-          <g transform="translate(4,42) rotate(180) scale(0.88)"><use href="#fy-sword"/></g>
-          <use href="#fy-arm"/>
-        </g>
-      </g>`,
-    ult: `
-      <g transform="translate(240,362)">
-        <g transform="translate(-26,4) rotate(12)"><use href="#fy-leg"/></g>
-        <g transform="translate(26,4) rotate(-14) scale(-1,1)"><use href="#fy-leg"/></g>
-        <g transform="translate(-58,-42) rotate(18)"><use href="#fy-arm"/></g>
-        <g transform="translate(58,-56) rotate(-122)">
-          <g transform="translate(4,42) rotate(192) scale(0.88)"><use href="#fy-sword"/></g>
-          <use href="#fy-arm"/>
-        </g>
-        <g transform="translate(0,-50) rotate(-3)"><use href="#fy-torso"/></g>
-        <g transform="translate(2,-140) rotate(-3) scale(1.06)"><use href="#fy-head"/></g>
-      </g>`
+    idle: `<g transform="translate(244,362)"><g transform="translate(-24,4) rotate(8)"><use href="#fy-leg"/></g><g transform="translate(24,4) rotate(-8) scale(-1,1)"><use href="#fy-leg"/></g><g transform="translate(-56,-46) rotate(24)"><use href="#fy-arm"/></g><g transform="translate(0,-48)"><use href="#fy-torso"/></g><g transform="translate(56,-44) rotate(-26)"><g transform="translate(4,40) rotate(118) scale(0.84)"><use href="#fy-sword"/></g><use href="#fy-arm"/></g><g transform="translate(4,-138) rotate(3) scale(1.06)"><use href="#fy-head"/></g></g>`,
+    run: `<g transform="translate(252,358)"><g transform="translate(-28,-2) rotate(34)"><use href="#fy-leg"/></g><g transform="translate(26,2) rotate(-32) scale(-1,1)"><use href="#fy-leg"/></g><g transform="translate(-52,-46) rotate(68)"><g transform="translate(0,42) rotate(130) scale(0.82)"><use href="#fy-sword"/></g><use href="#fy-arm"/></g><g transform="translate(8,-50) rotate(14)"><use href="#fy-torso"/></g><g transform="translate(58,-42) rotate(-42)"><use href="#fy-arm"/></g><g transform="translate(22,-134) rotate(9) scale(1.06)"><use href="#fy-head"/></g></g>`,
+    attack: `<g transform="translate(226,362)"><g transform="translate(-32,2) rotate(24)"><use href="#fy-leg"/></g><g transform="translate(32,4) rotate(-26) scale(-1,1)"><use href="#fy-leg"/></g><g transform="translate(-58,-46) rotate(54)"><use href="#fy-arm"/></g><g transform="translate(8,-48) rotate(14)"><use href="#fy-torso"/></g><g transform="translate(16,-136) rotate(7) scale(1.06)"><use href="#fy-head"/></g><g transform="translate(64,-42) rotate(-72)"><g transform="translate(6,44) rotate(168) scale(0.9)"><use href="#fy-sword"/></g><use href="#fy-arm"/></g></g>`,
+    bow: `<g transform="translate(230,362)"><g transform="translate(-28,3) rotate(16)"><use href="#fy-leg"/></g><g transform="translate(28,4) rotate(-18) scale(-1,1)"><use href="#fy-leg"/></g><g transform="translate(-44,-48) rotate(30)"><use href="#fy-arm"/></g><g transform="translate(0,-48) rotate(-3)"><use href="#fy-torso"/></g><g transform="translate(54,-46) rotate(-84)"><use href="#fy-arm"/></g><g transform="translate(108,-46) scale(0.92)"><use href="#fy-crossbow"/></g><g transform="translate(8,-138) rotate(4) scale(1.06)"><use href="#fy-head"/></g></g>`,
+    punch: `<g transform="translate(224,362)"><g transform="translate(-36,0) rotate(32)"><use href="#fy-leg"/></g><g transform="translate(34,4) rotate(-28) scale(-1,1)"><use href="#fy-leg"/></g><g transform="translate(-56,-46) rotate(56)"><use href="#fy-arm"/></g><g transform="translate(12,-48) rotate(16)"><use href="#fy-torso"/></g><g transform="translate(24,-134) rotate(9) scale(1.06)"><use href="#fy-head"/></g><path d="M58,-50 L-24,-78 L14,-52 L-38,-40 L14,-28 L-18,-8 L62,-30 Z" fill="#45b8ff" opacity="0.72"/><g transform="translate(58,-46) rotate(-88)"><g transform="translate(4,42) rotate(180) scale(0.88)"><use href="#fy-sword"/></g><use href="#fy-arm"/></g></g>`,
+    ult: `<g transform="translate(240,362)"><g transform="translate(-26,4) rotate(12)"><use href="#fy-leg"/></g><g transform="translate(26,4) rotate(-14) scale(-1,1)"><use href="#fy-leg"/></g><g transform="translate(-58,-42) rotate(18)"><use href="#fy-arm"/></g><g transform="translate(58,-56) rotate(-122)"><g transform="translate(4,42) rotate(192) scale(0.88)"><use href="#fy-sword"/></g><use href="#fy-arm"/></g><g transform="translate(0,-50) rotate(-3)"><use href="#fy-torso"/></g><g transform="translate(2,-140) rotate(-3) scale(1.06)"><use href="#fy-head"/></g></g>`
   };
 
-  // =========================================================================
-  // 2. 黑犀侠 (1:1 Traced from User's 6 Official Reference Photos 7–12!)
-  // =========================================================================
   const HEIXI_DEFS = `
     <defs>
-      <linearGradient id="hxBlack" x1="0.15" y1="0" x2="0.85" y2="1">
-        <stop offset="0%" stop-color="#4e5563"/><stop offset="40%" stop-color="#1e222b"/><stop offset="84%" stop-color="#0d1016"/><stop offset="100%" stop-color="#05060a"/>
-      </linearGradient>
-      <linearGradient id="hxGun" x1="0.1" y1="0" x2="0.9" y2="1">
-        <stop offset="0%" stop-color="#a2adbc"/><stop offset="45%" stop-color="#5a6373"/><stop offset="88%" stop-color="#272c36"/><stop offset="100%" stop-color="#141820"/>
-      </linearGradient>
-      <linearGradient id="hxSilver" x1="0.1" y1="0" x2="0.9" y2="1">
-        <stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#e3eaf2"/><stop offset="75%" stop-color="#9ca8b8"/><stop offset="100%" stop-color="#5d6878"/>
-      </linearGradient>
-      <linearGradient id="hxIvory" x1="0.1" y1="0" x2="0.9" y2="1">
-        <stop offset="0%" stop-color="#fffff0"/><stop offset="45%" stop-color="#ebe2a8"/><stop offset="88%" stop-color="#b8aa64"/><stop offset="100%" stop-color="#6e6538"/>
-      </linearGradient>
-      <linearGradient id="hxYellow" x1="0.1" y1="0" x2="0.9" y2="1">
-        <stop offset="0%" stop-color="#ffffad"/><stop offset="40%" stop-color="#e8eb38"/><stop offset="85%" stop-color="#b8a812"/><stop offset="100%" stop-color="#706205"/>
-      </linearGradient>
-
+      <linearGradient id="hxBlack" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0%" stop-color="#4e5563"/><stop offset="40%" stop-color="#1e222b"/><stop offset="84%" stop-color="#0d1016"/><stop offset="100%" stop-color="#05060a"/></linearGradient>
+      <linearGradient id="hxGun" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#a2adbc"/><stop offset="45%" stop-color="#5a6373"/><stop offset="88%" stop-color="#272c36"/><stop offset="100%" stop-color="#141820"/></linearGradient>
+      <linearGradient id="hxSilver" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#e3eaf2"/><stop offset="75%" stop-color="#9ca8b8"/><stop offset="100%" stop-color="#5d6878"/></linearGradient>
+      <linearGradient id="hxIvory" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#fffff0"/><stop offset="45%" stop-color="#ebe2a8"/><stop offset="88%" stop-color="#b8aa64"/><stop offset="100%" stop-color="#6e6538"/></linearGradient>
+      <linearGradient id="hxYellow" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0%" stop-color="#ffffad"/><stop offset="40%" stop-color="#e8eb38"/><stop offset="85%" stop-color="#b8a812"/><stop offset="100%" stop-color="#706205"/></linearGradient>
       <g id="hx-head">
         <ellipse cx="0" cy="-8" rx="64" ry="58" fill="url(#hxGun)" stroke="#07090f" stroke-width="5.5"/>
         <path d="M-46,20 L-36,56 L-12,68 L12,68 L36,56 L46,20 Z" fill="url(#hxBlack)" stroke="#07090f" stroke-width="4.8" stroke-linejoin="round"/>
         <path d="M-30,36 L-24,58 M-16,40 L-12,62 M16,40 L12,62 M30,36 L24,58" stroke="#9aa8ba" stroke-width="3.2" stroke-linecap="round"/>
         <path d="M-16,54 L0,60 L16,54 L10,69 L0,72 L-10,69 Z" fill="url(#hxSilver)" stroke="#07090f" stroke-width="3.6"/>
-        <path d="
-          M-78,-58 L-28,-32 L0,-46 L28,-32 L78,-58
-          L60,12 L46,38 L0,54 L-46,38 L-60,12
-          Z"
-          fill="url(#hxBlack)" stroke="#07090f" stroke-width="5.2" stroke-linejoin="round"/>
+        <path d="M-78,-58 L-28,-32 L0,-46 L28,-32 L78,-58 L60,12 L46,38 L0,54 L-46,38 L-60,12 Z" fill="url(#hxBlack)" stroke="#07090f" stroke-width="5.2" stroke-linejoin="round"/>
         <path d="M-72,-52 L-30,-28 L-54,10 Z" fill="url(#hxGun)" opacity="0.72"/>
         <path d="M72,-52 L30,-28 L54,10 Z" fill="url(#hxGun)" opacity="0.72"/>
         <polygon points="-58,-18 -20,-34 -14,-6 -50,-4" fill="url(#hxYellow)" stroke="#07090f" stroke-width="3.4" stroke-linejoin="round"/>
@@ -355,7 +166,6 @@
         <path d="M-10,-36 L0,-104 L10,-36 L6,12 L0,30 L-6,12 Z" fill="url(#hxSilver)" opacity="0.58"/>
         <polygon points="0,-54 9,-36 0,-18 -9,-36" fill="url(#hxSilver)" stroke="#07090f" stroke-width="3.2"/>
       </g>
-
       <g id="hx-torso">
         <path d="M-46,-36 L46,-36 L38,52 L-38,52 Z" fill="url(#hxBlack)" stroke="#07090f" stroke-width="5.2" stroke-linejoin="round"/>
         <g transform="translate(-62,-16)">
@@ -387,7 +197,6 @@
         <circle cx="0" cy="49" r="11.5" fill="url(#hxYellow)" stroke="#07090f" stroke-width="2.5"/>
         <circle cx="0" cy="49" r="6" fill="#181c24"/>
       </g>
-
       <g id="hx-arm">
         <rect x="-15" y="-6" width="30" height="44" rx="11" fill="url(#hxBlack)" stroke="#07090f" stroke-width="4.8"/>
         <rect x="-16" y="1" width="32" height="9" rx="3" fill="url(#hxSilver)" stroke="#07090f" stroke-width="2.8"/>
@@ -396,7 +205,6 @@
         <path d="M13,2 L28,10 L17,20 L27,28 L14,34 Z" fill="url(#hxBlack)" stroke="#07090f" stroke-width="3.2" stroke-linejoin="round"/>
         <circle cx="0" cy="43" r="13.5" fill="url(#hxBlack)" stroke="#07090f" stroke-width="4.6"/>
       </g>
-
       <g id="hx-leg">
         <path d="M-19,0 L19,0 L17,40 L-17,40 Z" fill="url(#hxBlack)" stroke="#07090f" stroke-width="4.8"/>
         <path d="M-18,36 L18,36 L20,84 L-20,84 Z" fill="url(#hxBlack)" stroke="#07090f" stroke-width="4.8"/>
@@ -408,7 +216,6 @@
         <path d="M-20,80 L20,80 L29,96 C30,105 22,109 10,109 L-19,109 C-24,109 -25,102 -22,95 Z" fill="url(#hxSilver)" stroke="#07090f" stroke-width="4.8"/>
         <path d="M-16,94 L24,94 L25,104 L-18,104 Z" fill="url(#hxBlack)"/>
       </g>
-
       <g id="hx-lance">
         <rect x="-5" y="-82" width="10" height="218" rx="4" fill="url(#hxSilver)" stroke="#07090f" stroke-width="4"/>
         <rect x="-7" y="-22" width="14" height="36" rx="4" fill="url(#hxBlack)" stroke="#07090f" stroke-width="3"/>
@@ -422,7 +229,6 @@
         <circle cx="0" cy="-76" r="10.5" fill="url(#hxYellow)" stroke="#07090f" stroke-width="3"/>
         <polygon points="-9,128 9,128 0,154" fill="url(#hxBlack)" stroke="#07090f" stroke-width="3.6"/>
       </g>
-
       <g id="hx-shield">
         <path d="M-8,-46 L10,-80 L20,-42 Z" fill="url(#hxIvory)" stroke="#07090f" stroke-width="4.2" stroke-linejoin="round"/>
         <path d="M12,-24 C44,-38 66,-60 78,-88 C74,-52 62,-18 36,12 Z" fill="url(#hxIvory)" stroke="#07090f" stroke-width="4.6" stroke-linejoin="round"/>
@@ -438,103 +244,29 @@
   `;
 
   const HEIXI_POSES = {
-    idle: `
-      <g transform="translate(242,362)">
-        <g transform="translate(-26,4) rotate(6)"><use href="#hx-leg"/></g>
-        <g transform="translate(26,4) rotate(-6) scale(-1,1)"><use href="#hx-leg"/></g>
-        <g transform="translate(-60,-44) rotate(22)"><use href="#hx-arm"/></g>
-        <g transform="translate(0,-48)"><use href="#hx-torso"/></g>
-        <g transform="translate(60,-42) rotate(-22)">
-          <g transform="translate(4,40) rotate(24) scale(0.82)"><use href="#hx-lance"/></g>
-          <use href="#hx-arm"/>
-        </g>
-        <g transform="translate(2,-148) rotate(2) scale(1.06)"><use href="#hx-head"/></g>
-      </g>`,
-    run: `
-      <g transform="translate(250,358)">
-        <g transform="translate(-28,-2) rotate(28)"><use href="#hx-leg"/></g>
-        <g transform="translate(26,2) rotate(-26) scale(-1,1)"><use href="#hx-leg"/></g>
-        <g transform="translate(-56,-44) rotate(58)">
-          <g transform="translate(0,40) rotate(32) scale(0.8)"><use href="#hx-lance"/></g>
-          <use href="#hx-arm"/>
-        </g>
-        <g transform="translate(8,-50) rotate(11)"><use href="#hx-torso"/></g>
-        <g transform="translate(60,-40) rotate(-38)"><use href="#hx-arm"/></g>
-        <g transform="translate(20,-144) rotate(7) scale(1.06)"><use href="#hx-head"/></g>
-      </g>`,
-    attack: `
-      <g transform="translate(220,362)">
-        <g transform="translate(-32,2) rotate(20)"><use href="#hx-leg"/></g>
-        <g transform="translate(32,4) rotate(-22) scale(-1,1)"><use href="#hx-leg"/></g>
-        <g transform="translate(-60,-44) rotate(48)"><use href="#hx-arm"/></g>
-        <g transform="translate(8,-48) rotate(12)"><use href="#hx-torso"/></g>
-        <g transform="translate(16,-146) rotate(6) scale(1.06)"><use href="#hx-head"/></g>
-        <g transform="translate(66,-42) rotate(-84)">
-          <g transform="translate(4,42) rotate(178) scale(0.86)"><use href="#hx-lance"/></g>
-          <use href="#hx-arm"/>
-        </g>
-      </g>`,
-    bow: `
-      <g transform="translate(230,362)">
-        <g transform="translate(-28,3) rotate(12)"><use href="#hx-leg"/></g>
-        <g transform="translate(28,4) rotate(-14) scale(-1,1)"><use href="#hx-leg"/></g>
-        <g transform="translate(-56,-44) rotate(22)"><use href="#hx-arm"/></g>
-        <g transform="translate(0,-48) rotate(-3)"><use href="#hx-torso"/></g>
-        <g transform="translate(54,-44) rotate(-62)"><use href="#hx-arm"/></g>
-        <g transform="translate(80,-32) scale(0.9)"><use href="#hx-shield"/></g>
-        <g transform="translate(4,-148) rotate(3) scale(1.06)"><use href="#hx-head"/></g>
-      </g>`,
-    punch: `
-      <g transform="translate(216,362)">
-        <g transform="translate(-36,0) rotate(28)"><use href="#hx-leg"/></g>
-        <g transform="translate(34,4) rotate(-24) scale(-1,1)"><use href="#hx-leg"/></g>
-        <g transform="translate(-58,-44) rotate(50)"><use href="#hx-arm"/></g>
-        <g transform="translate(10,-48) rotate(14)"><use href="#hx-torso"/></g>
-        <g transform="translate(22,-144) rotate(8) scale(1.06)"><use href="#hx-head"/></g>
-        <path d="M56,-48 L-28,-76 L14,-50 L-36,-38 L14,-26 L-18,-6 L60,-28 Z" fill="#45b8ff" opacity="0.72"/>
-        <g transform="translate(62,-44) rotate(-90)">
-          <g transform="translate(4,44) rotate(180) scale(0.9)"><use href="#hx-lance"/></g>
-          <use href="#hx-arm"/>
-        </g>
-      </g>`,
-    ult: `
-      <g transform="translate(240,362)">
-        <g transform="translate(-26,4) rotate(10)"><use href="#hx-leg"/></g>
-        <g transform="translate(26,4) rotate(-12) scale(-1,1)"><use href="#hx-leg"/></g>
-        <g transform="translate(-58,-42) rotate(18)"><use href="#hx-arm"/></g>
-        <g transform="translate(60,-56) rotate(-120)">
-          <g transform="translate(4,40) rotate(120) scale(0.84)"><use href="#hx-lance"/></g>
-          <use href="#hx-arm"/>
-        </g>
-        <g transform="translate(0,-50) rotate(-3)"><use href="#hx-torso"/></g>
-        <g transform="translate(2,-150) rotate(-3) scale(1.06)"><use href="#hx-head"/></g>
-      </g>`
+    idle: `<g transform="translate(242,362)"><g transform="translate(-26,4) rotate(6)"><use href="#hx-leg"/></g><g transform="translate(26,4) rotate(-6) scale(-1,1)"><use href="#hx-leg"/></g><g transform="translate(-60,-44) rotate(22)"><use href="#hx-arm"/></g><g transform="translate(0,-48)"><use href="#hx-torso"/></g><g transform="translate(60,-42) rotate(-22)"><g transform="translate(4,40) rotate(24) scale(0.82)"><use href="#hx-lance"/></g><use href="#hx-arm"/></g><g transform="translate(2,-148) rotate(2) scale(1.06)"><use href="#hx-head"/></g></g>`,
+    run: `<g transform="translate(250,358)"><g transform="translate(-28,-2) rotate(28)"><use href="#hx-leg"/></g><g transform="translate(26,2) rotate(-26) scale(-1,1)"><use href="#hx-leg"/></g><g transform="translate(-56,-44) rotate(58)"><g transform="translate(0,40) rotate(32) scale(0.8)"><use href="#hx-lance"/></g><use href="#hx-arm"/></g><g transform="translate(8,-50) rotate(11)"><use href="#hx-torso"/></g><g transform="translate(60,-40) rotate(-38)"><use href="#hx-arm"/></g><g transform="translate(20,-144) rotate(7) scale(1.06)"><use href="#hx-head"/></g></g>`,
+    attack: `<g transform="translate(220,362)"><g transform="translate(-32,2) rotate(20)"><use href="#hx-leg"/></g><g transform="translate(32,4) rotate(-22) scale(-1,1)"><use href="#hx-leg"/></g><g transform="translate(-60,-44) rotate(48)"><use href="#hx-arm"/></g><g transform="translate(8,-48) rotate(12)"><use href="#hx-torso"/></g><g transform="translate(16,-146) rotate(6) scale(1.06)"><use href="#hx-head"/></g><g transform="translate(66,-42) rotate(-84)"><g transform="translate(4,42) rotate(178) scale(0.86)"><use href="#hx-lance"/></g><use href="#hx-arm"/></g></g>`,
+    bow: `<g transform="translate(230,362)"><g transform="translate(-28,3) rotate(12)"><use href="#hx-leg"/></g><g transform="translate(28,4) rotate(-14) scale(-1,1)"><use href="#hx-leg"/></g><g transform="translate(-56,-44) rotate(22)"><use href="#hx-arm"/></g><g transform="translate(0,-48) rotate(-3)"><use href="#hx-torso"/></g><g transform="translate(54,-44) rotate(-62)"><use href="#hx-arm"/></g><g transform="translate(80,-32) scale(0.9)"><use href="#hx-shield"/></g><g transform="translate(4,-148) rotate(3) scale(1.06)"><use href="#hx-head"/></g></g>`,
+    punch: `<g transform="translate(216,362)"><g transform="translate(-36,0) rotate(28)"><use href="#hx-leg"/></g><g transform="translate(34,4) rotate(-24) scale(-1,1)"><use href="#hx-leg"/></g><g transform="translate(-58,-44) rotate(50)"><use href="#hx-arm"/></g><g transform="translate(10,-48) rotate(14)"><use href="#hx-torso"/></g><g transform="translate(22,-144) rotate(8) scale(1.06)"><use href="#hx-head"/></g><path d="M56,-48 L-28,-76 L14,-50 L-36,-38 L14,-26 L-18,-6 L60,-28 Z" fill="#45b8ff" opacity="0.72"/><g transform="translate(62,-44) rotate(-90)"><g transform="translate(4,44) rotate(180) scale(0.9)"><use href="#hx-lance"/></g><use href="#hx-arm"/></g></g>`,
+    ult: `<g transform="translate(240,362)"><g transform="translate(-26,4) rotate(10)"><use href="#hx-leg"/></g><g transform="translate(26,4) rotate(-12) scale(-1,1)"><use href="#hx-leg"/></g><g transform="translate(-58,-42) rotate(18)"><use href="#hx-arm"/></g><g transform="translate(60,-56) rotate(-120)"><g transform="translate(4,40) rotate(120) scale(0.84)"><use href="#hx-lance"/></g><use href="#hx-arm"/></g><g transform="translate(0,-50) rotate(-3)"><use href="#hx-torso"/></g><g transform="translate(2,-150) rotate(-3) scale(1.06)"><use href="#hx-head"/></g></g>`
   };
 
-  function buildSvg(defs, body) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${defs}${body}</svg>`;
-  }
+  function buildSvg(defs, body) { return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${defs}${body}</svg>`; }
 
   function createThemedSealCard(T, char, palette) {
     const canvas = document.createElement('canvas');
     canvas.width = 256; canvas.height = 384;
     const ctx = canvas.getContext('2d');
     const grad = ctx.createLinearGradient(0, 0, 0, 384);
-    grad.addColorStop(0, palette[0]);
-    grad.addColorStop(0.5, palette[1]);
-    grad.addColorStop(1, palette[2]);
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.roundRect(14, 14, 228, 356, 22); ctx.fill();
+    grad.addColorStop(0, palette[0]); grad.addColorStop(0.5, palette[1]); grad.addColorStop(1, palette[2]);
+    ctx.fillStyle = grad; ctx.beginPath(); ctx.roundRect(14, 14, 228, 356, 22); ctx.fill();
     ctx.strokeStyle = palette[3]; ctx.lineWidth = 8; ctx.shadowColor = palette[3]; ctx.shadowBlur = 18; ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(240, 250, 255, 0.85)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.roundRect(30, 30, 196, 324, 14); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(240, 250, 255, 0.85)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(30, 30, 196, 324, 14); ctx.stroke();
     ctx.fillStyle = '#ffffff'; ctx.shadowColor = palette[3]; ctx.shadowBlur = 24;
-    ctx.font = '900 156px "KaiTi","STKaiti","Microsoft YaHei UI",serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 156px "KaiTi","STKaiti","Microsoft YaHei UI",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(char, 128, 202);
-    const tex = new T.CanvasTexture(canvas);
-    tex.colorSpace = T.SRGBColorSpace;
+    const tex = new T.CanvasTexture(canvas); tex.colorSpace = T.SRGBColorSpace;
     return tex;
   }
 
@@ -543,27 +275,21 @@
     canvas.width = 512; canvas.height = 512;
     const ctx = canvas.getContext('2d');
     ctx.translate(256, 256);
-    ctx.strokeStyle = strokeMain; ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.arc(0, 0, 236, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = strokeSub; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(0, 0, 212, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = strokeMain; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(0, 0, 236, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = strokeSub; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 212, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = strokeMain; ctx.lineWidth = 5;
     for (let r = 0; r < 2; r++) { ctx.save(); ctx.rotate((r * Math.PI) / 4); ctx.strokeRect(-148, -148, 296, 296); ctx.restore(); }
-    ctx.fillStyle = fillCenter;
-    ctx.beginPath(); ctx.arc(0, 0, 126, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = fillCenter; ctx.beginPath(); ctx.arc(0, 0, 126, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = strokeSub; ctx.lineWidth = 5; ctx.stroke();
     ctx.fillStyle = '#ffffff'; ctx.shadowColor = strokeMain; ctx.shadowBlur = 18;
-    ctx.font = '900 132px "KaiTi","STKaiti","Microsoft YaHei UI",serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 132px "KaiTi","STKaiti","Microsoft YaHei UI",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(char, 0, 8);
-    const tex = new T.CanvasTexture(canvas);
-    tex.colorSpace = T.SRGBColorSpace;
+    const tex = new T.CanvasTexture(canvas); tex.colorSpace = T.SRGBColorSpace;
     return tex;
   }
 
   function buildExtraSprites(T, svgToTexture) {
-    const fengying = {};
-    const heixi = {};
+    const fengying = {}, heixi = {};
     for (const pose of ['idle', 'run', 'attack', 'bow', 'punch', 'ult']) {
       fengying[pose] = svgToTexture(buildSvg(FENGYING_DEFS, FENGYING_POSES[pose]), 512).tex;
       heixi[pose] = svgToTexture(buildSvg(HEIXI_DEFS, HEIXI_POSES[pose]), 512).tex;
