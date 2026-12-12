@@ -161,7 +161,7 @@
       desc: () => '最大强度 +55 并回血 55、受击减伤 +20%、水甲吸收 +20；【代价】移速 -14%。',
       apply: (b, state) => { state.maxHp += 55; state.hp = Math.min(state.maxHp, state.hp + 55); b.damageReduction += 0.2; b.riskShieldBonus += 20; b.riskMoveMult *= 0.86; } },
     { id: 'risk_overclock', element: null, branchLabel: '影界风险帖 · 贪潮滚雪球', icon: '潮', name: '影潮过载帖', maxRank: 1, rarity: 'risk', isRisk: true,
-      desc: () => '全攻速提升 20%、经验获取 +35%；【代价】移速 -8% 且敌方移速 +12%。',
+      desc: () => '全攻速提升 20%（受攻速上限约束，满攻速时不再叠加）、经验获取 +35%；【代价】移速 -8% 且敌方移速 +12%。',
       apply: b => { b.riskHasteMult *= 0.82; b.riskXpMult *= 1.35; b.riskMoveMult *= 0.92; b.riskEnemySpeedMult *= 1.12; } }
   ];
 
