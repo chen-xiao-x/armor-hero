@@ -186,7 +186,7 @@
           <g transform="translate(6, 44) rotate(20) scale(0.84)"><use href="#yh-blade"/></g>
           <use href="#yh-arm"/>
         </g>
-        <g transform="translate(4, -148) rotate(3) scale(1.06)"><use href="#yh-head"/></g>
+        <g transform="translate(4, -148) rotate(3) scale(0.92)"><use href="#yh-head"/></g>
       </g>
     `,
     run: `
@@ -199,7 +199,7 @@
         </g>
         <g transform="translate(8, -50) rotate(12)"><use href="#yh-torso"/></g>
         <g transform="translate(58, -42) rotate(-42)"><use href="#yh-arm"/></g>
-        <g transform="translate(22, -144) rotate(9) scale(1.06)"><use href="#yh-head"/></g>
+        <g transform="translate(22, -144) rotate(9) scale(0.92)"><use href="#yh-head"/></g>
       </g>
     `,
     attack: `
@@ -208,7 +208,7 @@
         <g transform="translate(32, 4) rotate(-24) scale(-1,1)"><use href="#yh-leg"/></g>
         <g transform="translate(-58, -46) rotate(52)"><use href="#yh-arm"/></g>
         <g transform="translate(8, -48) rotate(13)"><use href="#yh-torso"/></g>
-        <g transform="translate(16, -146) rotate(7) scale(1.06)"><use href="#yh-head"/></g>
+        <g transform="translate(16, -146) rotate(7) scale(0.92)"><use href="#yh-head"/></g>
         <g transform="translate(66, -42) rotate(-62)">
           <g transform="translate(10, 46) rotate(36) scale(0.88)"><use href="#yh-blade"/></g>
           <use href="#yh-arm"/>
@@ -225,7 +225,7 @@
           <use href="#yh-arm"/>
         </g>
         <g transform="translate(0, -50) rotate(-3)"><use href="#yh-torso"/></g>
-        <g transform="translate(2, -150) rotate(-3) scale(1.06)"><use href="#yh-head"/></g>
+        <g transform="translate(2, -150) rotate(-3) scale(0.92)"><use href="#yh-head"/></g>
       </g>
     `,
     bow: `
@@ -255,7 +255,7 @@
           <polygon points="62,-15 104,0 62,15 74,0" fill="#ff7324" stroke="#fff7c2" stroke-width="2.5"/>
         </g>
         <!-- Focused Head aiming along arrow -->
-        <g transform="translate(8, -148) rotate(4) scale(1.06)"><use href="#yh-head"/></g>
+        <g transform="translate(8, -148) rotate(4) scale(0.92)"><use href="#yh-head"/></g>
       </g>
     `,
     punch: `
@@ -265,7 +265,7 @@
         <g transform="translate(34, 4) rotate(-26) scale(-1,1)"><use href="#yh-leg"/></g>
         <g transform="translate(-54, -46) rotate(48)"><use href="#yh-arm"/></g>
         <g transform="translate(10, -48) rotate(14)"><use href="#yh-torso"/></g>
-        <g transform="translate(22, -145) rotate(8) scale(1.06)"><use href="#yh-head"/></g>
+        <g transform="translate(22, -145) rotate(8) scale(0.92)"><use href="#yh-head"/></g>
         <!-- Blazing Flame Plume behind Thrusting Fist -->
         <path d="M58,-52 L-22,-84 L16,-56 L-34,-44 L16,-32 L-16,-10 L62,-32 Z" fill="#ff7b24" opacity="0.88"/>
         <!-- Forward Thrusting Right Banded Arm -->
