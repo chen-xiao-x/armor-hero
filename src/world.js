@@ -437,6 +437,39 @@
     return true;
   }
 
+  // Lightweight tangent obstacle steering: prevents enemies from getting stuck behind planters/containers/pillars
+  function steerAroundObstacles(x, z, dirX, dirZ, radius, world) {
+    if (!world || !world.obstacles || world.obstacles.length === 0) return { x: dirX, z: dirZ };
+    const lookDist = radius + 1.55;
+    const probeX = x + dirX * lookDist;
+    const probeZ = z + dirZ * lookDist;
+    const pad = radius + 0.55;
+
+    let hitOb = null;
+    for (const ob of world.obstacles) {
+      if (Math.abs(probeX - ob.x) < ob.hw + pad && Math.abs(probeZ - ob.z) < ob.hd + pad) {
+        hitOb = ob;
+        break;
+      }
+    }
+    if (!hitOb) return { x: dirX, z: dirZ };
+
+    // Choose whichever perpendicular slide direction moves around the nearer/clearer side of the obstacle
+    const leftX = -dirZ, leftZ = dirX;
+    const rightX = dirZ, rightZ = -dirX;
+    const lx = x + leftX * (lookDist + 0.6), lz = z + leftZ * (lookDist + 0.6);
+    const rx = x + rightX * (lookDist + 0.6), rz = z + rightZ * (lookDist + 0.6);
+    const leftClear = Math.hypot(lx - hitOb.x, lz - hitOb.z);
+    const rightClear = Math.hypot(rx - hitOb.x, rz - hitOb.z);
+    const tx = leftClear >= rightClear ? leftX : rightX;
+    const tz = leftClear >= rightClear ? leftZ : rightZ;
+
+    const sx = tx * 0.78 + dirX * 0.22;
+    const sz = tz * 0.78 + dirZ * 0.22;
+    const len = Math.hypot(sx, sz) || 1;
+    return { x: sx / len, z: sz / len };
+  }
+
   function findClearSpawn(originX, originZ, minR, maxR, margin, world) {
     for (let attempt = 0; attempt < 20; attempt++) {
       const a = Math.random() * Math.PI * 2;
@@ -516,5 +549,5 @@
     ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
 
-  window.ArmorWorld = { WORLD_HALF, buildWorld, resolveCollision, isPointClear, findClearSpawn, drawMinimap };
+  window.ArmorWorld = { WORLD_HALF, buildWorld, resolveCollision, isPointClear, steerAroundObstacles, findClearSpawn, drawMinimap };
 })();
