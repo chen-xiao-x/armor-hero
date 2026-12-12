@@ -8,6 +8,14 @@ cleanup-old-files.bat
 cleanup-old-files.ps1
 vendor/three.module.source.js
 
+# 原作参考资料（版权归奥飞娱乐，仅本地设计参考，不入库、不随发布包分发）
+原作资料/
+searched-images/
+*.miora
+
+# WorkBuddy 项目记忆与临时产物
+.workbuddy/
+
 # OS / Editor clutter
 .DS_Store
 Thumbs.db

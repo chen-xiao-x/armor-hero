@@ -1007,25 +1007,35 @@
     const arenaFloor = createArenaFloorTexture();
 
     const extra = window.ArmorRoster ? window.ArmorRoster.buildExtraSprites(T, svgToTexture) : null;
+    const more = window.ArmorExtra ? window.ArmorExtra.buildMoreSprites(T, svgToTexture) : null;
+    if (more && more.thunderAxe) weapons.thunderAxe = more.thunderAxe;
     const heroes = {
       yanlong: hero,
       fengying: extra ? extra.fengying : hero,
-      heixi: extra ? extra.heixi : hero
+      heixi: extra ? extra.heixi : hero,
+      dihu: more ? more.dihu : hero,
+      xueao: more ? more.xueao : hero
     };
     const heroesDefaults = {
       yanlong: { ...heroDefaults },
       fengying: extra ? { ...extra.fengying } : { ...heroDefaults },
-      heixi: extra ? { ...extra.heixi } : { ...heroDefaults }
+      heixi: extra ? { ...extra.heixi } : { ...heroDefaults },
+      dihu: more ? { ...more.dihu } : { ...heroDefaults },
+      xueao: more ? { ...more.xueao } : { ...heroDefaults }
     };
     const heroSealCards = {
       yanlong: sealCard,
       fengying: extra ? extra.sealCards.fengying : sealCard,
-      heixi: extra ? extra.sealCards.heixi : sealCard
+      heixi: extra ? extra.sealCards.heixi : sealCard,
+      dihu: more ? more.sealCards.dihu : sealCard,
+      xueao: more ? more.sealCards.xueao : sealCard
     };
     const heroFloorSeals = {
       yanlong: sealFloor,
       fengying: extra ? extra.floorSeals.fengying : sealFloor,
-      heixi: extra ? extra.floorSeals.heixi : sealFloor
+      heixi: extra ? extra.floorSeals.heixi : sealFloor,
+      dihu: more ? more.floorSeals.dihu : sealFloor,
+      xueao: more ? more.floorSeals.xueao : sealFloor
     };
 
     function loadCustomHeroPng(heroId, pose, file, onReady) {

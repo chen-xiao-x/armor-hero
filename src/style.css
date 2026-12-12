@@ -385,6 +385,12 @@ body.mode-auto #game-canvas {
   box-shadow: 0 0 12px rgba(255, 168, 52, 0.4);
 }
 
+.build-chip.is-risk {
+  background: linear-gradient(135deg, rgba(138, 16, 46, 0.56), rgba(44, 12, 32, 0.9));
+  border-color: #ff4f7b;
+  color: #ffdce6;
+}
+
 .match-clock strong {
   font-size: 26px;
   font-weight: 900;
@@ -588,24 +594,24 @@ body.mode-auto #game-canvas {
 }
 
 .modal-wide {
-  width: min(600px, 100%);
-  max-height: calc(100vh - 28px);
+  width: min(700px, 100%);
+  max-height: calc(100% - 28px);
   overflow-y: auto;
 }
 
 .hero-select-grid {
-  margin-top: 16px;
+  margin-top: 14px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
 }
 
 .hero-pick {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
-  padding: 10px 11px;
+  gap: 3px;
+  padding: 8px 9px;
   text-align: left;
   color: var(--silver-ink);
   background: rgba(15, 24, 38, 0.9);
@@ -1246,19 +1252,23 @@ body.is-touch-ui .combo-badge { right: auto; left: 50%; top: 44px; transform: tr
   }
   .modal-box h1, .modal-box h2, .upgrade-head h2, .base-head h2 { font-size: 16px; line-height: 1.15; }
   .modal-lead { display: none; }
-  .hero-select-grid { margin-top: 7px; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .hero-pick { flex-direction: row; align-items: center; gap: 7px; padding: 6px 8px; }
-  .hero-pick strong { font-size: 12.5px; }
+  .hero-select-grid { margin-top: 6px; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .hero-pick { flex-direction: row; align-items: center; gap: 5px; padding: 5px 6px; }
+  .hero-pick strong { font-size: 11px; white-space: nowrap; }
   .hero-pick small { display: none; }
   .hp-badge { width: 22px; height: 22px; font-size: 11px; flex-shrink: 0; }
   .arena-select-strip { margin-top: 6px; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .arena-pill { padding: 5px 8px; }
   .arena-pill strong { font-size: 11.5px; }
   .arena-pill span { font-size: 9.5px; margin-top: 1px; }
-  .mode-select-row { margin-top: 6px; gap: 6px; }
-  .mode-pill { padding: 5px 8px; }
+  .mode-select-row { margin-top: 5px; gap: 6px; }
+  .mode-pill { padding: 4px 8px; }
   .mode-pill strong { font-size: 11.5px; }
   .mode-pill span { font-size: 9.5px; margin-top: 1px; }
+  .diff-select-row { margin-top: 5px; gap: 6px; }
+  .diff-pill { padding: 4px 7px; }
+  .diff-pill strong { font-size: 11px; }
+  .diff-pill span { font-size: 9px; margin-top: 1px; }
   .modal-actions { margin-top: 8px; gap: 7px; }
   .btn-primary, .btn-secondary { padding: 6px 13px; font-size: 12.5px; }
   .upgrade-cards { margin-top: 7px; grid-template-columns: repeat(3, 1fr); gap: 7px; }
@@ -1327,19 +1337,19 @@ body.force-landscape .modal-lead {
 }
 
 body.force-landscape .hero-select-grid {
-  margin-top: 7px;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  margin-top: 6px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
 }
 
 body.force-landscape .hero-pick {
   flex-direction: row;
   align-items: center;
-  gap: 7px;
-  padding: 6px 8px;
+  gap: 5px;
+  padding: 5px 6px;
 }
 
-body.force-landscape .hero-pick strong { font-size: 12.5px; }
+body.force-landscape .hero-pick strong { font-size: 11px; white-space: nowrap; }
 body.force-landscape .hero-pick small { display: none; }
 body.force-landscape .hp-badge { width: 22px; height: 22px; font-size: 11px; flex-shrink: 0; }
 
@@ -1352,10 +1362,14 @@ body.force-landscape .arena-select-strip {
 body.force-landscape .arena-pill { padding: 5px 8px; }
 body.force-landscape .arena-pill strong { font-size: 11.5px; }
 body.force-landscape .arena-pill span { font-size: 9.5px; margin-top: 1px; }
-body.force-landscape .mode-select-row { margin-top: 6px; gap: 6px; }
-body.force-landscape .mode-pill { padding: 5px 8px; }
+body.force-landscape .mode-select-row { margin-top: 5px; gap: 6px; }
+body.force-landscape .mode-pill { padding: 4px 8px; }
 body.force-landscape .mode-pill strong { font-size: 11.5px; }
 body.force-landscape .mode-pill span { font-size: 9.5px; margin-top: 1px; }
+body.force-landscape .diff-select-row { margin-top: 5px; gap: 6px; }
+body.force-landscape .diff-pill { padding: 4px 7px; }
+body.force-landscape .diff-pill strong { font-size: 11px; }
+body.force-landscape .diff-pill span { font-size: 9px; margin-top: 1px; }
 
 body.force-landscape .upgrade-cards {
   margin-top: 7px;
@@ -1464,6 +1478,46 @@ body.force-landscape .key-grid {
 .mode-pill.is-selected {
   border-color: #6df5eb;
   background: rgba(34, 168, 178, 0.22);
+}
+
+.diff-select-row {
+  margin-top: 7px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.diff-pill {
+  padding: 6px 9px;
+  text-align: left;
+  background: rgba(14, 22, 36, 0.88);
+  border: 1px solid rgba(180, 202, 228, 0.22);
+  color: #cfe0f2;
+  cursor: pointer;
+}
+
+.diff-pill strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.diff-pill span {
+  display: block;
+  font-size: 10.5px;
+  color: #8fa6bf;
+  margin-top: 2px;
+}
+
+.diff-pill.is-selected {
+  border-color: #ff9c42;
+  background: rgba(232, 86, 42, 0.24);
+}
+
+.diff-pill[data-diff="nightmare"].is-selected {
+  border-color: #ff4275;
+  background: rgba(188, 22, 68, 0.32);
 }
 
 .base-records-bar {
@@ -1701,7 +1755,7 @@ body.force-landscape .key-grid {
 
 @media (max-width: 560px) {
   .hero-select-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
@@ -1797,6 +1851,39 @@ body.force-landscape .key-grid {
   color: #7df5eb;
 }
 
+.u-card.rarity-risk {
+  background: linear-gradient(160deg, rgba(132, 16, 44, 0.48), rgba(18, 11, 24, 0.96));
+  border: 1.5px solid #ff4778;
+  box-shadow: 0 0 20px rgba(255, 54, 104, 0.28);
+}
+
+.u-card.rarity-risk .u-icon {
+  background: linear-gradient(135deg, #b8123c, #4d0a24);
+  border-color: #ff80a2;
+  color: #ffe8ef;
+}
+
+.u-card.rarity-risk .u-branch,
+.u-card.rarity-risk .u-rank {
+  color: #ff85a8;
+}
+
+.upgrade-modal.is-banish-mode .u-card {
+  border-style: dashed;
+  border-color: #ff4d88;
+  box-shadow: 0 0 18px rgba(255, 62, 128, 0.34);
+}
+
+.upgrade-modal.is-banish-mode .u-pick {
+  color: #ff80aa;
+}
+
+.btn-banish.is-active {
+  background: rgba(214, 28, 86, 0.36);
+  border-color: #ff6699;
+  color: #ffe6ef;
+}
+
 .u-card-top {
   display: flex;
   align-items: center;
@@ -1870,7 +1957,16 @@ body.force-landscape .key-grid {
 .upgrade-foot {
   margin-top: 16px;
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.upgrade-foot-left {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .result-build {

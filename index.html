@@ -15,6 +15,7 @@
   <script src="src/base.js" defer></script>
   <script src="src/world.js" defer></script>
   <script src="src/armor-roster.js" defer></script>
+  <script src="src/armor-extra.js" defer></script>
   <script src="src/sprites.js" defer></script>
   <script src="src/upgrades.js" defer></script>
   <script src="src/game.js" defer></script>
@@ -146,17 +147,27 @@
           <button class="hero-pick is-selected" type="button" data-hero="yanlong" style="--h-accent:#e0242c">
             <span class="hp-badge">炎</span>
             <strong>炎龙侠 · 火</strong>
-            <small>月牙烈焰刀 / 回旋镖 / 火焰拳</small>
+            <small>烈焰刀 / 回旋镖 / 火焰拳</small>
           </button>
           <button class="hero-pick" type="button" data-hero="fengying" style="--h-accent:#22c987">
             <span class="hp-badge">鹰</span>
             <strong>风鹰侠 · 木</strong>
-            <small>极速风鹰剑 / 风鹰弩 / 穿风刺</small>
+            <small>风鹰剑 / 风鹰弩 / 穿风刺</small>
           </button>
           <button class="hero-pick" type="button" data-hero="heixi" style="--h-accent:#38a8ff">
             <span class="hp-badge">犀</span>
             <strong>黑犀侠 · 水</strong>
-            <small>长距流星枪 / 水甲盾 / 狂瀑扎</small>
+            <small>流星枪 / 水甲盾 / 狂瀑扎</small>
+          </button>
+          <button class="hero-pick" type="button" data-hero="dihu" style="--h-accent:#e08a1e">
+            <span class="hp-badge">虎</span>
+            <strong>地虎侠 · 土</strong>
+            <small>裂地刀 / 裂地爪 / 裂地劈</small>
+          </button>
+          <button class="hero-pick" type="button" data-hero="xueao" style="--h-accent:#6884a8">
+            <span class="hp-badge">獒</span>
+            <strong>雪獒侠 · 金</strong>
+            <small>震雷斧 / 锁链斧 / 震雷棍</small>
           </button>
         </div>
         <div id="arena-select-strip" class="arena-select-strip" role="radiogroup" aria-label="选择特摄战场"></div>
@@ -164,6 +175,7 @@
           <button class="mode-pill is-selected" type="button" data-run-mode="standard"><strong>标准首领封印</strong><span>150 秒迎战黑魔兽，封印通关</span></button>
           <button class="mode-pill" type="button" data-run-mode="endless"><strong>无尽影潮挑战</strong><span>首领循环强化，刷爆五行共鸣与魔灵石</span></button>
         </div>
+        <div id="diff-select-row" class="diff-select-row" role="radiogroup" aria-label="选择难度档位"></div>
         <div class="modal-actions">
           <button id="btn-start-play" class="btn-primary" type="button">炎龙铠甲 · 合体突围</button>
           <button id="btn-start-base" class="btn-secondary" type="button">光影基地与魔灵石图鉴</button>
@@ -192,6 +204,10 @@
         </div>
         <div id="upgrade-cards" class="upgrade-cards"></div>
         <div class="upgrade-foot">
+          <div class="upgrade-foot-left">
+            <button id="btn-banish-mode" class="btn-secondary btn-banish" type="button">封印滤卡（剩 2 次）</button>
+            <button id="btn-skip-upgrade" class="btn-secondary" type="button">跳过（+18血 / +25%能）</button>
+          </div>
           <button id="btn-reroll" class="btn-secondary" type="button">重抽一次（剩 1 次）</button>
         </div>
       </div>
@@ -250,11 +266,13 @@
       </div>
 
       <div class="studio-section">
-        <h3>切换铠甲（实时检阅三铠甲）</h3>
+        <h3>切换铠甲（实时检阅五铠甲）</h3>
         <div class="pose-grid hero-3-grid">
           <button class="chip-btn is-active" type="button" data-studio-hero="yanlong">炎龙侠</button>
           <button class="chip-btn" type="button" data-studio-hero="fengying">风鹰侠</button>
           <button class="chip-btn" type="button" data-studio-hero="heixi">黑犀侠</button>
+          <button class="chip-btn" type="button" data-studio-hero="dihu">地虎侠</button>
+          <button class="chip-btn" type="button" data-studio-hero="xueao">雪獒侠</button>
         </div>
       </div>
 
@@ -264,8 +282,8 @@
           <button class="chip-btn is-active" type="button" data-studio-pose="idle">待机备战</button>
           <button class="chip-btn" type="button" data-studio-pose="run">冲刺奔跑</button>
           <button class="chip-btn" type="button" data-studio-pose="attack">主武器挥斩</button>
-          <button class="chip-btn" type="button" data-studio-pose="bow">弓 / 弩 / 水甲盾</button>
-          <button class="chip-btn" type="button" data-studio-pose="punch">冲拳 / 穿刺</button>
+          <button class="chip-btn" type="button" data-studio-pose="bow">弓/弩/盾/爪/链斧</button>
+          <button class="chip-btn" type="button" data-studio-pose="punch">冲拳/穿刺/震棍</button>
           <button class="chip-btn" type="button" data-studio-pose="ult">必杀光帖</button>
         </div>
       </div>
