@@ -3285,10 +3285,10 @@
     if (state.mode === 'playing' && b.auraRank > 0) {
       auraGroup.visible = true;
       auraRingOuter.material.color.set(
-        state.heroId === 'heixi' ? '#38a8ff' : state.heroId === 'dihu' ? '#f59e24' : state.heroId === 'xueao' ? '#ffe570' : '#ff6e24'
+        state.heroId === 'heixi' ? '#e8eb38' : state.heroId === 'dihu' ? '#f59e24' : state.heroId === 'xueao' ? '#ffe570' : '#ff6e24'
       );
       auraRingInner.material.color.set(
-        state.heroId === 'heixi' ? '#dff6ff' : state.heroId === 'dihu' ? '#fff4b2' : state.heroId === 'xueao' ? '#ffffff' : '#ffe16e'
+        state.heroId === 'heixi' ? '#ffffad' : state.heroId === 'dihu' ? '#fff4b2' : state.heroId === 'xueao' ? '#ffffff' : '#ffe16e'
       );
       const auraR = 2.6 + b.auraRank * 0.6;
       auraGroup.position.set(p.x, 0.09, p.z);
