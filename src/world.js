@@ -4,9 +4,8 @@
   const T = window.THREE;
   if (!T) throw new Error('ArmorWorld requires window.THREE');
 
-  const WORLD_HALF = 34; // 68m x 68m spacious open battlefield (~4x previous arena area!)
+  const WORLD_HALF = 34;
 
-  // ---- Seamless 9-way Wrapped Procedural Ground Texture (inspired by bloodmoon-survivors) ----
   function makeSeamlessGround(themeId) {
     const S = 512;
     const c = document.createElement('canvas');
@@ -20,7 +19,6 @@
     };
 
     if (themeId === 'plaza') {
-      // Bright Daytime City Plaza Paving (clean light warm stone tiles!)
       ctx.fillStyle = '#aeb9c4';
       ctx.fillRect(0, 0, S, S);
       for (let i = 0; i < 48; i++) {
@@ -34,25 +32,21 @@
           ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2); ctx.fill();
         });
       }
-      // Subtle stone tile grid
       ctx.strokeStyle = 'rgba(72, 86, 104, 0.28)';
       ctx.lineWidth = 2.5;
       for (let i = 0; i <= S; i += 64) {
         ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, S); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
       }
-      // Subtle diagonal decorative plaza inlay every 256px
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
       ctx.lineWidth = 2;
       ctx.strokeRect(4, 4, 248, 248);
       ctx.strokeRect(260, 260, 248, 248);
-      // Fine stone speckle
       for (let i = 0; i < 6500; i++) {
         ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(55,68,84,0.07)';
         ctx.fillRect(Math.random() * S, Math.random() * S, 2, 2);
       }
     } else if (themeId === 'harbor') {
-      // Sunset Industrial Dock Concrete (warm weathered grey-slate + painted safety stripes!)
       ctx.fillStyle = '#6f7985';
       ctx.fillRect(0, 0, S, S);
       for (let i = 0; i < 56; i++) {
@@ -66,14 +60,12 @@
           ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2); ctx.fill();
         });
       }
-      // Large industrial concrete slab seams
       ctx.strokeStyle = 'rgba(28, 36, 46, 0.42)';
       ctx.lineWidth = 3;
       for (let i = 0; i <= S; i += 128) {
         ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, S); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
       }
-      // Painted harbor yellow lane dashes
       ctx.fillStyle = 'rgba(245, 194, 66, 0.34)';
       ctx.fillRect(248, 16, 14, 96);
       ctx.fillRect(248, 272, 14, 96);
@@ -82,7 +74,6 @@
         ctx.fillRect(Math.random() * S, Math.random() * S, 2, 2);
       }
     } else {
-      // Shadow Realm Volcanic Obsidian Ground (readable violet-slate + glowing crimson-magenta rune seams!)
       ctx.fillStyle = '#382246';
       ctx.fillRect(0, 0, S, S);
       for (let i = 0; i < 60; i++) {
@@ -142,22 +133,20 @@
       pmrem.compileEquirectangularShader();
       envMap = pmrem.fromEquirectangular(tex).texture;
       pmrem.dispose();
-    } catch { /* fallback to direct lighting */ }
+    } catch {}
     return { skyTex: tex, envMap };
   }
 
   function buildWorld(scene, renderer, hemiLight, sunLight, themeId = 'plaza') {
     const group = new T.Group();
-    const obstacles = []; // { x, z, hw, hd, color } AABB colliders for smooth tactical movement!
+    const obstacles = [];
     scene.add(group);
 
     let emberColor = '#ffe8a8';
-    let bgHex = '#74b6ea';
     let fogHex = '#9ecdf0';
     let skyStops = [[0, '#3a88d6'], [0.48, '#8ec8f5'], [0.64, '#dceefb'], [1, '#6c8f68']];
 
     if (themeId === 'harbor') {
-      bgHex = '#c86c48';
       fogHex = '#9e5d4c';
       emberColor = '#ffd080';
       skyStops = [[0, '#1e3259'], [0.35, '#7a4566'], [0.54, '#e0723e'], [0.68, '#f5b85d'], [1, '#263647']];
@@ -168,7 +157,6 @@
       sunLight.intensity = 2.15;
       sunLight.position.set(28, 18, -26);
     } else if (themeId === 'shadow_realm') {
-      bgHex = '#230d2e';
       fogHex = '#2a1036';
       emberColor = '#ff5e96';
       skyStops = [[0, '#160722'], [0.42, '#3d1245'], [0.58, '#8f1f52'], [0.75, '#2b1033'], [1, '#14081c']];
@@ -179,7 +167,6 @@
       sunLight.intensity = 1.85;
       sunLight.position.set(-18, 28, 16);
     } else {
-      // Bright Sunny Daytime City Plaza & Green Park!
       hemiLight.color.set('#d9f0ff');
       hemiLight.groundColor.set('#5a7a52');
       hemiLight.intensity = 1.45;
@@ -193,7 +180,6 @@
     if (envMap) scene.environment = envMap;
     scene.fog = new T.Fog(fogHex, 42, 118);
 
-    // ---- Vast Ground + Outer Lawn / Sea / Void Apron ----
     const groundTex = makeSeamlessGround(themeId);
     const ground = new T.Mesh(
       new T.PlaneGeometry(WORLD_HALF * 2 + 4, WORLD_HALF * 2 + 4),
@@ -203,7 +189,6 @@
     ground.position.y = 0;
     group.add(ground);
 
-    // Outer Surround Plane (Lush Green Park / Deep Harbor Ocean / Shadow Chasm)
     const surroundColor = themeId === 'plaza' ? '#4c8c46' : themeId === 'harbor' ? '#1c4c6b' : '#1b0b24';
     const surround = new T.Mesh(
       new T.PlaneGeometry(240, 240),
@@ -213,7 +198,6 @@
     surround.position.y = -0.18;
     group.add(surround);
 
-    // Clear Perimeter Curb / Border Line
     const borderMat = new T.MeshStandardMaterial({
       color: themeId === 'plaza' ? '#e2e8f0' : themeId === 'harbor' ? '#e8b030' : '#ff3c7a',
       roughness: 0.6, metalness: 0.2
@@ -236,9 +220,7 @@
       obstacles.push({ x, z, hw: w / 2, hd: d / 2, color: mapColor });
     }
 
-    // ---- Theme-Specific Landmarks, Walkable Cover Obstacles & Far Scenery ----
     if (themeId === 'plaza') {
-      // 1. Center Plaza Tactical Circle Decal (subtle light-blue & cream marble compass)
       const compass = new T.Mesh(
         new T.RingGeometry(8.5, 9.1, 64),
         new T.MeshBasicMaterial({ color: '#eef4fa', transparent: true, opacity: 0.55, side: T.DoubleSide })
@@ -247,10 +229,7 @@
       compass.position.y = 0.015;
       group.add(compass);
 
-      // 2. 6 Walkable Park Planters with Lush Low-Poly Trees inside the 68x68 Plaza!
-      const planterPositions = [
-        [-15, -14], [15, -14], [-15, 14], [15, 14], [0, -22], [0, 22]
-      ];
+      const planterPositions = [[-15, -14], [15, -14], [-15, 14], [15, 14], [0, -22], [0, 22]];
       const stoneMat = new T.MeshStandardMaterial({ color: '#d8e0e8', roughness: 0.8 });
       const soilMat = new T.MeshStandardMaterial({ color: '#457a3c', roughness: 0.95 });
       const trunkMat = new T.MeshStandardMaterial({ color: '#6e4c36', roughness: 0.95 });
@@ -272,7 +251,6 @@
         addObstacle(px, pz, 4.4, 1.2, 4.4, g, '#4db85c');
       }
 
-      // 3. Perimeter Park Trees & Bright Daytime City Towers
       const towerColors = ['#8ea6bf', '#a3b8cc', '#7b94ad', '#b8c8d8'];
       for (let i = 0; i < 24; i++) {
         const a = (i / 24) * Math.PI * 2;
@@ -285,7 +263,6 @@
         tower.position.set(Math.cos(a) * dist, h / 2 - 2, Math.sin(a) * dist);
         group.add(tower);
 
-        // Ring of lush park trees just outside the curb
         const tr = WORLD_HALF + 4.5 + (i % 2) * 3;
         const tx = Math.cos(a + 0.12) * tr, tz = Math.sin(a + 0.12) * tr;
         const tStem = new T.Mesh(new T.CylinderGeometry(0.25, 0.38, 2.5, 6), trunkMat);
@@ -294,7 +271,6 @@
         tTop.position.set(tx, 3.8, tz); group.add(tTop);
       }
     } else if (themeId === 'harbor') {
-      // 1. Tactical Walkable Shipping Containers scattered inside the 68x68 Harbor Deck!
       const containers = [
         { x: -16, z: -13, w: 6.4, d: 2.8, c: '#b83c34', stack: true },
         { x:  16, z: -12, w: 2.8, d: 6.4, c: '#266d85', stack: true },
@@ -308,7 +284,6 @@
         const mat = new T.MeshStandardMaterial({ color: ct.c, roughness: 0.68, metalness: 0.3 });
         const b1 = new T.Mesh(new T.BoxGeometry(ct.w, 2.5, ct.d), mat);
         b1.position.y = 1.25; g.add(b1);
-        // Subtle corrugated container trim stripe
         const stripe = new T.Mesh(new T.BoxGeometry(ct.w + 0.08, 0.25, ct.d + 0.08), new T.MeshBasicMaterial({ color: '#f2d06b' }));
         stripe.position.y = 2.15; g.add(stripe);
         if (ct.stack) {
@@ -318,7 +293,6 @@
         addObstacle(ct.x, ct.z, ct.w, 2.5, ct.d, g, '#e89d38');
       }
 
-      // 2. Iconic Giant Cargo Ship Hull ("WAN LI" homage to Photo 5!) docked along North Pier
       const shipGroup = new T.Group();
       const hull = new T.Mesh(new T.BoxGeometry(58, 12, 12), new T.MeshStandardMaterial({ color: '#394c5e', roughness: 0.72, metalness: 0.35 }));
       hull.position.set(0, 5.2, -WORLD_HALF - 11); shipGroup.add(hull);
@@ -328,7 +302,6 @@
       bridge.position.set(16, 15, -WORLD_HALF - 11); shipGroup.add(bridge);
       group.add(shipGroup);
 
-      // 3. Harbor Gantry Cranes on East & West Piers
       const craneMat = new T.MeshStandardMaterial({ color: '#d98a2b', roughness: 0.65, metalness: 0.35 });
       for (const sx of [-WORLD_HALF - 6, WORLD_HALF + 6]) {
         for (const sz of [-16, 14]) {
@@ -341,7 +314,6 @@
         }
       }
     } else {
-      // Shadow Realm: 6 Walkable Glowing Obsidian Crystal Monoliths inside the 68x68 Realm!
       const crystalPos = [[-16, -15], [16, -15], [-16, 15], [16, 15], [0, -23], [0, 23]];
       const rockMat = new T.MeshStandardMaterial({ color: '#422056', roughness: 0.55, metalness: 0.42, flatShading: true });
       const veinMat = new T.MeshBasicMaterial({ color: '#ff428e' });
@@ -355,7 +327,6 @@
         ring.position.y = 0.25; g.add(ring);
         addObstacle(cx, cz, 3.6, 3.0, 3.6, g, '#e84898');
       }
-      // Distant floating shadow monolith spires
       for (let i = 0; i < 16; i++) {
         const a = (i / 16) * Math.PI * 2;
         const r = WORLD_HALF + 10 + (i % 3) * 5;
@@ -366,7 +337,6 @@
       }
     }
 
-    // ---- Ambient Drifting Particles (Sunlit Pollen / Sunset Sea Mist / Shadow Embers) ----
     const pCount = 110;
     const pPos = new Float32Array(pCount * 3);
     for (let i = 0; i < pCount; i++) {
@@ -399,7 +369,6 @@
     return { id: themeId, group, embers, obstacles, worldHalf: WORLD_HALF, dispose };
   }
 
-  // Smooth circle-vs-AABB obstacle push-out + world square bounds clamp
   function resolveCollision(entity, radius, world) {
     const lim = (world ? world.worldHalf : WORLD_HALF) - radius - 0.4;
     entity.x = Math.max(-lim, Math.min(lim, entity.x));
@@ -417,7 +386,6 @@
           entity.x = cx + (dx / d) * radius;
           entity.z = cz + (dz / d) * radius;
         } else {
-          // Inside AABB: push out along nearest edge
           const penX = ob.hw + radius - Math.abs(entity.x - ob.x);
           const penZ = ob.hd + radius - Math.abs(entity.z - ob.z);
           if (penX < penZ) entity.x += entity.x >= ob.x ? penX : -penX;
@@ -437,6 +405,37 @@
     return true;
   }
 
+  function steerAroundObstacles(x, z, dirX, dirZ, radius, world) {
+    if (!world || !world.obstacles || world.obstacles.length === 0) return { x: dirX, z: dirZ };
+    const lookDist = radius + 1.55;
+    const probeX = x + dirX * lookDist;
+    const probeZ = z + dirZ * lookDist;
+    const pad = radius + 0.55;
+
+    let hitOb = null;
+    for (const ob of world.obstacles) {
+      if (Math.abs(probeX - ob.x) < ob.hw + pad && Math.abs(probeZ - ob.z) < ob.hd + pad) {
+        hitOb = ob;
+        break;
+      }
+    }
+    if (!hitOb) return { x: dirX, z: dirZ };
+
+    const leftX = -dirZ, leftZ = dirX;
+    const rightX = dirZ, rightZ = -dirX;
+    const lx = x + leftX * (lookDist + 0.6), lz = z + leftZ * (lookDist + 0.6);
+    const rx = x + rightX * (lookDist + 0.6), rz = z + rightZ * (lookDist + 0.6);
+    const leftClear = Math.hypot(lx - hitOb.x, lz - hitOb.z);
+    const rightClear = Math.hypot(rx - hitOb.x, rz - hitOb.z);
+    const tx = leftClear >= rightClear ? leftX : rightX;
+    const tz = leftClear >= rightClear ? leftZ : rightZ;
+
+    const sx = tx * 0.78 + dirX * 0.22;
+    const sz = tz * 0.78 + dirZ * 0.22;
+    const len = Math.hypot(sx, sz) || 1;
+    return { x: sx / len, z: sz / len };
+  }
+
   function findClearSpawn(originX, originZ, minR, maxR, margin, world) {
     for (let attempt = 0; attempt < 20; attempt++) {
       const a = Math.random() * Math.PI * 2;
@@ -448,7 +447,6 @@
     return { x: Math.max(-WORLD_HALF + 3, Math.min(WORLD_HALF - 3, originX + 10)), z: Math.max(-WORLD_HALF + 3, Math.min(WORLD_HALF - 3, originZ)) };
   }
 
-  // ---- Tactical Corner Minimap Radar ----
   function drawMinimap(canvas, world, player, heroColor, enemies, rifts, chests) {
     if (!canvas || !world) return;
     const ctx = canvas.getContext('2d');
@@ -461,7 +459,6 @@
     ctx.fillStyle = 'rgba(8, 14, 24, 0.82)';
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle radar crosshair
     ctx.strokeStyle = 'rgba(160, 195, 230, 0.16)';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -469,7 +466,6 @@
     ctx.moveTo(4, H / 2); ctx.lineTo(W - 4, H / 2);
     ctx.stroke();
 
-    // Obstacles
     for (const ob of world.obstacles) {
       const rx = toX(ob.x - ob.hw), ry = toY(ob.z - ob.hd);
       const rw = (ob.hw * 2 / (half * 2)) * (W - 10);
@@ -478,13 +474,9 @@
       ctx.fillRect(rx, ry, Math.max(3, rw), Math.max(3, rh));
     }
 
-    // Supply Chests (Gold Squares)
     ctx.fillStyle = '#ffe066';
-    for (const ch of chests) {
-      ctx.fillRect(toX(ch.x) - 3, toY(ch.z) - 3, 6, 6);
-    }
+    for (const ch of chests) ctx.fillRect(toX(ch.x) - 3, toY(ch.z) - 3, 6, 6);
 
-    // Shadow Rifts (Pulsing Magenta Rings)
     ctx.strokeStyle = '#e879f9';
     ctx.lineWidth = 2;
     for (const r of rifts) {
@@ -492,7 +484,6 @@
       ctx.beginPath(); ctx.arc(toX(r.x), toY(r.z), 4.5, 0, Math.PI * 2); ctx.stroke();
     }
 
-    // Enemies, Elites, and Boss
     for (const e of enemies) {
       if (e.hp <= 0) continue;
       const ex = toX(e.x), ey = toY(e.z);
@@ -508,7 +499,6 @@
       }
     }
 
-    // Player Dot
     const px = toX(player.x), py = toY(player.z);
     ctx.fillStyle = heroColor || '#ff7a26';
     ctx.strokeStyle = '#ffffff';
@@ -516,5 +506,5 @@
     ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
 
-  window.ArmorWorld = { WORLD_HALF, buildWorld, resolveCollision, isPointClear, findClearSpawn, drawMinimap };
+  window.ArmorWorld = { WORLD_HALF, buildWorld, resolveCollision, isPointClear, steerAroundObstacles, findClearSpawn, drawMinimap };
 })();

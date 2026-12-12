@@ -24,7 +24,6 @@
     <canvas id="game-canvas" tabindex="0" aria-label="炎龙铠甲 3D 肉鸽战场画布"></canvas>
     <div id="float-layer" aria-hidden="true"></div>
 
-    <!-- Top HUD -->
     <header class="top-bar">
       <div class="status-cluster">
         <div class="hero-hud" id="hero-hud-card">
@@ -49,7 +48,7 @@
       <div class="center-stack">
         <div class="match-clock" aria-live="polite">
           <strong id="clock-time">00:00</strong>
-          <span id="clock-meta">波次 1 · 90s 黑魔兽 · 杀 0</span>
+          <span id="clock-meta">波次 1 · 150s 黑魔兽 · 杀 0</span>
         </div>
         <div id="boss-hud" class="boss-hud" hidden>
           <div class="boss-row"><strong id="boss-name">黑魔兽 · 终极异能兽</strong><span id="boss-state-tag">降临战场</span></div>
@@ -80,14 +79,12 @@
       <div><span id="combo-count">24 HIT</span><small id="combo-bonus">充能 +10%</small></div>
     </aside>
 
-    <!-- Left-Half Dynamic Floating Touch Joystick Zone (Mobile / Tablet) -->
     <div id="touch-zone-left" class="touch-zone-left" hidden aria-label="左侧移动摇杆区">
       <div id="touch-stick" class="touch-stick" hidden>
         <div id="touch-knob" class="touch-knob"></div>
       </div>
     </div>
 
-    <!-- Gentle Portrait-to-Landscape Guide Overlay (Mobile / Tablet Portrait) -->
     <div id="rotate-prompt" class="rotate-prompt" hidden role="dialog" aria-label="建议横屏游玩">
       <div class="rotate-card">
         <div class="rotate-icon" aria-hidden="true">📱 ↻</div>
@@ -100,7 +97,6 @@
       </div>
     </div>
 
-    <!-- Bottom Skill Deck (Desktop: 4 Cards | Mobile/Tablet: Right-Side Arc Circular Skill Wheel!) -->
     <nav class="skill-deck" aria-label="技能栏">
       <button id="slot-dash" class="skill-slot is-dash" type="button">
         <strong>焰影瞬步</strong>
@@ -136,7 +132,7 @@
     <section id="start-overlay" class="overlay-backdrop" aria-labelledby="start-title">
       <div class="modal-box modal-wide">
         <h1 id="start-title">铠甲勇士 · 影界突围</h1>
-        <p class="modal-lead">选择你要合体的光影铠甲！每位铠甲拥有独立的亲自换手武装、专属技能与初始五行，迎战影界裂隙、精英异能兽，并在 90 秒用必杀帖封印黑魔兽。</p>
+        <p class="modal-lead">选择你要合体的光影铠甲！每位铠甲拥有独立的亲自换手武装、专属技能与初始五行，迎战影界裂隙、精英异能兽，并在 150 秒用必杀帖封印黑魔兽。</p>
         <div id="hero-select-grid" class="hero-select-grid" role="radiogroup" aria-label="选择出战铠甲">
           <button class="hero-pick is-selected" type="button" data-hero="yanlong" style="--h-accent:#e0242c">
             <span class="hp-badge">炎</span>
@@ -156,9 +152,10 @@
         </div>
         <div id="arena-select-strip" class="arena-select-strip" role="radiogroup" aria-label="选择特摄战场"></div>
         <div id="mode-select-row" class="mode-select-row" role="radiogroup" aria-label="选择战斗模式">
-          <button class="mode-pill is-selected" type="button" data-run-mode="standard"><strong>标准首领封印</strong><span>90 秒迎战黑魔兽，封印通关</span></button>
+          <button class="mode-pill is-selected" type="button" data-run-mode="standard"><strong>标准首领封印</strong><span>150 秒迎战黑魔兽，封印通关</span></button>
           <button class="mode-pill" type="button" data-run-mode="endless"><strong>无尽影潮挑战</strong><span>首领循环强化，刷爆五行共鸣与魔灵石</span></button>
         </div>
+        <div id="diff-select-row" class="diff-select-row" role="radiogroup" aria-label="选择难度档位"></div>
         <div class="modal-actions">
           <button id="btn-start-play" class="btn-primary" type="button">炎龙铠甲 · 合体突围</button>
           <button id="btn-start-base" class="btn-secondary" type="button">光影基地与魔灵石图鉴</button>
@@ -186,6 +183,10 @@
         </div>
         <div id="upgrade-cards" class="upgrade-cards"></div>
         <div class="upgrade-foot">
+          <div class="upgrade-foot-left">
+            <button id="btn-banish-mode" class="btn-secondary btn-banish" type="button">封印滤卡（剩 2 次）</button>
+            <button id="btn-skip-upgrade" class="btn-secondary" type="button">跳过（+18血 / +25%能）</button>
+          </div>
           <button id="btn-reroll" class="btn-secondary" type="button">重抽一次（剩 1 次）</button>
         </div>
       </div>
