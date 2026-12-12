@@ -21,14 +21,14 @@
   const BOSS_SPAWN_TIME = 150;
 
   // ---- 玩家战力封顶（保留硬上限防后期站桩无敌，但取消 Boss DPS 橡皮筋与敌伤吃玩家等级）----
-  const SLASH_DAMAGE_CAP = 2.5;
-  const HASTE_FLOOR = 0.6;
-  const SHIELD_ABSORB_BASE = 45;
+  const SLASH_DAMAGE_CAP = 2.5;     // 普攻伤害乘区上限
+  const HASTE_FLOOR = 0.6;          // 攻速乘区下限（0.6 = 最多快 67%）
+  const SHIELD_ABSORB_BASE = 45;    // 水甲基础吸收量（不再整次免疫）
   const SHIELD_ABSORB_PER_RANK = 15;
-  const SHIELD_CD_FLOOR = 6;
-  const DAMAGE_REDUCTION_CAP = 0.7;
+  const SHIELD_CD_FLOOR = 6;        // 水甲冷却下限（秒）
+  const DAMAGE_REDUCTION_CAP = 0.7; // 减伤硬上限 70%
 
-  // ---- Audio Synth ----
+  // ---- Audio Synth (Layered Tokusatsu Action SFX, Zero External Files) ----
   let audioCtx = null;
   let soundOn = true;
 
@@ -185,6 +185,7 @@
 
   const sprites = Sprites.buildAll();
 
+  // ---- Dynamic 3-Theme Open-World 3D Arena Builder (via src/world.js!) ----
   let arena = null;
   function switchArena(arenaId) {
     const cfg = Base.ARENAS.find(a => a.id === arenaId) || Base.ARENAS[0];
@@ -199,7 +200,10 @@
   // ---- 2.5D HD-2D Billboard Character Rig ----
   const shadowGeo = new T.CircleGeometry(1, 24);
   const shadowMatBase = new T.MeshBasicMaterial({
-    map: sprites.groundShadow, transparent: true, opacity: 0.88, depthWrite: false
+    map: sprites.groundShadow,
+    transparent: true,
+    opacity: 0.88,
+    depthWrite: false
   });
 
   function createBillboardRig(tex, height = 2.55, shadowRadius = 0.8) {
@@ -212,14 +216,25 @@
 
     const geo = new T.PlaneGeometry(height, height);
     geo.translate(0, height * 0.44, 0);
-    const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.42, side: T.DoubleSide });
+    const mat = new T.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      alphaTest: 0.42,
+      side: T.DoubleSide
+    });
     const sprite = new T.Mesh(geo, mat);
     sprite.rotation.x = -0.36;
     root.add(sprite);
 
     const flashMat = new T.MeshBasicMaterial({
-      map: tex, color: '#ffffff', transparent: true, alphaTest: 0.42, opacity: 0,
-      blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false
+      map: tex,
+      color: '#ffffff',
+      transparent: true,
+      alphaTest: 0.42,
+      opacity: 0,
+      blending: T.AdditiveBlending,
+      side: T.DoubleSide,
+      depthWrite: false
     });
     const flashMesh = new T.Mesh(geo, flashMat);
     flashMesh.rotation.x = -0.36;
@@ -234,13 +249,16 @@
           flashMat.map = newTex; flashMat.needsUpdate = true;
         }
       },
-      dispose() { geo.dispose(); mat.dispose(); flashMat.dispose(); shadow.material.dispose(); }
+      dispose() {
+        geo.dispose(); mat.dispose(); flashMat.dispose(); shadow.material.dispose();
+      }
     };
   }
 
   const heroRig = createBillboardRig(sprites.hero.idle, 2.55, 0.8);
   scene.add(heroRig.root);
 
+  // Persistent 3D Rotating Fire Aura Ring (焚影护体火环 - visible when fire_aura unlocked)
   const auraGroup = new T.Group();
   const auraRingOuter = new T.Mesh(
     new T.RingGeometry(0.86, 1.0, 48),
@@ -258,6 +276,7 @@
   auraGroup.visible = false;
   scene.add(auraGroup);
 
+  // Dash-Cleave Ready Golden Halo
   const cleaveHalo = new T.Mesh(
     new T.RingGeometry(0.95, 1.12, 32),
     new T.MeshBasicMaterial({ color: '#ffe266', transparent: true, opacity: 0.85, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })
@@ -267,6 +286,7 @@
   cleaveHalo.visible = false;
   scene.add(cleaveHalo);
 
+  // 3D Black-Rhino Water Armor Shield (黑犀帖 · 狂瀑水甲)
   const waterShieldMesh = new T.Mesh(
     new T.TorusGeometry(1.18, 0.085, 8, 36),
     new T.MeshBasicMaterial({ color: '#45b8ff', transparent: true, opacity: 0.78, blending: T.AdditiveBlending, depthWrite: false })
@@ -276,6 +296,7 @@
   waterShieldMesh.visible = false;
   scene.add(waterShieldMesh);
 
+  // Manual-mode directional aim indicator
   const aimGroup = new T.Group();
   const aimArc = new T.Mesh(
     new T.RingGeometry(1.15, 1.38, 20, 1, -0.55, 1.1),
@@ -294,6 +315,7 @@
   aimGroup.visible = false;
   scene.add(aimGroup);
 
+  // Studio comparison dummy (Boss or Brute!)
   const studioDummy = createBillboardRig(sprites.enemies.boss.idle, 4.1, 1.4);
   studioDummy.root.position.set(2.8, 0, -1.1);
   studioDummy.sprite.scale.x = -1;
@@ -301,6 +323,7 @@
   studioDummy.root.visible = false;
   scene.add(studioDummy.root);
 
+  // ---- Dynamic Combat Collections ----
   const vfxList = [];
   const afterimages = [];
   const boomerangs = [];
@@ -310,7 +333,7 @@
   const burnZones = [];
   const rifts = [];
   const sealOrbs = [];
-  const fieldItems = [];
+  const fieldItems = []; // Rare field power-ups: 'zen' (禅定印 4s time-freeze!) & 'vacuum' (全图磁吸星河!)
   const chests = [];
   const crystals = [];
   const projectiles = [];
@@ -369,20 +392,27 @@
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(x, y, z);
     scene.add(mesh);
-    vfxList.push({ mesh, life, maxLife: life, spinSpeed: 0, scaleStart: 0.35, scaleEnd: 1.08, mats: [mat], geos: [geo] });
+    vfxList.push({
+      mesh, life, maxLife: life, spinSpeed: 0, scaleStart: 0.35, scaleEnd: 1.08,
+      mats: [mat], geos: [geo]
+    });
   }
 
   function spawnSealCardVfx(x, z, facingSign, isCapture = false) {
     const geo = new T.PlaneGeometry(isCapture ? 1.55 : 1.85, isCapture ? 2.3 : 2.75);
     const cardTex = isCapture ? sprites.sealCaptureCard : (sprites.heroSealCards[state.heroId] || sprites.sealCard);
-    const mat = new T.MeshBasicMaterial({ map: cardTex, transparent: true, opacity: 0.98, side: T.DoubleSide, depthWrite: false });
+    const mat = new T.MeshBasicMaterial({
+      map: cardTex,
+      transparent: true, opacity: 0.98, side: T.DoubleSide, depthWrite: false
+    });
     const mesh = new T.Mesh(geo, mat);
     mesh.position.set(x + (isCapture ? 0 : facingSign * 1.45), isCapture ? 1.85 : 1.62, z + 0.55);
     mesh.rotation.set(-0.24, isCapture ? 0 : -facingSign * 0.22, 0);
     scene.add(mesh);
     vfxList.push({
       mesh, life: isCapture ? 0.62 : 0.72, maxLife: isCapture ? 0.62 : 0.72,
-      spinSpeed: 0, scaleStart: 0.45, scaleEnd: 1.28, isSealCard: true, mats: [mat], geos: [geo]
+      spinSpeed: 0, scaleStart: 0.45, scaleEnd: 1.28,
+      isSealCard: true, mats: [mat], geos: [geo]
     });
   }
 
@@ -400,7 +430,8 @@
     group.add(mesh);
     scene.add(group);
     windBlades.push({
-      group, geo, mat, x: group.position.x, z: group.position.z,
+      group, geo, mat,
+      x: group.position.x, z: group.position.z,
       vx: Math.cos(angle) * 18.5, vz: Math.sin(angle) * 18.5,
       dmg, fiery, life: 0.56, maxLife: 0.56, hit: new Set()
     });
@@ -422,7 +453,10 @@
     const mat = new T.LineBasicMaterial({ color: '#fff18c', transparent: true, opacity: 1 });
     const line = new T.Line(geo, mat);
     scene.add(line);
-    vfxList.push({ mesh: line, life: 0.2, maxLife: 0.2, spinSpeed: 0, scaleStart: 1, scaleEnd: 1, mats: [mat], geos: [geo] });
+    vfxList.push({
+      mesh: line, life: 0.2, maxLife: 0.2, spinSpeed: 0, scaleStart: 1, scaleEnd: 1,
+      mats: [mat], geos: [geo]
+    });
   }
 
   function triggerChainLightning(originX, originZ, skipEnemy, maxJumps, dmg) {
@@ -458,6 +492,7 @@
     state.shake = Math.max(state.shake, 0.26);
     sfx.slam();
 
+    // Pull surrounding enemies slightly inward (聚怪!) and damage
     for (const e of enemies) {
       if (e.hp <= 0 || e.weakened) continue;
       const dx = x - e.x, dz = z - e.z;
@@ -475,10 +510,16 @@
       }
     }
 
+    // Resonance: 火生土 · 熔岩地裂!
     if (b.resFireEarth) {
       spawnFirePillarVfx(x, z, 2.5);
       addEnergy(10);
       spawnFloatText(x, 2.2, z, '熔岩地裂 +10能量', 'is-crit');
+    }
+    // Resonance: 土生金 · 裂岩震雷!
+    if (b.resEarthMetal) {
+      triggerChainLightning(x, z, null, 4, 38);
+      spawnFloatText(x, 2.6, z, '裂岩震雷!', 'is-crit');
     }
   }
 
@@ -545,7 +586,8 @@
     const coreMat = new T.MeshStandardMaterial({
       color: isZen ? '#72e6ff' : '#6df5eb',
       emissive: isZen ? '#1e8cff' : '#18c4b8',
-      emissiveIntensity: 1.2, roughness: 0.2
+      emissiveIntensity: 1.2,
+      roughness: 0.2
     });
     const core = new T.Mesh(coreGeo, coreMat);
     core.position.y = 0.95;
@@ -595,7 +637,10 @@
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(x, 0.06, z);
     scene.add(mesh);
-    vfxList.push({ mesh, life: 0.95, maxLife: 0.95, spinZ: 0.85, scaleStart: 0.28, scaleEnd: 1.04, mats: [mat], geos: [geo] });
+    vfxList.push({
+      mesh, life: 0.95, maxLife: 0.95, spinZ: 0.85, scaleStart: 0.28, scaleEnd: 1.04,
+      mats: [mat], geos: [geo]
+    });
   }
 
   function spawnCrossSlashVfx(x, z, radius = 10.6) {
@@ -623,7 +668,10 @@
       mats.push(outerMat, coreMat); geos.push(outerGeo, coreGeo);
     }
     scene.add(group);
-    vfxList.push({ mesh: group, life: 0.46, maxLife: 0.46, spinSpeed: 0, scaleStart: 0.42, scaleEnd: 1.14, mats, geos });
+    vfxList.push({
+      mesh: group, life: 0.46, maxLife: 0.46, spinSpeed: 0, scaleStart: 0.42, scaleEnd: 1.14,
+      mats, geos
+    });
   }
 
   function spawnFlamePunchVfx(x, z, angle, evolved = false) {
@@ -664,7 +712,10 @@
     }
 
     scene.add(group);
-    vfxList.push({ mesh: group, life: 0.34, maxLife: 0.34, spinSpeed: 0, scaleStart: 0.68, scaleEnd: 1.2, mats, geos });
+    vfxList.push({
+      mesh: group, life: 0.34, maxLife: 0.34, spinSpeed: 0, scaleStart: 0.68, scaleEnd: 1.2,
+      mats, geos
+    });
   }
 
   function spawnFirePillarVfx(x, z, radius = 1.9, outerColor = null, innerColor = null) {
@@ -690,7 +741,10 @@
     mats.push(innerMat); geos.push(innerGeo);
 
     scene.add(group);
-    vfxList.push({ mesh: group, life: 0.38, maxLife: 0.38, spinSpeed: 4, scaleStart: 0.65, scaleEnd: 1.15, mats, geos });
+    vfxList.push({
+      mesh: group, life: 0.38, maxLife: 0.38, spinSpeed: 4, scaleStart: 0.65, scaleEnd: 1.15,
+      mats, geos
+    });
     spawnRingVfx(x, z, radius * 1.25, outerColor || cfg.glowColor, 0.32);
   }
 
@@ -721,7 +775,8 @@
     scene.add(group);
 
     swordWaves.push({
-      group, geo: arcGeo, mat: arcMat, x: group.position.x, z: group.position.z,
+      group, geo: arcGeo, mat: arcMat,
+      x: group.position.x, z: group.position.z,
       vx: Math.cos(angle) * 16.5, vz: Math.sin(angle) * 16.5,
       radius: 1.5 * scale, dmg, life: 0.62, maxLife: 0.62, hit: new Set()
     });
@@ -761,22 +816,28 @@
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(x, 0.85, z);
     scene.add(mesh);
-    vfxList.push({ mesh, life: 0.22, maxLife: 0.22, spinSpeed: 0, scaleStart: 1.0, scaleEnd: 0.2, mats: [mat], geos: [geo] });
+    vfxList.push({
+      mesh, life: 0.22, maxLife: 0.22, spinSpeed: 0, scaleStart: 1.0, scaleEnd: 0.2,
+      mats: [mat], geos: [geo]
+    });
   }
 
-  function launchBoomerang(originX, originZ, angle, curveSign = 1, studioPreview = false, useEagleRing = false) {
+  function launchBoomerang(originX, originZ, angle, curveSign = 1, studioPreview = false, weaponKind = false) {
     const dirX = Math.cos(angle);
     const dirZ = Math.sin(angle);
     const perpX = -dirZ * curveSign;
     const perpZ = dirX * curveSign;
+    const isEagle = weaponKind === true || weaponKind === 'eagleRing';
+    const isAxe = weaponKind === 'thunderAxe';
     const scale = state.build.evoRanged ? 1.42 : (state.build.boomRank >= 3 || state.build.fyRingRank >= 3) ? 1.2 : 1.0;
 
     const group = new T.Group();
     group.position.set(originX + dirX * 0.6, 0.92, originZ + dirZ * 0.6);
 
     const discGeo = new T.PlaneGeometry(2.05 * scale, 2.05 * scale);
+    const discTex = isAxe && sprites.weapons.thunderAxe ? sprites.weapons.thunderAxe : isEagle ? sprites.weapons.eagleRing : sprites.boomerang;
     const discMat = new T.MeshBasicMaterial({
-      map: useEagleRing ? sprites.weapons.eagleRing : sprites.boomerang, transparent: true, alphaTest: 0.15, side: T.DoubleSide, depthWrite: false
+      map: discTex, transparent: true, alphaTest: 0.15, side: T.DoubleSide, depthWrite: false
     });
     const disc = new T.Mesh(discGeo, discMat);
     disc.rotation.x = -Math.PI / 2 + 0.22;
@@ -784,7 +845,7 @@
 
     const haloGeo = new T.RingGeometry(0.88 * scale, 1.08 * scale, 28);
     const haloMat = new T.MeshBasicMaterial({
-      color: useEagleRing ? '#45c4ff' : '#ff962e', transparent: true, opacity: 0.68, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      color: isAxe ? '#ffe570' : isEagle ? '#45c4ff' : '#ff962e', transparent: true, opacity: 0.68, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const halo = new T.Mesh(haloGeo, haloMat);
     halo.rotation.x = -Math.PI / 2 + 0.22;
@@ -802,6 +863,7 @@
       group, disc, halo, geos: [discGeo, haloGeo], mats: [discMat, haloMat, shMat],
       x: originX + dirX * 0.6, z: originZ + dirZ * 0.6,
       dirX, dirZ, perpX, perpZ, curveSign, hitRadius: 1.38 * scale,
+      isThunderAxe: isAxe,
       phase: 'out', timer: 0,
       outDuration: studioPreview ? 0.48 : 0.44,
       hoverDuration: 0.28 + state.build.boomRank * 0.08,
@@ -828,6 +890,7 @@
     trim.position.y = 0.55;
     group.add(trim);
 
+    // Tall golden sky-beam so the player spots the chest instantly across the arena!
     const beamGeo = new T.CylinderGeometry(0.18, 0.58, 9, 16, 1, true);
     beamGeo.translate(0, 4.5, 0);
     const beamMat = new T.MeshBasicMaterial({
@@ -882,7 +945,7 @@
     });
   }
 
-  // ---- Flexible Telegraphs ----
+  // ---- Flexible Telegraphs (Circle, Cone Sector, Charge Corridor) ----
   function createCircleTelegraph(x, z, radius) {
     const group = new T.Group();
     group.position.set(x, 0.04, z);
@@ -956,14 +1019,15 @@
   // ---- Game State ----
   const keys = new Set();
   const touchStick = { active: false, id: null, x: 0, y: 0, cx: 0, cy: 0 };
+  const isTouchDevice = matchMedia('(pointer: coarse)').matches;
   const mouse = { ndcX: 0, ndcY: 0, worldX: 3, worldZ: 0, down: false };
   const raycaster = new T.Raycaster();
   const groundPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
   const rayHit = new T.Vector3();
 
   const state = {
-    mode: 'menu',
-    runMode: 'standard',
+    mode: 'menu', // 'menu' | 'playing' | 'upgrade' | 'paused' | 'ended' | 'studio' | 'base'
+    runMode: 'standard', // 'standard' | 'endless'
     difficultyId: save.selectedDifficulty || 'standard',
     heroId: 'yanlong',
     controlMode: 'auto',
@@ -1095,7 +1159,7 @@
     syncHud();
   }
 
-  // ---- Light-Shadow Base ----
+  // ---- Light-Shadow Base (魔灵石图鉴 / 光影天赋 / 特摄战场切换) ----
   let modeBeforeBase = 'menu';
 
   function syncStoneDisplays() {
@@ -1149,6 +1213,7 @@
       rb.innerHTML = `<span>出战 <b>${save.runsPlayed || 0}</b> 局</span><span>通关 <b>${save.runsWon || 0}</b> 次</span><span>累计封印 <b>${save.totalSealed || 0}</b> 石</span><span>最高连击 <b>${save.bestCombo || 0} HIT</b></span><span>无尽最长 <b>${tStr}</b></span>`;
     }
 
+    // 1. Bestiary (魔灵石图鉴)
     const bHost = $('base-panel-bestiary');
     bHost.replaceChildren();
     for (const item of Base.BESTIARY) {
@@ -1165,6 +1230,7 @@
       bHost.appendChild(card);
     }
 
+    // 2. Permanent Talents (光影天赋强化)
     const tHost = $('base-panel-talents');
     tHost.replaceChildren();
     for (const tl of Base.TALENTS) {
@@ -1195,6 +1261,7 @@
       tHost.appendChild(card);
     }
 
+    // 3. Arenas (三大特摄战场切换)
     const aHost = $('base-panel-arenas');
     aHost.replaceChildren();
     for (const ar of Base.ARENAS) {
@@ -1270,7 +1337,7 @@
     setTimeout(() => el.classList.remove('is-visible'), duration * 1000);
   }
 
-  // ---- Upgrade Panel (五行光影帖 / 风险契约 / Banish / 跳过) ----
+  // ---- Upgrade Panel (五行光影帖 & 相生共鸣) ----
   function renderBuildStrip() {
     const wxBar = $('wuxing-bar');
     if (wxBar) {
@@ -1380,6 +1447,7 @@
     const item = state.upgradeOffers[index];
     if (!item) return;
 
+    // Banish mode: permanently exclude this card for the rest of the run and deal a fresh replacement into its slot!
     if (state.banishMode && state.banishesLeft > 0) {
       state.banishedIds.add(item.id);
       state.banishesLeft--;
@@ -1426,6 +1494,7 @@
     if (state.xp >= state.xpNeed) {
       state.xp -= state.xpNeed;
       state.level++;
+      // 微调前 12 级经验曲线，让 150 秒一局稳稳升到 LV.12~14 完整体验超进化与五行共鸣
       state.xpNeed = Math.round(8 + state.level * 4.2 + state.level * state.level * 0.28);
       openUpgradePanel();
     }
@@ -1560,7 +1629,7 @@
       for (let i = 0; i < 5; i++) spawnEnemy('grunt', (i / 5) * Math.PI * 2 + 0.3);
       triggerBanner(`${cfg.shortTitle} · 合体！`, 1.0);
       spawnRingVfx(0, 0, 4.5, cfg.glowColor, 0.55);
-      showToast(`操控 ${cfg.name}（${diffCfg().name}）迎战异能兽，150 秒后黑魔兽降临！`, 3.4);
+      showToast(`操控 ${cfg.name} 迎战经典异能兽，150 秒后黑魔兽降临！`, 3.4);
       canvas.focus({ preventScroll: true });
     }
     syncHud();
@@ -1643,7 +1712,7 @@
     e.eliteHalo = { mesh: halo, geo: haloGeo, mat: haloMat };
 
     triggerBanner(`${label} 现身！`, 1.15);
-    showToast('打至虚弱后靠近或攻击，即可触发「封」字光帖封印魔灵石！', 3.5);
+    showToast(`打至虚弱后靠近或攻击，即可触发「封」字光帖封印魔灵石！`, 3.5);
     sfx.bossSpawn();
     return e;
   }
@@ -1658,6 +1727,7 @@
 
     const sx = e.x, sz = e.z, ename = e.eliteName || '精英异能兽';
     const floatH = e.rig.baseHeight * 1.1;
+    // 先摘模型再跑特效/存档：任何一步抛异常都不会留下僵尸怪
     if (e.eliteHalo) { e.eliteHalo.geo.dispose(); e.eliteHalo.mat.dispose(); e.eliteHalo = null; }
     scene.remove(e.rig.root);
     e.rig.dispose();
@@ -1674,6 +1744,7 @@
     spawnFloatText(sx, floatH, sz, '魔灵石封印!', 'is-crit');
     sfx.evolution();
 
+    // Glowing Shadow Stone zips straight into Yanlong's belt and rewards bonus Wu-Xing seal!
     spawnSealOrb(sx, sz, () => {
       addEnergy(35);
       state.hp = Math.min(state.maxHp, state.hp + 20);
@@ -1686,6 +1757,7 @@
     state.bossSealMode = false;
     state.endlessTier++;
     const boss = spawnEnemy('boss', -Math.PI / 2);
+    // 固定难度血量（彻底取消 DPS 橡皮筋）：胡牌就能爽快秒杀，构筑弱就需要硬实力周旋
     state.bossFightStart = state.elapsed;
     state.bossFightSec = 0;
 
@@ -1746,11 +1818,13 @@
   function damageEnemy(e, dmg, knock = 3.2, heavy = false, fromUltimate = false, fromChain = false) {
     if (e.hp <= 0) return;
 
+    // Elite Sealing Climax: hitting a weakened Elite immediately seals its Shadow Stone!
     if (e.isElite && e.weakened) {
       sealEliteBeast(e);
       return;
     }
 
+    // Boss Sealing Climax: when Boss is weakened, R 封魔斩 seals it instantly!
     if (e.isBoss && e.weakened) {
       if (fromUltimate) {
         e.hp = 0;
@@ -1763,6 +1837,7 @@
       return;
     }
 
+    // Metal · Snow-Mastiff Crit & Risk Pact Crit + Permanent Light-Shadow Power Talent!
     const b = state.build;
     dmg *= Base.getTalentBonuses(save).damageMult * b.riskDmgMult;
     let isCrit = heavy;
@@ -1793,8 +1868,12 @@
     spawnSparks(e.x, e.z, isCrit ? '#ffdf66' : '#ff8c38', isCrit ? 7 : 4);
     addEnergy(isCrit ? 3.5 : 2.2);
 
+    // Trigger Elite Weakened State at <= 22% HP (or immediate seal on R!)
     if (e.isElite && !e.weakened && e.hp <= e.maxHp * 0.22) {
-      if (fromUltimate) { sealEliteBeast(e); return; }
+      if (fromUltimate) {
+        sealEliteBeast(e);
+        return;
+      }
       e.hp = Math.max(1, Math.round(e.maxHp * 0.16));
       e.weakened = true;
       e.state = 'weakened';
@@ -1806,8 +1885,13 @@
       return;
     }
 
+    // Trigger Boss Weakened State at <= 15% HP (or immediate seal if hit by R below 22%!)
     if (e.isBoss && !e.weakened && e.hp <= e.maxHp * (fromUltimate ? 0.22 : 0.15)) {
-      if (fromUltimate) { e.hp = 0; sealBossVictory(e); return; }
+      if (fromUltimate) {
+        e.hp = 0;
+        sealBossVictory(e);
+        return;
+      }
       e.hp = Math.max(1, Math.round(e.maxHp * 0.12));
       e.weakened = true;
       state.bossSealMode = true;
@@ -1825,6 +1909,7 @@
     if (e.hp <= 0 && !e.isBoss && !e.isElite) {
       e.hp = 0;
       state.kills++;
+      // 先把模型从场景摘掉，再跑特效/存档：任何一步抛异常都不会留下僵尸怪
       scene.remove(e.rig.root);
       e.rig.dispose();
       if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
@@ -1842,6 +1927,7 @@
     save.stones += stoneReward;
     state.bossFightSec = state.bossFightStart > 0 ? state.elapsed - state.bossFightStart : 0;
     const bx = boss.x, bz = boss.z;
+    // 先摘模型再跑特效/存档：任何一步抛异常都不会留下僵尸怪
     scene.remove(boss.rig.root);
     boss.rig.dispose();
     if (boss.telegraph) { boss.telegraph.dispose(); boss.telegraph = null; }
@@ -1869,6 +1955,7 @@
     const p = state.player;
     const b = state.build;
     if (state.mode !== 'playing') return;
+    // 纯时间轴 + 难度档位成长（彻底取消敌伤吃玩家等级，升级永远是正向变强！）
     const diff = diffCfg();
     const timeThreat = 1 + Math.min(1.15, (state.elapsed / 150) * 1.15);
     const dr = clamp(b.damageReduction || 0, 0, DAMAGE_REDUCTION_CAP);
@@ -1884,6 +1971,7 @@
       return;
     }
 
+    // Water · Black-Rhino Shield：吸收固定数值（不再整次免疫），超出部分照常扣血
     if ((b.waterShield > 0 || state.heroId === 'heixi') && p.shieldReady) {
       p.shieldReady = false;
       const baseCd = b.waterShield >= 3 ? 8 : b.waterShield >= 2 ? 10 : 12;
@@ -1906,11 +1994,13 @@
         const alive = enemies.filter(e => e.hp > 0);
         for (let k = 0; k < Math.min(4, alive.length); k++) spawnFlameArrow(p.x, p.z, alive[k], 0);
       }
+      // Resonance: 金生水 · 雷瀑护铠!
       if (b.resMetalWater) {
         triggerChainLightning(p.x, p.z, null, 5, 42);
         spawnFloatText(p.x, 2.8, p.z, '雷瀑反击!', 'is-crit');
       }
       sfx.perfectEvade();
+      // 吸收不完的部分继续结算，不给无敌帧
       if (dmg <= 0) return;
     }
 
@@ -1951,6 +2041,7 @@
     const arcBonus = 1 + b.bladeArc * 0.14 + (b.evoBlade ? 0.22 : 0);
     const reach = (isFinisher ? cfg.reach + 0.55 : cfg.reach) * arcBonus;
     const arc = Math.min(Math.PI * 1.65, (isFinisher ? 2.4 : 1.85) * (1 + b.bladeArc * 0.08));
+    // 伤害乘区封顶：slashDamage 无论叠多少层卡，实际生效不超过 SLASH_DAMAGE_CAP
     const dmg = (isFinisher ? 34 : 21) * Math.min(b.slashDamage, SLASH_DAMAGE_CAP) * (state.heroId === 'heixi' ? 1.15 : 1.0);
 
     p.aimAngle = angle;
@@ -1958,6 +2049,7 @@
     p.pose = 'attack';
     p.poseTimer = isFinisher ? 0.24 : 0.18;
     const haste = getComboTier().hasteMult * (b.bladeArc >= 3 ? 0.84 : 1.0) * (b.woodWind >= 2 ? 0.86 : 1.0) * (b.resWoodFire ? 0.82 : 1.0) * (b.resWaterWood ? 0.84 : 1.0) * b.riskHasteMult;
+    // 攻速乘区下限：叠再多层也不会快过 HASTE_FLOOR
     p.attackCd = (isFinisher ? cfg.attackCd + 0.1 : cfg.attackCd) * Math.max(HASTE_FLOOR, haste);
 
     heroGlow.intensity = isFinisher ? 5.6 : 4.6;
@@ -1967,7 +2059,9 @@
     }
     sfx.slash(state.comboStage);
 
+    // Hero-specific melee wave & evolution payoffs!
     if (state.heroId === 'heixi' && b.evoBlade) {
+      // 黑犀进化：怒海流星三叉戟 — 每次普攻三向扇形寒水枪芒!
       [-0.3, 0, 0.3].forEach(off => spawnSwordWave(p.x, p.z, angle + off, dmg * 0.72, 1.32, true));
     } else if ((b.bladeArc >= 1 && isFinisher) || b.bladeArc >= 2 || b.evoBlade) {
       spawnSwordWave(p.x, p.z, angle, dmg * 0.72, b.evoBlade ? 1.45 : 1.0 + b.bladeArc * 0.12, b.evoBlade);
@@ -1975,7 +2069,7 @@
     if (isFinisher && b.wxFire > 0) {
       spawnBurnZone(p.x + Math.cos(angle) * 2.0, p.z + Math.sin(angle) * 2.0, 2.3 + b.wxFire * 0.6, 3.2);
     }
-    if (isFinisher && b.earthQuake > 0) {
+    if (isFinisher && (b.earthQuake > 0 || (state.heroId === 'dihu' && b.bladeArc >= 3))) {
       triggerEarthQuake(p.x + Math.cos(angle) * 1.8, p.z + Math.sin(angle) * 1.8);
     }
     if (b.evoBlade && state.comboStage === 2) {
@@ -1984,6 +2078,9 @@
         if (e.hp > 0 && Math.hypot(e.x - p.x, e.z - p.z) <= 5.2 + e.radius) {
           damageEnemy(e, dmg * 0.65, 5.5, true);
         }
+      }
+      if (state.heroId === 'xueao') {
+        triggerChainLightning(p.x, p.z, null, 4, dmg * 0.75);
       }
     }
 
@@ -2028,6 +2125,7 @@
     p.pose = 'run'; p.poseTimer = 0.22; p.dashGhostTimer = 0;
     spawnRingVfx(p.x, p.z, 1.45, cfg.glowColor, 0.28);
 
+    // Wind-Eagle innate wind blades (+ Wood seal bonus!)
     if (b.woodWind > 0 || state.heroId === 'fengying') {
       const baseAng = Math.atan2(p.dashDz, p.dashDx);
       const count = b.woodWind >= 2 ? 5 : (b.woodWind >= 1 ? 3 : 2);
@@ -2037,6 +2135,7 @@
         spawnWindBlade(p.x, p.z, baseAng + off, 18 + b.woodWind * 8, b.resWoodFire);
       }
     }
+    // Black-Rhino innate heavy water-step shockwave!
     if (state.heroId === 'heixi') {
       spawnRingVfx(p.x, p.z, 3.2, '#45b8ff', 0.34);
       for (const e of enemies) {
@@ -2045,6 +2144,24 @@
           damageEnemy(e, 14, 4.5, false, false, true);
         }
       }
+    }
+    // Earth-Tiger innate seismic pull leap!
+    if (state.heroId === 'dihu') {
+      spawnRingVfx(p.x, p.z, 3.6, '#f5a623', 0.34);
+      for (const e of enemies) {
+        if (e.hp > 0 && !e.weakened) {
+          const d = Math.hypot(e.x - p.x, e.z - p.z);
+          if (d <= 3.8 + e.radius) {
+            if (!e.isBoss && d > 0.6) { e.vx += ((p.x - e.x) / d) * 3.8; e.vz += ((p.z - e.z) / d) * 3.8; }
+            damageEnemy(e, 15, 0, false, false, true);
+          }
+        }
+      }
+    }
+    // Snow-Mastiff innate thunder stomp!
+    if (state.heroId === 'xueao') {
+      spawnRingVfx(p.x, p.z, 3.4, '#ffe570', 0.34);
+      triggerChainLightning(p.x, p.z, null, 3, 22);
     }
     if (b.resWoodFire) spawnBurnZone(p.x, p.z, 2.2, 3.6);
     sfx.dash();
@@ -2059,6 +2176,7 @@
     p.facingSign = Math.cos(angle) >= 0 ? 1 : -1;
 
     if (state.heroId === 'fengying') {
+      // 风鹰侠 E：亲自换手举起「风鹰弩」穿透穿风箭齐射！
       p.boomCd = (b.boomRank >= 1 ? 2.1 : 2.7) * b.riskCdMult;
       p.pose = 'bow'; p.poseTimer = 0.45;
       heroGlow.intensity = 6.0;
@@ -2078,6 +2196,9 @@
     }
 
     if (state.heroId === 'heixi') {
+      // 黑犀侠 E：亲自换手举起「水甲盾」展开护盾并震出 360° 狂瀑寒水波！
+      // 改前：每次直接 shieldReady = true（冷却 2.9s 可无限刷护盾）+ 无条件回 12~18 血
+      // 现在：不再直接重置水甲（只缩短剩余冷却 2 秒），回血改成需要 boomRank 支撑的小额
       p.boomCd = (b.boomRank >= 1 ? 2.9 : 3.8) * b.riskCdMult;
       p.pose = 'bow'; p.poseTimer = 0.52;
       if (!p.shieldReady) p.shieldCd = Math.max(0, p.shieldCd - 2);
@@ -2105,6 +2226,49 @@
       return;
     }
 
+    if (state.heroId === 'dihu') {
+      // 地虎侠 E：亲自换手「裂地爪」释放多道金岩虎爪波 + 震地聚怪！
+      p.boomCd = (b.boomRank >= 1 ? 2.3 : 3.0) * b.riskCdMult;
+      p.pose = 'bow'; p.poseTimer = 0.46;
+      heroGlow.intensity = 6.4;
+      const claws = b.boomRank >= 3 ? 7 : b.boomRank >= 1 ? 5 : 3;
+      const clawDmg = 26 + b.boomRank * 9;
+      for (let i = 0; i < claws; i++) {
+        const off = (i - (claws - 1) / 2) * 0.2;
+        spawnSwordWave(p.x, p.z, angle + off, clawDmg, 1.15, true);
+      }
+      if (b.boomRank >= 2) {
+        triggerEarthQuake(p.x + Math.cos(angle) * 2.4, p.z + Math.sin(angle) * 2.4);
+        state.hp = Math.min(state.maxHp, state.hp + 8);
+      } else {
+        spawnRingVfx(p.x + Math.cos(angle) * 2.0, p.z + Math.sin(angle) * 2.0, 3.4, '#f5a623', 0.34);
+      }
+      if (b.evoRanged) {
+        addEnergy(12);
+        const alive = enemies.filter(e => e.hp > 0);
+        for (let k = 0; k < Math.min(4, alive.length); k++) spawnFlameArrow(p.x, p.z, alive[k], 1);
+      }
+      sfx.slash(2);
+      return;
+    }
+
+    if (state.heroId === 'xueao') {
+      // 雪獒侠 E：亲自换手「震雷锁链斧」甩出旋转金银雷斧，悬停期间劈出连锁天雷！
+      p.boomCd = (b.boomRank >= 1 ? 2.55 : 3.25) * b.riskCdMult;
+      p.pose = 'bow'; p.poseTimer = 0.46;
+      heroGlow.intensity = 6.6;
+      if (b.boomRank >= 2 || b.evoRanged) {
+        launchBoomerang(p.x, p.z, angle - 0.26, 1, false, 'thunderAxe');
+        launchBoomerang(p.x, p.z, angle + 0.26, -1, false, 'thunderAxe');
+      } else {
+        launchBoomerang(p.x, p.z, angle, 1, false, 'thunderAxe');
+      }
+      spawnRingVfx(p.x, p.z, 1.8, '#ffe570', 0.28);
+      sfx.boomerangThrow();
+      return;
+    }
+
+    // 炎龙侠 E：真·弧线折返烈焰回旋镖！
     p.boomCd = (b.boomRank >= 1 ? 2.45 : 3.15) * b.riskCdMult;
     p.pose = 'attack'; p.poseTimer = 0.28;
     heroGlow.intensity = 5.4;
@@ -2147,6 +2311,7 @@
     spawnRingVfx(p.x, p.z, isLavaPunch ? 3.8 : 2.2, '#ffe066', 0.3);
     sfx.flamePunch();
 
+    // Sequential Fire Pillars along punch trajectory if punchRank >= 1
     const pillarCount = b.punchRank > 0 ? 1 + b.punchRank : 0;
     for (let k = 1; k <= pillarCount; k++) {
       const px = startX + dx * (k * 2.1);
@@ -2186,7 +2351,21 @@
     for (const r of rifts) {
       if (r.hp > 0 && Math.hypot(r.x - p.x, r.z - p.z) <= 5.2) damageRift(r, punchDmg);
     }
-    if (b.earthQuake > 0) triggerEarthQuake(p.x, p.z);
+    if (b.earthQuake > 0 || state.heroId === 'dihu') {
+      if (state.heroId === 'dihu' && b.earthQuake === 0) {
+        spawnRingVfx(p.x, p.z, 4.0, '#f5a623', 0.38);
+      } else {
+        triggerEarthQuake(p.x, p.z);
+      }
+    }
+    if (state.heroId === 'dihu' && b.evoRanged) {
+      addEnergy(12);
+      const alive = enemies.filter(e => e.hp > 0);
+      for (let k = 0; k < Math.min(4, alive.length); k++) spawnFlameArrow(p.x, p.z, alive[k], 1);
+    }
+    if (state.heroId === 'xueao') {
+      triggerChainLightning(p.x, p.z, null, b.punchRank >= 2 ? 5 : 3, 36 + b.punchRank * 10);
+    }
   }
 
   function triggerUltimate() {
@@ -2208,6 +2387,7 @@
 
   function executeUltimateBlast() {
     const p = state.player;
+    const b = state.build;
     state.shake = 0.74;
     state.hitstop = 0.068;
     heroGlow.intensity = 10.8;
@@ -2217,6 +2397,7 @@
     spawnRingVfx(p.x, p.z, 7.8, '#ffe170', 0.46);
     sfx.ultBoom();
 
+    // 封魔斩 clears small-skill cooldowns slightly for aggressive combo flow!
     p.dashCd = 0; p.boomCd = Math.min(p.boomCd, 0.5); p.punchCd = Math.min(p.punchCd, 0.5);
 
     const ultDmg = 165;
@@ -2267,7 +2448,7 @@
       const rank = state.build.ranks[item.id] || 0;
       if (!rank) continue;
       const chip = document.createElement('span');
-      chip.className = 'build-chip' + (item.isEvolution ? ' is-evo' : '') + (item.isRisk ? ' is-risk' : '');
+      chip.className = 'build-chip' + (item.isEvolution ? ' is-evo' : '');
       chip.innerHTML = `<b>${item.icon}</b>${item.name}${item.maxRank > 1 ? ` Lv.${rank}` : ''}`;
       rb.appendChild(chip);
     }
@@ -2397,6 +2578,7 @@
       if (state.crystalStreakTimer <= 0) state.crystalStreak = 0;
     }
 
+    // Periodic Field Power-ups: 禅定印 (4.2s time-freeze) & 光影磁吸核 (map-wide crystal vacuum!)
     state.fieldItemTimer -= dt;
     if (state.fieldItemTimer <= 0 && fieldItems.length < 2) {
       state.fieldItemTimer = 28;
@@ -2415,6 +2597,7 @@
     p.poseTimer = Math.max(0, p.poseTimer - dt);
     p.flashTimer = Math.max(0, p.flashTimer - rawDt);
 
+    // Movement / Dash (track real velocity p.vx/p.vz for enemy predictive lead!)
     const mv = readMoveInput();
     const prevX = p.x, prevZ = p.z;
     if (p.dashTimer > 0) {
@@ -2441,12 +2624,14 @@
       p.vz = (p.z - prevZ) / dt;
     }
 
+    // Black-Rhino Water Shield Recharge (also innate for 黑犀侠!)
     if ((b.waterShield > 0 || state.heroId === 'heixi') && !p.shieldReady) {
       p.shieldCd -= dt;
       if (p.shieldCd <= 0) {
         p.shieldReady = true;
         spawnRingVfx(p.x, p.z, 2.2, '#45b8ff', 0.34);
         if (b.evoFortress) {
+          // 改前：每次刷新回 10 血（冷却 3.25s 时约 3 HP/s）；现在冷却下限 6s，回血降到 5
           state.hp = Math.min(state.maxHp, state.hp + 5);
           const alive = enemies.filter(e => e.hp > 0);
           for (let k = 0; k < Math.min(4, alive.length); k++) spawnFlameArrow(p.x, p.z, alive[k], 0);
@@ -2459,6 +2644,7 @@
 
     if (p.poseTimer <= 0) p.pose = mv.len > 0.1 ? 'run' : 'idle';
 
+    // Auto vs Manual Slash
     updateMouseWorld();
     if (state.controlMode === 'manual') {
       const aimAng = Math.atan2(mouse.worldZ - p.z, mouse.worldX - p.x);
@@ -2480,6 +2666,7 @@
       }
     }
 
+    // Option 2: 烈焰弓 — Yanlong himself switches into drawn Flame Bow pose & fires homing arrows!
     if (b.bowRank > 0 && enemies.length > 0) {
       state.bowTimer -= dt;
       if (state.bowTimer <= 0) {
@@ -2505,6 +2692,7 @@
       }
     }
 
+    // Wind-Eagle Passive Weapon: 双银风鹰环自动投掷 (fy_ring!)
     if (b.fyRingRank > 0 && enemies.length > 0) {
       state.fyRingTimer -= dt;
       if (state.fyRingTimer <= 0) {
@@ -2520,6 +2708,7 @@
       }
     }
 
+    // Passive Weapon: 焚影护体火环 / 怒海寒涡 (fire_aura / hx_aura)
     if (b.auraRank > 0) {
       const auraR = 2.6 + b.auraRank * 0.55;
       state.auraTick -= dt;
@@ -2534,25 +2723,30 @@
       }
     }
 
+    // Supply Chests at 45s & 105s
     if (state.chestIdx < state.chestMarks.length && state.elapsed >= state.chestMarks[state.chestIdx]) {
       state.chestIdx++;
       spawnSupplyChest();
     }
 
+    // Shadow Rifts at 28s, 72s, 118s
     if (state.riftIdx < state.riftMarks.length && state.elapsed >= state.riftMarks[state.riftIdx]) {
       state.riftIdx++;
       spawnShadowRift();
     }
 
+    // Elite Yineng Beasts at 55s & 110s (can be sealed into Shadow Stones!)
     if (state.eliteIdx < state.eliteMarks.length && state.elapsed >= state.eliteMarks[state.eliteIdx].time) {
       const em = state.eliteMarks[state.eliteIdx++];
       spawnEliteEnemy(em.kind, em.name);
     }
 
+    // Boss Spawn (at 150s in Standard, and cycling every 75s in Endless Mode!)
     if (!state.bossSpawned && state.elapsed >= state.nextBossTime) {
       spawnBoss();
     }
 
+    // Wave Enemy Spawner (scaled cleanly by selected difficulty tier!)
     const diff = diffCfg();
     const wave = state.bossSpawned ? 4 : state.elapsed < 45 ? 1 : state.elapsed < 90 ? 2 : 3;
     state.spawnTimer -= dt;
@@ -2571,6 +2765,7 @@
       state.spawnTimer = baseCd / diff.hordeMult;
     }
 
+    // Update Enemies & Boss AI (FROZEN SOLID during 禅定印 time-freeze!)
     const enemyDt = state.zenTimer > 0 ? 0 : dt;
     for (const e of enemies) {
       if (e.hp <= 0) continue;
@@ -2588,7 +2783,9 @@
       if (e.weakened) {
         e.facingSign = dx >= 0 ? 1 : -1;
         World.resolveCollision(e, e.radius * 0.7, arena);
-        if (e.isElite && dist < 2.9) sealEliteBeast(e);
+        if (e.isElite && dist < 2.9) {
+          sealEliteBeast(e);
+        }
         continue;
       }
 
@@ -2599,8 +2796,11 @@
 
       if (e.state !== 'windup') e.facingSign = dx >= 0 ? 1 : -1;
 
-      if (e.isBoss) updateBossBehavior(e, enemyDt, dx, dz, dist);
-      else updateRegularEnemy(e, enemyDt, dx, dz, dist);
+      if (e.isBoss) {
+        updateBossBehavior(e, enemyDt, dx, dz, dist);
+      } else {
+        updateRegularEnemy(e, enemyDt, dx, dz, dist);
+      }
 
       World.resolveCollision(e, e.radius * 0.7, arena);
     }
@@ -2608,6 +2808,8 @@
     for (let i = enemies.length - 1; i >= 0; i--) {
       const en = enemies[i];
       if (en.hp > 0) continue;
+      // 兜底：任何路径下 hp 归零但模型还挂在场景里的敌人，一律清掉模型，
+      // 否则会留下一个打不了、不会动的僵尸怪
       try {
         if (en.rig && en.rig.root && en.rig.root.parent) {
           scene.remove(en.rig.root);
@@ -2615,10 +2817,11 @@
         }
         if (en.telegraph) { en.telegraph.dispose(); en.telegraph = null; }
         if (en.eliteHalo) { en.eliteHalo.geo.dispose(); en.eliteHalo.mat.dispose(); en.eliteHalo = null; }
-      } catch {}
+      } catch (err) { /* 清理失败不影响主循环 */ }
       enemies.splice(i, 1);
     }
 
+    // Update Wood Wind Blades (风鹰穿风刃)
     for (let i = windBlades.length - 1; i >= 0; i--) {
       const wb = windBlades[i];
       wb.life -= dt;
@@ -2639,9 +2842,12 @@
           damageRift(r, wb.dmg);
         }
       }
-      if (wb.life <= 0) { scene.remove(wb.group); wb.geo.dispose(); wb.mat.dispose(); windBlades.splice(i, 1); }
+      if (wb.life <= 0) {
+        scene.remove(wb.group); wb.geo.dispose(); wb.mat.dispose(); windBlades.splice(i, 1);
+      }
     }
 
+    // Update Shadow Rifts (影界裂隙)
     for (let i = rifts.length - 1; i >= 0; i--) {
       const r = rifts[i];
       if (r.hp <= 0) { rifts.splice(i, 1); continue; }
@@ -2659,6 +2865,7 @@
       }
     }
 
+    // Update Flying Sealed Shadow Stones (魔灵石飞入炎龙腰带!)
     for (let i = sealOrbs.length - 1; i >= 0; i--) {
       const orb = sealOrbs[i];
       orb.timer += dt;
@@ -2686,6 +2893,7 @@
       orb.mesh.position.set(orb.x, orb.y, orb.z);
     }
 
+    // Update Piercing Sword Waves
     for (let i = swordWaves.length - 1; i >= 0; i--) {
       const w = swordWaves[i];
       w.life -= dt;
@@ -2699,9 +2907,12 @@
           damageEnemy(e, w.dmg, 2.2, false);
         }
       }
-      if (w.life <= 0) { scene.remove(w.group); w.geo.dispose(); w.mat.dispose(); swordWaves.splice(i, 1); }
+      if (w.life <= 0) {
+        scene.remove(w.group); w.geo.dispose(); w.mat.dispose(); swordWaves.splice(i, 1);
+      }
     }
 
+    // Update Homing Flame Bow Arrows
     for (let i = arrows.length - 1; i >= 0; i--) {
       const ar = arrows[i];
       ar.life -= dt;
@@ -2736,9 +2947,12 @@
           else { ar.life = 0; break; }
         }
       }
-      if (ar.life <= 0) { scene.remove(ar.group); ar.geos.forEach(g => g.dispose()); ar.mats.forEach(m => m.dispose()); arrows.splice(i, 1); }
+      if (ar.life <= 0) {
+        scene.remove(ar.group); ar.geos.forEach(g => g.dispose()); ar.mats.forEach(m => m.dispose()); arrows.splice(i, 1);
+      }
     }
 
+    // Update Burn Zones
     for (let i = burnZones.length - 1; i >= 0; i--) {
       const bz = burnZones[i];
       bz.life -= dt;
@@ -2752,9 +2966,12 @@
           }
         }
       }
-      if (bz.life <= 0) { scene.remove(bz.mesh); bz.geo.dispose(); bz.mat.dispose(); burnZones.splice(i, 1); }
+      if (bz.life <= 0) {
+        scene.remove(bz.mesh); bz.geo.dispose(); bz.mat.dispose(); burnZones.splice(i, 1);
+      }
     }
 
+    // Update Supply Chests
     for (let i = chests.length - 1; i >= 0; i--) {
       const ch = chests[i];
       ch.group.rotation.y += dt * 1.4;
@@ -2769,6 +2986,7 @@
       }
     }
 
+    // Update Field Power-ups (禅定印 4.2s Time-Freeze & 光影磁吸核 Map-wide Crystal Vacuum!)
     for (let i = fieldItems.length - 1; i >= 0; i--) {
       const fi = fieldItems[i];
       fi.core.rotation.y += dt * 3.2;
@@ -2792,6 +3010,7 @@
       }
     }
 
+    // Update Enemy Projectiles (also frozen during 禅定印!)
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const pr = projectiles[i];
       if (state.zenTimer <= 0) {
@@ -2805,6 +3024,7 @@
       if (pr.life <= 0) { scene.remove(pr.mesh); projectiles.splice(i, 1); }
     }
 
+    // Update Cyan XP Crystals (includes Permanent Magnet & Global Vacuum!)
     const bonuses = Base.getTalentBonuses(save);
     const magnetR = state.vacuumTimer > 0 ? 90 : (5.2 + b.woodWind * 1.1 + bonuses.bonusMagnet);
     for (let i = crystals.length - 1; i >= 0; i--) {
@@ -2845,6 +3065,7 @@
         e.state = 'recover'; e.stateTimer = 0.42;
         e.attackCd = e.kind === 'brute' ? 2.0 : e.kind === 'ranger' ? 1.85 : 1.15;
         if (e.kind === 'ranger') {
+          // 魔蛛兽：预判玩家移动提前量 + 60 秒后（或困难/噩梦开局）三连扇形封路散射！
           const boltSpeed = diff.id === 'nightmare' ? 9.4 : 8.4;
           const leadT = clamp(dist / boltSpeed, 0.1, 0.48);
           const aimX = p.x + (p.vx || 0) * leadT - e.x;
@@ -2862,6 +3083,7 @@
           sfx.slam();
           if (Math.hypot(p.x - e.slamX, p.z - e.slamZ) <= e.slamRadius) hurtPlayer(22);
         } else {
+          // 鳄鱼兽：顺着目标落点快速扑咬，逼出闪避与完美闪避！
           const ldx = e.slamX - e.x, ldz = e.slamZ - e.z;
           const lLen = Math.hypot(ldx, ldz) || 1;
           e.vx += (ldx / lLen) * 6.8; e.vz += (ldz / lLen) * 6.8;
@@ -2908,6 +3130,7 @@
 
   function updateBossBehavior(e, dt, dx, dz, dist) {
     const p = state.player;
+    // 二阶段：血量降到 50% 以下进入狂暴，招式加速、弹幕加密、顺序随机
     if (!e.phase2 && e.hp > 0 && e.hp <= e.maxHp * 0.5) {
       e.phase2 = true;
       triggerBanner('黑 魔 兽 · 狂 暴 ！', 1.4);
@@ -2928,6 +3151,7 @@
         e.attackCd = e.phase2 ? 1.15 : 1.9;
 
         if (e.bossAttackKind === 'cone') {
+          // 110° Shadow Greatsword Cleave
           spawnSlashVfx(e.x, e.z, e.bossAngle, 6.8, 1.95, true);
           state.shake = Math.max(state.shake, 0.36);
           sfx.slam();
@@ -2935,6 +3159,7 @@
           const dot = ((p.x - e.x) * Math.cos(e.bossAngle) + (p.z - e.z) * Math.sin(e.bossAngle)) / (dNow || 1);
           if (dNow <= 6.9 && dot > Math.cos(1.0)) hurtPlayer(e.phase2 ? 30 : 24);
         } else if (e.bossAttackKind === 'charge') {
+          // High-speed Shadow Corridor Charge!
           const cdx = Math.cos(e.bossAngle), cdz = Math.sin(e.bossAngle);
           const startX = e.x, startZ = e.z;
           e.x += cdx * 9.5;
@@ -2947,6 +3172,7 @@
           const side = Math.abs(-px * cdz + pz * cdx);
           if (along >= -0.5 && along <= 10.2 && side <= 1.8) hurtPlayer(e.phase2 ? 32 : 26);
         } else {
+          // Radial Shadow Plasma Nova + Summon Grunts
           spawnRingVfx(e.x, e.z, 4.6, '#d946ef', 0.45);
           sfx.bossSpawn();
           const boltCount = e.phase2 ? 16 : 10;
@@ -2968,6 +3194,7 @@
       if (e.attackCd <= 0 && dist < 12.5) {
         const patterns = ['cone', 'charge', 'nova'];
         if (e.phase2) {
+          // 狂暴后招式随机，且不连续重复同一招
           let next = patterns[Math.floor(Math.random() * patterns.length)];
           if (next === e.bossAttackKind) next = patterns[(patterns.indexOf(next) + 1) % patterns.length];
           e.bossAttackKind = next;
@@ -3054,10 +3281,15 @@
     heroGlow.position.set(p.x, 1.5, p.z + 0.4);
     heroGlow.intensity += (2.4 - heroGlow.intensity) * (1 - Math.exp(-dt * 8));
 
+    // Fire / Water / Earth / Metal Aura Visual Ring (adapts color to current Armor Hero!)
     if (state.mode === 'playing' && b.auraRank > 0) {
       auraGroup.visible = true;
-      auraRingOuter.material.color.set(state.heroId === 'heixi' ? '#38a8ff' : '#ff6e24');
-      auraRingInner.material.color.set(state.heroId === 'heixi' ? '#dff6ff' : '#ffe16e');
+      auraRingOuter.material.color.set(
+        state.heroId === 'heixi' ? '#e8eb38' : state.heroId === 'dihu' ? '#f59e24' : state.heroId === 'xueao' ? '#ffe570' : '#ff6e24'
+      );
+      auraRingInner.material.color.set(
+        state.heroId === 'heixi' ? '#ffffad' : state.heroId === 'dihu' ? '#fff4b2' : state.heroId === 'xueao' ? '#ffffff' : '#ffe16e'
+      );
       const auraR = 2.6 + b.auraRank * 0.6;
       auraGroup.position.set(p.x, 0.09, p.z);
       auraGroup.scale.setScalar(auraR);
@@ -3066,6 +3298,7 @@
       auraGroup.visible = false;
     }
 
+    // Black-Rhino Water Shield Visual
     waterShieldMesh.visible = state.mode === 'playing' && (b.waterShield > 0 || state.heroId === 'heixi') && p.shieldReady;
     if (waterShieldMesh.visible) {
       waterShieldMesh.position.set(p.x, 1.15 + Math.sin(nowSec * 4) * 0.08, p.z);
@@ -3073,12 +3306,14 @@
       waterShieldMesh.scale.setScalar(1 + Math.sin(nowSec * 6) * 0.04);
     }
 
+    // Remove obsolete cleaveHalo visibility check
     cleaveHalo.visible = false;
 
     if (studioDummy.root.visible) {
       studioDummy.sprite.scale.set(-1, 1 + Math.sin(nowSec * 2.6) * 0.025, 1);
     }
 
+    // Update Enemies
     for (const e of enemies) {
       e.visualFlip += (e.facingSign - e.visualFlip) * (1 - Math.exp(-dt * 18));
       const ef = Math.abs(e.visualFlip) < 0.1 ? (e.facingSign >= 0 ? 0.1 : -0.1) : e.visualFlip;
@@ -3097,6 +3332,7 @@
       e.rig.flashMat.opacity = e.flashTimer > 0 ? 0.95 : 0;
     }
 
+    // Update Spinning Curved Flame Boomerangs (Combat & Studio!)
     if (state.mode === 'playing' || state.mode === 'studio') {
       for (let i = boomerangs.length - 1; i >= 0; i--) {
         const bm = boomerangs[i];
@@ -3107,6 +3343,7 @@
         bm.trailTimer -= dt;
         if (bm.trailTimer <= 0) { bm.trailTimer = 0.032; spawnBoomerangTrail(bm.x, bm.z); }
 
+        // Evolved Boomerang sprays homing flame arrows while flying!
         if (!bm.studioPreview && b.evoRanged && enemies.length > 0) {
           bm.evoArrowTimer -= dt;
           if (bm.evoArrowTimer <= 0) {
@@ -3135,7 +3372,8 @@
           }
           if (bm.timer >= bm.outDuration) {
             bm.phase = 'hover'; bm.timer = 0; bm.hoverTick = 0;
-            spawnRingVfx(bm.x, bm.z, 2.1, '#ff942e', 0.28);
+            spawnRingVfx(bm.x, bm.z, 2.1, bm.isThunderAxe ? '#ffe570' : '#ff942e', 0.28);
+            if (!bm.studioPreview && bm.isThunderAxe) triggerChainLightning(bm.x, bm.z, null, 3, 28 + b.boomRank * 8);
             sfx.boomerangSpin();
           }
         } else if (bm.phase === 'hover') {
@@ -3190,6 +3428,7 @@
       }
     }
 
+    // Update VFX meshes
     for (let i = vfxList.length - 1; i >= 0; i--) {
       const v = vfxList[i];
       v.life -= dt;
@@ -3220,6 +3459,7 @@
       if (a.life <= 0) { scene.remove(a.mesh); a.geo.dispose(); a.mat.dispose(); afterimages.splice(i, 1); }
     }
 
+    // Camera Follow + Shake
     state.shake = Math.max(0, state.shake - dt * 2.4);
     const shakeX = (Math.random() - 0.5) * state.shake * 0.65;
     const shakeY = (Math.random() - 0.5) * state.shake * 0.45;
@@ -3244,6 +3484,7 @@
 
     renderer.render(scene, camera);
 
+    // Draw Tactical Radar Minimap during gameplay
     const mmWrap = $('minimap-wrap');
     if (mmWrap) {
       mmWrap.hidden = state.mode !== 'playing' && state.mode !== 'paused' && state.mode !== 'upgrade';
@@ -3252,6 +3493,7 @@
       }
     }
 
+    // Floating Damage Text Projection
     const proj = new T.Vector3();
     const vw = window.innerWidth, vh = window.innerHeight;
     for (let i = floaters.length - 1; i >= 0; i--) {
@@ -3295,6 +3537,7 @@
       $('clock-meta').textContent = `${tag} · ${left}s 黑魔兽 · 杀 ${state.kills}`;
     }
 
+    // Dynamic Combo Rank Badge (A / S / SS / SSS)
     const cBadge = $('combo-badge');
     const cTier = getComboTier();
     if (cBadge) {
@@ -3348,6 +3591,7 @@
     });
   });
 
+  // Mobile floating joystick, portrait rotate prompt, and circular Ultimate ring are handled cleanly by src/mobile.js
   document.querySelectorAll('[data-studio-hero]').forEach(btn => {
     btn.addEventListener('click', () => { ensureAudio(); selectHero(btn.dataset.studioHero); sfx.crystal(4); });
   });
@@ -3513,6 +3757,7 @@
   $('studio-reset-art').addEventListener('click', () => { sprites.resetHeroPose(state.heroId, 'all'); $('studio-status').textContent = `已恢复 ${heroCfg().name} 默认 2.5 头身 Q 版立绘。`; });
   $('studio-go-play').addEventListener('click', () => { ensureAudio(); resetRun('playing'); });
 
+  // ---- Resize & RAF Loop ----
   function handleResize() {
     const w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false);
