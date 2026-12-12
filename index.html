@@ -15,6 +15,7 @@
   <script src="src/base.js" defer></script>
   <script src="src/world.js" defer></script>
   <script src="src/armor-roster.js" defer></script>
+  <script src="src/armor-extra.js" defer></script>
   <script src="src/sprites.js" defer></script>
   <script src="src/upgrades.js" defer></script>
   <script src="src/game.js" defer></script>
@@ -137,17 +138,27 @@
           <button class="hero-pick is-selected" type="button" data-hero="yanlong" style="--h-accent:#e0242c">
             <span class="hp-badge">炎</span>
             <strong>炎龙侠 · 火</strong>
-            <small>月牙烈焰刀 / 回旋镖 / 火焰拳</small>
+            <small>烈焰刀 / 回旋镖 / 火焰拳</small>
           </button>
           <button class="hero-pick" type="button" data-hero="fengying" style="--h-accent:#22c987">
             <span class="hp-badge">鹰</span>
             <strong>风鹰侠 · 木</strong>
-            <small>极速风鹰剑 / 风鹰弩 / 穿风刺</small>
+            <small>风鹰剑 / 风鹰弩 / 穿风刺</small>
           </button>
           <button class="hero-pick" type="button" data-hero="heixi" style="--h-accent:#38a8ff">
             <span class="hp-badge">犀</span>
             <strong>黑犀侠 · 水</strong>
-            <small>长距流星枪 / 水甲盾 / 狂瀑扎</small>
+            <small>流星枪 / 水甲盾 / 狂瀑扎</small>
+          </button>
+          <button class="hero-pick" type="button" data-hero="dihu" style="--h-accent:#e08a1e">
+            <span class="hp-badge">虎</span>
+            <strong>地虎侠 · 土</strong>
+            <small>裂地刀 / 裂地爪 / 裂地劈</small>
+          </button>
+          <button class="hero-pick" type="button" data-hero="xueao" style="--h-accent:#6884a8">
+            <span class="hp-badge">獒</span>
+            <strong>雪獒侠 · 金</strong>
+            <small>震雷斧 / 锁链斧 / 震雷棍</small>
           </button>
         </div>
         <div id="arena-select-strip" class="arena-select-strip" role="radiogroup" aria-label="选择特摄战场"></div>
@@ -237,15 +248,17 @@
     <aside id="studio-drawer" class="studio-drawer" hidden aria-label="角色检视与换图台">
       <div>
         <h2>角色检视与换图台</h2>
-        <p class="studio-desc">在真实 48° 战斗镜头下核对 Q 版炎龙与影界领主比例。以后用 AI 画出的透明背景 Q 版 PNG 也能直接拖进来实时上镜。</p>
+        <p class="studio-desc">在真实 48° 战斗镜头下核对五铠甲与异能兽比例。以后用 AI 画出的透明背景 Q 版 PNG 也能直接拖进来实时上镜。</p>
       </div>
 
       <div class="studio-section">
-        <h3>切换铠甲（实时检阅三铠甲）</h3>
+        <h3>切换铠甲（实时检阅五铠甲）</h3>
         <div class="pose-grid hero-3-grid">
           <button class="chip-btn is-active" type="button" data-studio-hero="yanlong">炎龙侠</button>
           <button class="chip-btn" type="button" data-studio-hero="fengying">风鹰侠</button>
           <button class="chip-btn" type="button" data-studio-hero="heixi">黑犀侠</button>
+          <button class="chip-btn" type="button" data-studio-hero="dihu">地虎侠</button>
+          <button class="chip-btn" type="button" data-studio-hero="xueao">雪獒侠</button>
         </div>
       </div>
 
@@ -255,8 +268,8 @@
           <button class="chip-btn is-active" type="button" data-studio-pose="idle">待机备战</button>
           <button class="chip-btn" type="button" data-studio-pose="run">冲刺奔跑</button>
           <button class="chip-btn" type="button" data-studio-pose="attack">主武器挥斩</button>
-          <button class="chip-btn" type="button" data-studio-pose="bow">弓 / 弩 / 水甲盾</button>
-          <button class="chip-btn" type="button" data-studio-pose="punch">冲拳 / 穿刺</button>
+          <button class="chip-btn" type="button" data-studio-pose="bow">弓/弩/盾/爪/链斧</button>
+          <button class="chip-btn" type="button" data-studio-pose="punch">冲拳/穿刺/震棍</button>
           <button class="chip-btn" type="button" data-studio-pose="ult">必杀光帖</button>
         </div>
       </div>

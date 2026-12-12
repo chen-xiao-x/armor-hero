@@ -10,212 +10,159 @@
   };
 
   const CATALOG = [
-    {
-      id: 'blade_arc', heroOnly: 'yanlong', element: 'fire', branchLabel: '炎龙专属 · 烈焰刀', icon: '刀', name: '月牙剑气帖', maxRank: 3, rarity: 'rare',
+    // 炎龙专属
+    { id: 'blade_arc', heroOnly: 'yanlong', element: 'fire', branchLabel: '炎龙专属 · 烈焰刀', icon: '刀', name: '月牙剑气帖', maxRank: 3, rarity: 'rare',
       desc: rank => ['月牙斩范围扩大 20%，三段终结斩向前飞出一道穿透月牙剑气。', '每次普攻都能斩出穿透月牙剑气，近战伤害提升 20%。', '剑气更宽且攻速提升 18%，压制正面整片异能兽。'][rank] || '强化月牙剑气。',
-      apply: b => { b.bladeArc++; b.slashDamage *= 1.18; }
-    },
-    {
-      id: 'flame_bow', heroOnly: 'yanlong', element: 'fire', branchLabel: '炎龙专属 · 烈焰弓', icon: '弓', name: '烈焰弓帖', maxRank: 3, rarity: 'rare',
+      apply: b => { b.bladeArc++; b.slashDamage *= 1.18; } },
+    { id: 'flame_bow', heroOnly: 'yanlong', element: 'fire', branchLabel: '炎龙专属 · 烈焰弓', icon: '弓', name: '烈焰弓帖', maxRank: 3, rarity: 'rare',
       desc: rank => ['解锁烈焰弓：每 2.4 秒炎龙亲自换手拉满红银烈焰弓，齐射 2 支追踪火矢！', '烈焰弓升级：齐射 3 支火矢，射速加快且命中附带爆裂火花。', '烈焰弓满阶：齐射 4 支可穿透一名敌人的高速烈焰火矢。'][rank] || '强化烈焰弓。',
-      apply: b => { b.bowRank++; }
-    },
-    {
-      id: 'boom_twin', heroOnly: 'yanlong', element: 'fire', branchLabel: '炎龙专属 · 烈焰镖', icon: '镖', name: '双星烈焰镖帖', maxRank: 3, rarity: 'epic',
+      apply: b => { b.bowRank++; } },
+    { id: 'boom_twin', heroOnly: 'yanlong', element: 'fire', branchLabel: '炎龙专属 · 烈焰镖', icon: '镖', name: '双星烈焰镖帖', maxRank: 3, rarity: 'epic',
       desc: rank => ['E 烈焰回旋镖冷却 -22%，远端悬停锯割加长且伤害提升。', '一次投出「双枚左右对称交叉弧线」烈焰回旋镖，来回交错收割全场！', '双镖更大，折返命中时引爆范围火花并回复封魔斩能量。'][rank] || '强化双星烈焰镖。',
-      apply: b => { b.boomRank++; }
-    },
-    {
-      id: 'punch_quake', heroOnly: 'yanlong', element: 'fire', branchLabel: '炎龙专属 · 火焰拳', icon: '拳', name: '爆炎冲拳帖', maxRank: 3, rarity: 'rare',
+      apply: b => { b.boomRank++; } },
+    { id: 'punch_quake', heroOnly: 'yanlong', element: 'fire', branchLabel: '炎龙专属 · 火焰拳', icon: '拳', name: '爆炎冲拳帖', maxRank: 3, rarity: 'rare',
       desc: rank => ['Q 火焰冲拳冷却 -20%，突进轰拳路径连环引爆 2 道冲天爆炎火柱！', '连环引爆 3 道火柱，每次破招打断额外恢复 12 点铠甲强度。', '冲拳突进更远、火柱范围扩大，清开整条血路。'][rank] || '强化火焰冲拳。',
-      apply: b => { b.punchRank++; }
-    },
-    {
-      id: 'fire_aura', heroOnly: 'yanlong', element: 'fire', branchLabel: '炎龙专属 · 护体焰', icon: '环', name: '焚影火环帖', maxRank: 2, rarity: 'common',
+      apply: b => { b.punchRank++; } },
+    { id: 'fire_aura', heroOnly: 'yanlong', element: 'fire', branchLabel: '炎龙专属 · 护体焰', icon: '环', name: '焚影火环帖', maxRank: 2, rarity: 'common',
       desc: rank => ['脚底展开旋转焚影火环，持续灼烧靠近的异能兽。', '火环半径扩大至 3.6 米，灼烧更痛并减速贴身敌人。'][rank] || '强化焚影火环。',
-      apply: b => { b.auraRank++; }
-    },
-    {
-      id: 'evo_blade', heroOnly: 'yanlong', element: 'fire', branchLabel: '炎龙武装进化', icon: '极', name: '极光炎龙月牙斩', maxRank: 1, rarity: 'evolution', isEvolution: true,
-      prereq: b => b.bladeArc >= 2,
-      desc: () => '【烈焰刀超进化】每次挥刀释放双层炽金巨幅月牙剑气，三段斩引爆 360° 烈焰震荡环！',
-      apply: b => { b.evoBlade = true; b.slashDamage *= 1.3; }
-    },
-    {
-      id: 'evo_ranged', heroOnly: 'yanlong', element: 'fire', branchLabel: '炎龙武装进化', icon: '星', name: '烈焰龙影镖阵', maxRank: 1, rarity: 'evolution', isEvolution: true,
-      prereq: b => b.boomRank >= 2 || b.bowRank >= 2,
-      desc: () => '【镖弓超进化】双星回旋镖放大 40%，飞行与悬停期间持续向四周喷射追踪烈焰火矢！',
-      apply: b => { b.evoRanged = true; }
-    },
+      apply: b => { b.auraRank++; } },
+    { id: 'evo_blade', heroOnly: 'yanlong', element: 'fire', branchLabel: '炎龙武装进化', icon: '极', name: '极光炎龙月牙斩', maxRank: 1, rarity: 'evolution', isEvolution: true,
+      prereq: b => b.bladeArc >= 2, desc: () => '【烈焰刀超进化】每次挥刀释放双层炽金巨幅月牙剑气，三段斩引爆 360° 烈焰震荡环！',
+      apply: b => { b.evoBlade = true; b.slashDamage *= 1.3; } },
+    { id: 'evo_ranged', heroOnly: 'yanlong', element: 'fire', branchLabel: '炎龙武装进化', icon: '星', name: '烈焰龙影镖阵', maxRank: 1, rarity: 'evolution', isEvolution: true,
+      prereq: b => b.boomRank >= 2 || b.bowRank >= 2, desc: () => '【镖弓超进化】双星回旋镖放大 40%，飞行与悬停期间持续向四周喷射追踪烈焰火矢！',
+      apply: b => { b.evoRanged = true; } },
 
-    {
-      id: 'fy_sword', heroOnly: 'fengying', element: 'wood', branchLabel: '风鹰专属 · 风鹰剑', icon: '剑', name: '疾风剑舞帖', maxRank: 3, rarity: 'rare',
+    // 风鹰专属
+    { id: 'fy_sword', heroOnly: 'fengying', element: 'wood', branchLabel: '风鹰专属 · 风鹰剑', icon: '剑', name: '疾风剑舞帖', maxRank: 3, rarity: 'rare',
       desc: rank => ['风鹰剑攻速 +15%、攻击弧度扩大，三段斩向前斩出一道穿透青蓝风波！', '每次挥剑都附带穿透青蓝风波，剑击伤害提升 22%。', '攻速再 +16%，高频疾风连斩压制怪群。'][rank] || '强化风鹰剑。',
-      apply: b => { b.bladeArc++; b.slashDamage *= 1.2; }
-    },
-    {
-      id: 'fy_ring', heroOnly: 'fengying', element: 'wood', branchLabel: '风鹰专属 · 风鹰环', icon: '轮', name: '双银风鹰环帖', maxRank: 3, rarity: 'epic',
+      apply: b => { b.bladeArc++; b.slashDamage *= 1.2; } },
+    { id: 'fy_ring', heroOnly: 'fengying', element: 'wood', branchLabel: '风鹰专属 · 风鹰环', icon: '轮', name: '双银风鹰环帖', maxRank: 3, rarity: 'epic',
       desc: rank => ['解锁原作「风鹰环」：每 3.2 秒自动掷出一枚高速锯割折返的银白风鹰飞轮！', '升级为「双银风鹰环」，左右交叉弧线飞出切割整片异能兽！', '风鹰环冷却大减且切割伤害与体积显著提升。'][rank] || '强化双银风鹰环。',
-      apply: b => { b.fyRingRank++; }
-    },
-    {
-      id: 'fy_crossbow', heroOnly: 'fengying', element: 'wood', branchLabel: '风鹰专属 · 风鹰弩', icon: '弩', name: '风鹰连弩帖', maxRank: 3, rarity: 'rare',
+      apply: b => { b.fyRingRank++; } },
+    { id: 'fy_crossbow', heroOnly: 'fengying', element: 'wood', branchLabel: '风鹰专属 · 风鹰弩', icon: '弩', name: '风鹰连弩帖', maxRank: 3, rarity: 'rare',
       desc: rank => ['E 风鹰弩齐射冷却 -22%，穿透蓝箭增至 6 支且伤害提高！', '齐射增至 8 支穿透穿风箭，覆盖极宽扇形区域。', '风鹰弩额外自动附射 2 支高速追踪青蓝鹰矢！'][rank] || '强化风鹰弩。',
-      apply: b => { b.boomRank++; }
-    },
-    {
-      id: 'fy_pierce', heroOnly: 'fengying', element: 'wood', branchLabel: '风鹰专属 · 穿风刺', icon: '刺', name: '穿风龙卷帖', maxRank: 3, rarity: 'rare',
+      apply: b => { b.boomRank++; } },
+    { id: 'fy_pierce', heroOnly: 'fengying', element: 'wood', branchLabel: '风鹰专属 · 穿风刺', icon: '刺', name: '穿风龙卷帖', maxRank: 3, rarity: 'rare',
       desc: rank => ['Q 穿风突刺冷却 -22%，突刺路径连环卷起 2 道青蓝风暴龙卷！', '卷起 3 道龙卷风柱，每次破招打断恢复 12 点铠甲强度。', '穿风突刺距离与风暴范围大幅扩大。'][rank] || '强化穿风突刺。',
-      apply: b => { b.punchRank++; }
-    },
-    {
-      id: 'fy_step', heroOnly: 'fengying', element: 'wood', branchLabel: '风鹰专属 · 掠影步', icon: '迅', name: '极速幻影步帖', maxRank: 2, rarity: 'common',
+      apply: b => { b.punchRank++; } },
+    { id: 'fy_step', heroOnly: 'fengying', element: 'wood', branchLabel: '风鹰专属 · 掠影步', icon: '迅', name: '极速幻影步帖', maxRank: 2, rarity: 'common',
       desc: rank => ['移速 +14%，Space 疾风掠影冷却 -20% 且射出 4 道穿风刃！', '闪避射出 6 道高伤穿风刃，极致风筝走位。'][rank] || '强化疾风掠影。',
-      apply: b => { b.woodWind++; }
-    },
-    {
-      id: 'evo_fy_storm', heroOnly: 'fengying', element: 'wood', branchLabel: '风鹰武装进化', icon: '岚', name: '风暴风鹰裂空刃', maxRank: 1, rarity: 'evolution', isEvolution: true,
-      prereq: b => b.bladeArc >= 2,
-      desc: () => '【风鹰剑超进化】每次挥剑斩出双层巨幅青蓝风波，三段斩引爆 360° 苍穹风暴环！',
-      apply: b => { b.evoBlade = true; b.slashDamage *= 1.32; }
-    },
-    {
-      id: 'evo_fy_sky', heroOnly: 'fengying', element: 'wood', branchLabel: '风鹰武装进化', icon: '苍', name: '苍穹双环穿风阵', maxRank: 1, rarity: 'evolution', isEvolution: true,
-      prereq: b => b.fyRingRank >= 2 || b.boomRank >= 2,
-      desc: () => '【风鹰环弩超进化】双银风鹰环放大 40%，飞行期间持续向四周连射追踪穿风鹰矢！',
-      apply: b => { b.evoRanged = true; }
-    },
+      apply: b => { b.woodWind++; } },
+    { id: 'evo_fy_storm', heroOnly: 'fengying', element: 'wood', branchLabel: '风鹰武装进化', icon: '岚', name: '风暴风鹰裂空刃', maxRank: 1, rarity: 'evolution', isEvolution: true,
+      prereq: b => b.bladeArc >= 2, desc: () => '【风鹰剑超进化】每次挥剑斩出双层巨幅青蓝风波，三段斩引爆 360° 苍穹风暴环！',
+      apply: b => { b.evoBlade = true; b.slashDamage *= 1.32; } },
+    { id: 'evo_fy_sky', heroOnly: 'fengying', element: 'wood', branchLabel: '风鹰武装进化', icon: '苍', name: '苍穹双环穿风阵', maxRank: 1, rarity: 'evolution', isEvolution: true,
+      prereq: b => b.fyRingRank >= 2 || b.boomRank >= 2, desc: () => '【风鹰环弩超进化】双银风鹰环放大 40%，飞行期间持续向四周连射追踪穿风鹰矢！',
+      apply: b => { b.evoRanged = true; } },
 
-    {
-      id: 'hx_lance', heroOnly: 'heixi', element: 'water', branchLabel: '黑犀专属 · 流星枪', icon: '枪', name: '流星三叉帖', maxRank: 3, rarity: 'rare',
+    // 黑犀专属
+    { id: 'hx_lance', heroOnly: 'heixi', element: 'water', branchLabel: '黑犀专属 · 流星枪', icon: '枪', name: '流星三叉帖', maxRank: 3, rarity: 'rare',
       desc: rank => ['流星枪攻击距离再 +18%，三段重刺向前刺出一道穿透寒水枪芒！', '每次普攻都附带穿透寒水枪芒，枪击伤害提升 22%。', '枪芒加宽且攻速提升 16%，长柄控场无解。'][rank] || '强化流星枪。',
-      apply: b => { b.bladeArc++; b.slashDamage *= 1.2; }
-    },
-    {
-      id: 'hx_shield', heroOnly: 'heixi', element: 'water', branchLabel: '黑犀专属 · 水甲盾', icon: '盾', name: '犀首水甲帖', maxRank: 3, rarity: 'epic',
+      apply: b => { b.bladeArc++; b.slashDamage *= 1.2; } },
+    { id: 'hx_shield', heroOnly: 'heixi', element: 'water', branchLabel: '黑犀专属 · 水甲盾', icon: '盾', name: '犀首水甲帖', maxRank: 3, rarity: 'epic',
       desc: rank => ['E 水甲盾反震冷却 -22%、冲击波范围扩大，并立刻增加 25 最大强度！', '水甲盾自动充能加快，吸收量提升至 75 点。', '破盾瞬间回复 20% 必杀能量，越挨打越快开狂瀑扎！'][rank] || '强化水甲盾。',
-      apply: (b, state) => {
-        b.boomRank++;
-        b.waterShield++;
-        if (b.boomRank === 1) { state.maxHp += 25; state.hp = Math.min(state.maxHp, state.hp + 25); }
-      }
-    },
-    {
-      id: 'hx_waterfall', heroOnly: 'heixi', element: 'water', branchLabel: '黑犀专属 · 狂瀑扎', icon: '瀑', name: '狂瀑怒潮帖', maxRank: 3, rarity: 'rare',
+      apply: (b, state) => { b.boomRank++; b.waterShield++; if (b.boomRank === 1) { state.maxHp += 25; state.hp = Math.min(state.maxHp, state.hp + 25); } } },
+    { id: 'hx_waterfall', heroOnly: 'heixi', element: 'water', branchLabel: '黑犀专属 · 狂瀑扎', icon: '瀑', name: '狂瀑怒潮帖', maxRank: 3, rarity: 'rare',
       desc: rank => ['Q 流星贯刺冷却 -20%，冲刺路径连环喷发 2 道冲天「狂瀑水柱」！', '喷发 3 道高伤狂瀑水柱，破招打断回复 15 点铠甲强度。', '水柱范围与贯刺距离大幅扩大，重装破阵。'][rank] || '强化狂瀑怒潮。',
-      apply: b => { b.punchRank++; }
-    },
-    {
-      id: 'hx_aura', heroOnly: 'heixi', element: 'water', branchLabel: '黑犀专属 · 寒水涡', icon: '涡', name: '怒海寒涡帖', maxRank: 2, rarity: 'common',
+      apply: b => { b.punchRank++; } },
+    { id: 'hx_aura', heroOnly: 'heixi', element: 'water', branchLabel: '黑犀专属 · 寒水涡', icon: '涡', name: '怒海寒涡帖', maxRank: 2, rarity: 'common',
       desc: rank => ['脚底展开旋转湛蓝寒水涡，持续伤害并强力减速贴身异能兽！', '寒水涡半径扩大至 4.0 米，贴脸站撸更稳如泰山。'][rank] || '强化怒海寒涡。',
-      apply: b => { b.auraRank++; }
-    },
-    {
-      id: 'evo_hx_trident', heroOnly: 'heixi', element: 'water', branchLabel: '黑犀武装进化', icon: '戟', name: '怒海流星三叉戟', maxRank: 1, rarity: 'evolution', isEvolution: true,
-      prereq: b => b.bladeArc >= 2,
-      desc: () => '【流星枪超进化】每次普攻掷出三向扇形寒水枪芒，终结刺引爆 360° 怒海潮汐震波！',
-      apply: b => { b.evoBlade = true; b.slashDamage *= 1.32; }
-    },
-    {
-      id: 'evo_hx_fortress', heroOnly: 'heixi', element: 'water', branchLabel: '黑犀武装进化', icon: '甲', name: '绝对防御 · 狂瀑战甲', maxRank: 1, rarity: 'evolution', isEvolution: true,
-      prereq: b => b.boomRank >= 2 || b.auraRank >= 2,
-      desc: () => '【水甲盾超进化】水甲护盾冷却缩半（下限 6 秒），每次刷新或反震自动向外喷射 4 支追踪冰水枪矢并回血！',
-      apply: b => { b.evoFortress = true; }
-    },
+      apply: b => { b.auraRank++; } },
+    { id: 'evo_hx_trident', heroOnly: 'heixi', element: 'water', branchLabel: '黑犀武装进化', icon: '戟', name: '怒海流星三叉戟', maxRank: 1, rarity: 'evolution', isEvolution: true,
+      prereq: b => b.bladeArc >= 2, desc: () => '【流星枪超进化】每次普攻掷出三向扇形寒水枪芒，终结刺引爆 360° 怒海潮汐震波！',
+      apply: b => { b.evoBlade = true; b.slashDamage *= 1.32; } },
+    { id: 'evo_hx_fortress', heroOnly: 'heixi', element: 'water', branchLabel: '黑犀武装进化', icon: '甲', name: '绝对防御 · 狂瀑战甲', maxRank: 1, rarity: 'evolution', isEvolution: true,
+      prereq: b => b.boomRank >= 2 || b.auraRank >= 2, desc: () => '【水甲盾超进化】水甲护盾冷却缩半（下限 6 秒），每次刷新或反震自动向外喷射 4 支追踪冰水枪矢并回血！',
+      apply: b => { b.evoFortress = true; } },
 
-    {
-      id: 'wx_fire', excludeHero: 'yanlong', element: 'fire', branchLabel: '跨行借力 · 火之炎龙', icon: '火', name: '炎龙帖 · 烈焰灼心', maxRank: 2, rarity: 'rare',
+    // 地虎专属
+    { id: 'dh_blade', heroOnly: 'dihu', element: 'earth', branchLabel: '地虎专属 · 裂地刀', icon: '刀', name: '虎啸裂地刃帖', maxRank: 3, rarity: 'rare',
+      desc: rank => ['裂地刀挥斩弧度扩大 20%，三段终结斩向前斩出一道穿透金岩刀波！', '每次普攻都附带穿透金岩刀波，近战伤害提升 22%。', '攻速提升 16%，刀波落地附带震地聚怪效果。'][rank] || '强化裂地刀。',
+      apply: b => { b.bladeArc++; b.slashDamage *= 1.2; } },
+    { id: 'dh_claw', heroOnly: 'dihu', element: 'earth', branchLabel: '地虎专属 · 裂地爪', icon: '爪', name: '狂虎裂地爪帖', maxRank: 3, rarity: 'epic',
+      desc: rank => ['E 裂地爪连抓冷却 -22%，爪波增至 5 道宽幅穿透金爪并拉近敌人！', '裂地爪命中自动触发一圈「裂地岩环」，眩晕周围小怪并回血 8 点。', '裂地爪升级为 7 道狂虎金爪齐发，中近距离瞬间清屏。'][rank] || '强化裂地爪。',
+      apply: b => { b.boomRank++; b.earthQuake++; } },
+    { id: 'dh_cleave', heroOnly: 'dihu', element: 'earth', branchLabel: '地虎专属 · 裂地劈', icon: '劈', name: '裂岩重劈帖', maxRank: 3, rarity: 'rare',
+      desc: rank => ['Q 裂地重劈冷却 -20%，突进路径连环引爆 2 道冲天裂地岩柱！', '连环引爆 3 道金岩柱，最大铠甲强度 +25 且破招打断回血 14 点。', '重劈冲击距离与震地聚怪半径大幅扩大。'][rank] || '强化裂地重劈。',
+      apply: (b, state) => { b.punchRank++; if (b.punchRank === 2) { state.maxHp += 25; state.hp = Math.min(state.maxHp, state.hp + 25); } } },
+    { id: 'dh_aura', heroOnly: 'dihu', element: 'earth', branchLabel: '地虎专属 · 聚岩阵', icon: '岩', name: '厚土流沙环帖', maxRank: 2, rarity: 'common',
+      desc: rank => ['脚底展开旋转金黄厚土环，持续伤害并强力减速贴身异能兽！', '厚土环半径扩大至 3.8 米，贴身敌人同时受到震地牵引。'][rank] || '强化厚土流沙环。',
+      apply: b => { b.auraRank++; } },
+    { id: 'evo_dh_king', heroOnly: 'dihu', element: 'earth', branchLabel: '地虎武装进化', icon: '霸', name: '霸虎裂地千钧斩', maxRank: 1, rarity: 'evolution', isEvolution: true,
+      prereq: b => b.bladeArc >= 2, desc: () => '【裂地刀超进化】每次挥刀斩出双层巨幅金岩刀波，三段斩引爆 360° 裂地地震环聚怪重击！',
+      apply: b => { b.evoBlade = true; b.slashDamage *= 1.32; } },
+    { id: 'evo_dh_quake', heroOnly: 'dihu', element: 'earth', branchLabel: '地虎武装进化', icon: '震', name: '地裂天崩 · 虎爪绝阵', maxRank: 1, rarity: 'evolution', isEvolution: true,
+      prereq: b => b.boomRank >= 2 || b.punchRank >= 2, desc: () => '【裂地爪超进化】每次释放 E 裂地爪或 Q 裂地重劈，额外向外喷射 4 支追踪金岩穿刺弹并回能 +12%！',
+      apply: b => { b.evoRanged = true; } },
+
+    // 雪獒专属
+    { id: 'xa_axe', heroOnly: 'xueao', element: 'metal', branchLabel: '雪獒专属 · 震雷斧', icon: '斧', name: '狂雷重斧帖', maxRank: 3, rarity: 'rare',
+      desc: rank => ['震雷斧重劈弧度扩大 20%、暴击率 +15%，三段重斧斩出穿透金雷斧芒！', '每次普攻都斩出穿透金雷斧芒，斧击伤害提升 22% 并触发连锁金雷。', '攻速提升 16%，暴击额外充能必杀帖，斧斧带雷。'][rank] || '强化震雷斧。',
+      apply: b => { b.bladeArc++; b.metalThunder++; b.slashDamage *= 1.2; } },
+    { id: 'xa_chain', heroOnly: 'xueao', element: 'metal', branchLabel: '雪獒专属 · 锁链斧', icon: '链', name: '双旋震雷链斧帖', maxRank: 3, rarity: 'epic',
+      desc: rank => ['E 震雷锁链斧冷却 -22%，远端悬停锯割加长且命中附带天雷电弧！', '一次甩出「双枚左右对称交叉」旋转震雷斧，电弧交错收割全场！', '双斧体积更大，折返命中回复必杀能量并引爆范围雷环。'][rank] || '强化震雷锁链斧。',
+      apply: b => { b.boomRank++; } },
+    { id: 'xa_staff', heroOnly: 'xueao', element: 'metal', branchLabel: '雪獒专属 · 震雷棍', icon: '棍', name: '震雷破天棍帖', maxRank: 3, rarity: 'rare',
+      desc: rank => ['Q 震雷棍横扫冷却 -20%，突进路径劈下 2 道冲天金雷光柱！', '劈下 3 道天雷柱并向周围弹射连锁金雷，破招打断回血 14 点。', '震雷棍横扫范围与突进距离大幅扩大。'][rank] || '强化震雷棍。',
+      apply: b => { b.punchRank++; } },
+    { id: 'xa_armor', heroOnly: 'xueao', element: 'metal', branchLabel: '雪獒专属 · 银獒甲', icon: '铠', name: '白银獒甲帖', maxRank: 2, rarity: 'common',
+      desc: rank => ['最大铠甲强度 +30 并回血 30，受击减伤 +12%，周身展开银金雷环灼烧贴身敌人！', '受击减伤再 +10%，银金雷环半径扩大至 3.8 米并减速贴身敌人。'][rank] || '强化白银獒甲。',
+      apply: (b, state) => { b.auraRank++; b.damageReduction += b.auraRank === 1 ? 0.12 : 0.1; if (b.auraRank === 1) { state.maxHp += 30; state.hp = Math.min(state.maxHp, state.hp + 30); } } },
+    { id: 'evo_xa_thunder', heroOnly: 'xueao', element: 'metal', branchLabel: '雪獒武装进化', icon: '霄', name: '九霄震雷巨斧斩', maxRank: 1, rarity: 'evolution', isEvolution: true,
+      prereq: b => b.bladeArc >= 2, desc: () => '【震雷斧超进化】每次挥斧斩出双层炽金巨幅雷芒，三段重斧引爆 360° 九霄天雷环并弹射 4 道连锁金雷！',
+      apply: b => { b.evoBlade = true; b.slashDamage *= 1.32; } },
+    { id: 'evo_xa_storm', heroOnly: 'xueao', element: 'metal', branchLabel: '雪獒武装进化', icon: '霆', name: '雷霆万钧 · 链斧天网', maxRank: 1, rarity: 'evolution', isEvolution: true,
+      prereq: b => b.boomRank >= 2 || b.punchRank >= 2, desc: () => '【链斧震棍超进化】双旋震雷斧放大 40%，飞行与悬停期间持续向四周喷射追踪金雷箭矢！',
+      apply: b => { b.evoRanged = true; } },
+
+    // 跨行借力
+    { id: 'wx_fire', excludeHero: 'yanlong', element: 'fire', branchLabel: '跨行借力 · 火之炎龙', icon: '火', name: '炎龙帖 · 烈焰灼心', maxRank: 2, rarity: 'rare',
       desc: rank => ['借用炎龙火之力：全攻击伤害 +16%，终结技落地留下持续灼烧的烈焰焦土！', '焦土灼烧范围扩大且每秒自动向近处喷射烈焰火星。'][rank] || '借力炎龙火。',
-      apply: b => { b.wxFire++; b.slashDamage *= 1.16; }
-    },
-    {
-      id: 'wx_wood', excludeHero: 'fengying', element: 'wood', branchLabel: '跨行借力 · 木之风鹰', icon: '木', name: '风鹰帖 · 穿风刃', maxRank: 2, rarity: 'rare',
+      apply: b => { b.wxFire++; b.slashDamage *= 1.16; } },
+    { id: 'wx_wood', excludeHero: 'fengying', element: 'wood', branchLabel: '跨行借力 · 木之风鹰', icon: '木', name: '风鹰帖 · 穿风刃', maxRank: 2, rarity: 'rare',
       desc: rank => ['借用风鹰木之力：移速 +12%、闪避冷却 -20%，闪避向前射出 3 道穿透风刃！', '风刃增至 5 道，全攻速提升 14%。'][rank] || '借力风鹰木。',
-      apply: b => { b.woodWind++; }
-    },
-    {
-      id: 'wx_water', excludeHero: 'heixi', element: 'water', branchLabel: '跨行借力 · 水之黑犀', icon: '水', name: '黑犀帖 · 狂瀑水甲', maxRank: 2, rarity: 'rare',
+      apply: b => { b.woodWind++; } },
+    { id: 'wx_water', excludeHero: 'heixi', element: 'water', branchLabel: '跨行借力 · 水之黑犀', icon: '水', name: '黑犀帖 · 狂瀑水甲', maxRank: 2, rarity: 'rare',
       desc: rank => ['借用黑犀水之力：每 12 秒凝聚「湛蓝水甲光盾」吸收 60 点伤害并震退周围敌人！', '最大铠甲强度 +30 并回血 35，水甲吸收量提升至 75 点。'][rank] || '借力黑犀水。',
-      apply: (b, state) => {
-        b.waterShield++;
-        if (b.waterShield === 2) { state.maxHp += 30; state.hp = Math.min(state.maxHp, state.hp + 35); }
-      }
-    },
-    {
-      id: 'earth_quake', element: 'earth', branchLabel: '跨行借力 · 土之地虎', icon: '土', name: '地虎帖 · 裂岩震', maxRank: 3, rarity: 'rare',
+      apply: (b, state) => { b.waterShield++; if (b.waterShield === 2) { state.maxHp += 30; state.hp = Math.min(state.maxHp, state.hp + 35); } } },
+    { id: 'earth_quake', excludeHero: 'dihu', element: 'earth', branchLabel: '跨行借力 · 土之地虎', icon: '土', name: '地虎帖 · 裂岩震', maxRank: 3, rarity: 'rare',
       desc: rank => ['借用地虎土之力：Q 技能与三段终结斩落地引爆「裂地岩环」，重伤并将周围敌人向内聚拢！', '裂岩震范围扩大 30%，最大铠甲强度 +25 并回血 25。', '裂岩震附带短暂眩晕，强控异能兽群。'][rank] || '借力地虎土。',
-      apply: (b, state) => {
-        b.earthQuake++;
-        if (b.earthQuake === 2) { state.maxHp += 25; state.hp = Math.min(state.maxHp, state.hp + 25); }
-      }
-    },
-    {
-      id: 'metal_thunder', element: 'metal', branchLabel: '跨行借力 · 金之雪獒', icon: '金', name: '雪獒帖 · 震雷弧', maxRank: 3, rarity: 'epic',
+      apply: (b, state) => { b.earthQuake++; if (b.earthQuake === 2) { state.maxHp += 25; state.hp = Math.min(state.maxHp, state.hp + 25); } } },
+    { id: 'metal_thunder', excludeHero: 'xueao', element: 'metal', branchLabel: '跨行借力 · 金之雪獒', icon: '金', name: '雪獒帖 · 震雷弧', maxRank: 3, rarity: 'epic',
       desc: rank => ['借用雪獒金之力：全攻击暴击率 +20%（1.75 倍伤），暴击劈出「连锁金雷电弧」弹射 2 敌！', '暴击率再 +15%，金雷弹射 3 只敌人且伤害提升。', '暴击额外充能必杀帖，雷霆清场。'][rank] || '借力雪獒金。',
-      apply: b => { b.metalThunder++; }
-    },
+      apply: b => { b.metalThunder++; } },
 
-    {
-      id: 'res_wood_fire', element: 'fire', branchLabel: '五行共鸣 · 木生火', icon: '燎', name: '木生火 · 烈风燎原', maxRank: 1, rarity: 'resonance', isEvolution: true,
-      prereq: (_b, c) => c.wood >= 1 && c.fire >= 2,
-      desc: () => '【五行共鸣】闪避路径自动燃起连环「灼烧火路」，全攻速 +20%，风刃附带爆炎溅射！',
-      apply: b => { b.resWoodFire = true; }
-    },
-    {
-      id: 'res_fire_earth', element: 'earth', branchLabel: '五行共鸣 · 火生土', icon: '熔', name: '火生土 · 熔岩地裂', maxRank: 1, rarity: 'resonance', isEvolution: true,
-      prereq: (_b, c) => c.fire >= 2 && c.earth >= 1,
-      desc: () => '【五行共鸣】地虎裂岩震进化为「熔岩喷发」，每次触发喷出冲天火柱并回能 +10%！',
-      apply: b => { b.resFireEarth = true; }
-    },
-    {
-      id: 'res_metal_water', element: 'water', branchLabel: '五行共鸣 · 金生水', icon: '雷', name: '金生水 · 雷瀑护铠', maxRank: 1, rarity: 'resonance', isEvolution: true,
-      prereq: (_b, c) => c.metal >= 1 && c.water >= 1,
-      desc: () => '【五行共鸣】水甲光盾冷却缩半（下限 6 秒），每次刷新或破盾自动向四周劈出 5 道雪獒连锁金雷！',
-      apply: b => { b.resMetalWater = true; }
-    },
-    {
-      id: 'res_water_wood', element: 'wood', branchLabel: '五行共鸣 · 水生木', icon: '润', name: '水生木 · 润物疾风', maxRank: 1, rarity: 'resonance', isEvolution: true,
-      prereq: (_b, c) => c.water >= 1 && c.wood >= 2,
-      desc: () => '【五行共鸣】移速与攻速 +18%，每次释放 E 技能或触发风刃自动回复 6 点铠甲强度！',
-      apply: b => { b.resWaterWood = true; }
-    },
+    // 五大五行相生共鸣
+    { id: 'res_wood_fire', element: 'fire', branchLabel: '五行共鸣 · 木生火', icon: '燎', name: '木生火 · 烈风燎原', maxRank: 1, rarity: 'resonance', isEvolution: true,
+      prereq: (_b, c) => c.wood >= 1 && c.fire >= 2, desc: () => '【五行共鸣】闪避路径自动燃起连环「灼烧火路」，全攻速 +20%，风刃附带爆炎溅射！',
+      apply: b => { b.resWoodFire = true; } },
+    { id: 'res_fire_earth', element: 'earth', branchLabel: '五行共鸣 · 火生土', icon: '熔', name: '火生土 · 熔岩地裂', maxRank: 1, rarity: 'resonance', isEvolution: true,
+      prereq: (_b, c) => c.fire >= 2 && c.earth >= 1, desc: () => '【五行共鸣】地虎裂岩震进化为「熔岩喷发」，每次触发喷出冲天火柱并回能 +10%！',
+      apply: b => { b.resFireEarth = true; } },
+    { id: 'res_metal_water', element: 'water', branchLabel: '五行共鸣 · 金生水', icon: '雷', name: '金生水 · 雷瀑护铠', maxRank: 1, rarity: 'resonance', isEvolution: true,
+      prereq: (_b, c) => c.metal >= 1 && c.water >= 1, desc: () => '【五行共鸣】水甲光盾冷却缩半（下限 6 秒），每次刷新或破盾自动向四周劈出 5 道雪獒连锁金雷！',
+      apply: b => { b.resMetalWater = true; } },
+    { id: 'res_water_wood', element: 'wood', branchLabel: '五行共鸣 · 水生木', icon: '润', name: '水生木 · 润物疾风', maxRank: 1, rarity: 'resonance', isEvolution: true,
+      prereq: (_b, c) => c.water >= 1 && c.wood >= 2, desc: () => '【五行共鸣】移速与攻速 +18%，每次释放 E 技能或触发风刃自动回复 6 点铠甲强度！',
+      apply: b => { b.resWaterWood = true; } },
+    { id: 'res_earth_metal', element: 'metal', branchLabel: '五行共鸣 · 土生金', icon: '撼', name: '土生金 · 裂岩震雷', maxRank: 1, rarity: 'resonance', isEvolution: true,
+      prereq: (_b, c) => (c.earth >= 1 && c.metal >= 2) || (c.earth >= 2 && c.metal >= 1), desc: () => '【五行共鸣】每次触发裂地岩环自动劈出 4 道连锁金雷，全暴击率 +15% 且受击减伤 +10%！',
+      apply: b => { b.resEarthMetal = true; b.riskCritBonus += 0.15; b.damageReduction += 0.1; } },
 
-    {
-      id: 'risk_glass_cannon', element: null, branchLabel: '影界风险帖 · 舍守求攻', icon: '狂', name: '暗影狂刃帖', maxRank: 1, rarity: 'risk', isRisk: true,
+    // 影界风险帖
+    { id: 'risk_glass_cannon', element: null, branchLabel: '影界风险帖 · 舍守求攻', icon: '狂', name: '暗影狂刃帖', maxRank: 1, rarity: 'risk', isRisk: true,
       desc: () => '全攻击伤害 +38%、暴击率 +12%；【代价】受到的所有伤害 +28%。',
-      apply: b => { b.riskDmgMult *= 1.38; b.riskCritBonus += 0.12; b.riskTakenMult *= 1.28; }
-    },
-    {
-      id: 'risk_blood_pact', element: null, branchLabel: '影界风险帖 · 燃血必杀', icon: '血', name: '燃血光影帖', maxRank: 1, rarity: 'risk', isRisk: true,
+      apply: b => { b.riskDmgMult *= 1.38; b.riskCritBonus += 0.12; b.riskTakenMult *= 1.28; } },
+    { id: 'risk_blood_pact', element: null, branchLabel: '影界风险帖 · 燃血必杀', icon: '血', name: '燃血光影帖', maxRank: 1, rarity: 'risk', isRisk: true,
       desc: () => '必杀充能效率 +45%、全技能冷却 -15%；【代价】最大铠甲强度 -20%。',
-      apply: (b, state) => {
-        b.riskEnergyMult *= 1.45;
-        b.riskCdMult *= 0.85;
-        state.maxHp = Math.max(55, Math.round(state.maxHp * 0.8));
-        state.hp = Math.min(state.hp, state.maxHp);
-      }
-    },
-    {
-      id: 'risk_heavy_core', element: null, branchLabel: '影界风险帖 · 重甲镇岳', icon: '镇', name: '重甲镇岳帖', maxRank: 1, rarity: 'risk', isRisk: true,
+      apply: (b, state) => { b.riskEnergyMult *= 1.45; b.riskCdMult *= 0.85; state.maxHp = Math.max(55, Math.round(state.maxHp * 0.8)); state.hp = Math.min(state.hp, state.maxHp); } },
+    { id: 'risk_heavy_core', element: null, branchLabel: '影界风险帖 · 重甲镇岳', icon: '镇', name: '重甲镇岳帖', maxRank: 1, rarity: 'risk', isRisk: true,
       desc: () => '最大强度 +55 并回血 55、受击减伤 +20%、水甲吸收 +20；【代价】移速 -14%。',
-      apply: (b, state) => {
-        state.maxHp += 55;
-        state.hp = Math.min(state.maxHp, state.hp + 55);
-        b.damageReduction += 0.2;
-        b.riskShieldBonus += 20;
-        b.riskMoveMult *= 0.86;
-      }
-    },
-    {
-      id: 'risk_overclock', element: null, branchLabel: '影界风险帖 · 贪潮滚雪球', icon: '潮', name: '影潮过载帖', maxRank: 1, rarity: 'risk', isRisk: true,
+      apply: (b, state) => { state.maxHp += 55; state.hp = Math.min(state.maxHp, state.hp + 55); b.damageReduction += 0.2; b.riskShieldBonus += 20; b.riskMoveMult *= 0.86; } },
+    { id: 'risk_overclock', element: null, branchLabel: '影界风险帖 · 贪潮滚雪球', icon: '潮', name: '影潮过载帖', maxRank: 1, rarity: 'risk', isRisk: true,
       desc: () => '全攻速提升 20%、经验获取 +35%；【代价】移速 -8% 且敌方移速 +12%。',
-      apply: b => {
-        b.riskHasteMult *= 0.82;
-        b.riskXpMult *= 1.35;
-        b.riskMoveMult *= 0.92;
-        b.riskEnemySpeedMult *= 1.12;
-      }
-    }
+      apply: b => { b.riskHasteMult *= 0.82; b.riskXpMult *= 1.35; b.riskMoveMult *= 0.92; b.riskEnemySpeedMult *= 1.12; } }
   ];
 
   function createEmptyBuild() {
@@ -224,19 +171,10 @@
       bladeArc: 0, bowRank: 0, boomRank: 0, fyRingRank: 0, punchRank: 0, auraRank: 0,
       wxFire: 0, woodWind: 0, waterShield: 0, earthQuake: 0, metalThunder: 0,
       evoBlade: false, evoRanged: false, evoFortress: false,
-      resWoodFire: false, resFireEarth: false, resMetalWater: false, resWaterWood: false,
-      slashDamage: 1.0,
-      damageReduction: 0,
-      riskDmgMult: 1.0,
-      riskTakenMult: 1.0,
-      riskCritBonus: 0,
-      riskEnergyMult: 1.0,
-      riskCdMult: 1.0,
-      riskMoveMult: 1.0,
-      riskShieldBonus: 0,
-      riskHasteMult: 1.0,
-      riskXpMult: 1.0,
-      riskEnemySpeedMult: 1.0
+      resWoodFire: false, resFireEarth: false, resMetalWater: false, resWaterWood: false, resEarthMetal: false,
+      slashDamage: 1.0, damageReduction: 0,
+      riskDmgMult: 1.0, riskTakenMult: 1.0, riskCritBonus: 0, riskEnergyMult: 1.0,
+      riskCdMult: 1.0, riskMoveMult: 1.0, riskShieldBonus: 0, riskHasteMult: 1.0, riskXpMult: 1.0, riskEnemySpeedMult: 1.0
     };
   }
 
@@ -279,25 +217,15 @@
       return a;
     };
 
-    const sSpec = shuffle(special);
-    const sOwn = shuffle(heroOwn);
-    const sCross = shuffle(crossWx);
-    const sRisk = shuffle(riskCards);
+    const sSpec = shuffle(special), sOwn = shuffle(heroOwn), sCross = shuffle(crossWx), sRisk = shuffle(riskCards);
     const picks = [];
-
     const wantRisk = count >= 2 && totalPicked >= 1 && sRisk.length > 0 && Math.random() < 0.34;
     const reserveTail = (wantRisk ? 1 : 0) + (sCross.length > 0 ? 1 : 0);
 
     if (sSpec.length > 0) picks.push(sSpec[0]);
-    for (const item of sOwn) {
-      if (picks.length >= Math.max(1, count - reserveTail)) break;
-      picks.push(item);
-    }
+    for (const item of sOwn) { if (picks.length >= Math.max(1, count - reserveTail)) break; picks.push(item); }
     if (wantRisk && picks.length < count) picks.push(sRisk[0]);
-    for (const item of sCross) {
-      if (picks.length >= count) break;
-      picks.push(item);
-    }
+    for (const item of sCross) { if (picks.length >= count) break; picks.push(item); }
     for (const item of [...sOwn, ...sRisk.slice(wantRisk ? 1 : 0), ...sSpec.slice(1)]) {
       if (picks.length >= count) break;
       if (!picks.includes(item)) picks.push(item);
