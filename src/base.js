@@ -31,51 +31,54 @@
     {
       id: 'standard',
       name: '标准突围',
-      tag: '推荐 · 正常成长',
-      desc: '固定 Boss 4800 血，构筑成型可畅快割草，走位失误仍有压力。',
+      tag: '推荐 · 紧张割草',
+      desc: '固定 Boss 11500 血，怪潮贴脸有真实压迫，合理构筑与闪避即可畅快突围。',
       enemyHpMult: 1.0,
-      enemyDmgMult: 1.0,
-      enemySpeedMult: 1.0,
+      enemyDmgMult: 1.15,
+      enemySpeedMult: 1.04,
       hordeMult: 1.0,
-      bossHp: 4800,
+      bossHp: 11500,
       bonusStones: 0,
       rangerSpreadFromStart: false
     },
     {
       id: 'hard',
       name: '困难影潮',
-      tag: '怪潮+25% · +1魔灵石',
-      desc: '敌方伤害 1.45×、血量 1.35×、魔蛛兽开局三连散射，通关额外 +1 魔灵石。',
-      enemyHpMult: 1.35,
-      enemyDmgMult: 1.45,
-      enemySpeedMult: 1.12,
+      tag: '高压 · +1魔灵石',
+      desc: '敌方伤害 1.55×、血量 1.45×、魔蛛兽开局三连散射，Boss 17500 血，通关额外 +1 魔灵石。',
+      enemyHpMult: 1.45,
+      enemyDmgMult: 1.55,
+      enemySpeedMult: 1.14,
       hordeMult: 1.25,
-      bossHp: 7600,
+      bossHp: 17500,
       bonusStones: 1,
       rangerSpreadFromStart: true
     },
     {
       id: 'nightmare',
       name: '噩梦影界',
-      tag: '极限压迫 · +2魔灵石',
-      desc: '敌方伤害 2.0×、血量 1.75×、全员高速绕障追击，通关额外 +2 魔灵石。',
-      enemyHpMult: 1.75,
-      enemyDmgMult: 2.0,
-      enemySpeedMult: 1.22,
-      hordeMult: 1.5,
-      bossHp: 11500,
+      tag: '极限 · +2魔灵石',
+      desc: '敌方伤害 2.15×、血量 1.85×、全员高速围杀，Boss 25000 血，通关额外 +2 魔灵石。',
+      enemyHpMult: 1.85,
+      enemyDmgMult: 2.15,
+      enemySpeedMult: 1.24,
+      hordeMult: 1.45,
+      bossHp: 25000,
       bonusStones: 2,
       rangerSpreadFromStart: true
     }
   ];
 
   const BESTIARY = [
-    { id: 'grunt',       spriteKey: 'grunt',  name: '鳄鱼兽',       tier: '异能兽', desc: '第一部首位登场的经典异能兽，青灰鳄甲与利爪突袭。' },
-    { id: 'ranger',      spriteKey: 'ranger', name: '魔蛛兽',       tier: '异能兽', desc: '背生四条金属蜘蛛长足，擅长中远距离预判与散射暗影毒球。' },
-    { id: 'brute',       spriteKey: 'brute',  name: '魔牛兽',       tier: '重甲兽', desc: '弯角重甲巨力怪，蓄力重锤砸地（可用 Q 破招打断）。' },
-    { id: 'elite_grunt', spriteKey: 'grunt',  name: '精英鳄鱼兽王', tier: '魔灵石', desc: '55 秒降临的强化鳄鱼兽，打至虚弱后可触发「封」字光帖封印。' },
-    { id: 'elite_brute', spriteKey: 'brute',  name: '精英魔牛兽王', tier: '魔灵石', desc: '110 秒降临的狂暴魔牛王，封印后直接奖励五行光影帖与魔灵石。' },
-    { id: 'boss',        spriteKey: 'boss',   name: '黑魔兽',       tier: '终极 Boss', desc: '第一部终极融合暗影大 Boss，150 秒降临，半血狂暴，虚弱后以必杀帖终结封印。' }
+    { id: 'swarm',       spriteKey: 'swarm',    name: '细菌异能兽',   tier: '蜂群兽', desc: '成群涌出的影界细菌蜂群，血薄速快，一发范围技可瞬间割草连杀。' },
+    { id: 'grunt',       spriteKey: 'grunt',    name: '鳄鱼兽',       tier: '异能兽', desc: '第一部经典异能兽，青灰鳄甲与利爪扑咬突袭。' },
+    { id: 'splitter',    spriteKey: 'splitter', name: '恶参兽',       tier: '分裂兽', desc: '第一部首位登场的植物系异能兽，被击杀后会分裂出 2 只高速小体。' },
+    { id: 'ranger',      spriteKey: 'ranger',   name: '魔蛛兽',       tier: '远程兽', desc: '背生四条金属蜘蛛长足，擅长预判散射暗影毒球封锁走位。' },
+    { id: 'shielder',    spriteKey: 'shielder', name: '岩石兽',       tier: '重盾兽', desc: '手持高亮岩盾吸收 50% 伤害，击碎护盾或 Q 破招后方可重创。' },
+    { id: 'brute',       spriteKey: 'brute',    name: '魔牛兽',       tier: '重甲兽', desc: '弯角重甲巨力怪，蓄力重锤砸地（可用 Q 破招打断）。' },
+    { id: 'elite_grunt', spriteKey: 'grunt',    name: '精英鳄鱼兽王', tier: '魔灵石', desc: '55 秒降临的强化鳄鱼兽，打至虚弱后可触发「封」字光帖封印。' },
+    { id: 'elite_brute', spriteKey: 'brute',    name: '精英魔牛兽王', tier: '魔灵石', desc: '110 秒降临的狂暴魔牛王，封印后直接奖励五行光影帖与魔灵石。' },
+    { id: 'boss',        spriteKey: 'boss',     name: '黑魔兽',       tier: '终极 Boss', desc: '第一部终极融合暗影大 Boss，150 秒降临，半血狂暴，虚弱后以必杀帖终结封印。' }
   ];
 
   const TALENTS = [

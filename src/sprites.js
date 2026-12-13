@@ -392,6 +392,78 @@
     }
 
     // 魔牛兽 (Bull Yineng Beast - massive curved ivory horns, nose ring, heavy bronze-iron armor & battle hammer!)
+    if (kind === 'swarm') {
+      // 细菌异能兽（蜂群杂兵 — 成群冲锋、一刀割一片的爽快脆皮怪！）
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+        <defs>
+          <linearGradient id="swBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a855f7"/><stop offset="55%" stop-color="#581c87"/><stop offset="100%" stop-color="#1e0b36"/></linearGradient>
+          <linearGradient id="swAcid" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bef264"/><stop offset="65%" stop-color="#65a30d"/><stop offset="100%" stop-color="#365314"/></linearGradient>
+        </defs>
+        ${auraRing}
+        <g transform="translate(128,158)">
+          <path d="M-36,24 L-54,62 L-30,52 L-22,26 Z" fill="#2e1065" stroke="#0d051a" stroke-width="4.5"/>
+          <path d="M36,24 L54,62 L30,52 L22,26 Z" fill="#2e1065" stroke="#0d051a" stroke-width="4.5"/>
+          <path d="M-44,-14 C-56,-56 -24,-84 0,-84 C24,-84 56,-56 44,-14 C40,20 22,38 0,38 C-22,38 -40,20 -44,-14 Z" fill="url(#swBody)" stroke="#0d051a" stroke-width="5.5"/>
+          <path d="M-26,-52 L-46,-82 L-14,-66 Z" fill="url(#swAcid)" stroke="#0d051a" stroke-width="4"/>
+          <path d="M26,-52 L46,-82 L14,-66 Z" fill="url(#swAcid)" stroke="#0d051a" stroke-width="4"/>
+          <circle cx="0" cy="-10" r="18" fill="url(#swAcid)" stroke="#0d051a" stroke-width="4"/>
+          <polygon points="-24,-34 -6,-26 -18,-18" fill="${glowEye}"/>
+          <polygon points="24,-34 6,-26 18,-18" fill="${glowEye}"/>
+          <path d="M-46,-2 L-72,18 L-48,26 Z" fill="url(#swAcid)" stroke="#0d051a" stroke-width="4"/>
+          <path d="M46,-2 L72,18 L48,26 Z" fill="url(#swAcid)" stroke="#0d051a" stroke-width="4"/>
+        </g>
+      </svg>`;
+    }
+
+    if (kind === 'splitter') {
+      // 恶参兽（第一部初战异能兽 — 死亡分裂出 2 只小体！）
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+        <defs>
+          <linearGradient id="spBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="50%" stop-color="#0f766e"/><stop offset="100%" stop-color="#134e4a"/></linearGradient>
+          <linearGradient id="spSpike" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="65%" stop-color="#d97706"/><stop offset="100%" stop-color="#78350f"/></linearGradient>
+        </defs>
+        ${auraRing}
+        <g transform="translate(128,162)">
+          <rect x="-38" y="20" width="24" height="48" rx="8" fill="#115e59" stroke="#062220" stroke-width="5"/>
+          <rect x="14" y="20" width="24" height="48" rx="8" fill="#115e59" stroke="#062220" stroke-width="5"/>
+          <path d="M-54,-40 L54,-40 L44,32 L-44,32 Z" fill="url(#spBody)" stroke="#062220" stroke-width="5.5" stroke-linejoin="round"/>
+          <path d="M-46,-36 L-78,-58 L-40,-14 Z" fill="url(#spSpike)" stroke="#062220" stroke-width="4"/>
+          <path d="M46,-36 L78,-58 L40,-14 Z" fill="url(#spSpike)" stroke="#062220" stroke-width="4"/>
+          <path d="M-32,-42 L-22,-92 L-6,-62 L0,-96 L6,-62 L22,-92 L32,-42 Z" fill="url(#spSpike)" stroke="#062220" stroke-width="4.5" stroke-linejoin="round"/>
+          <ellipse cx="0" cy="-38" rx="34" ry="26" fill="url(#spBody)" stroke="#062220" stroke-width="5"/>
+          <circle cx="-14" cy="-42" r="7" fill="${glowEye}" stroke="#062220" stroke-width="2.5"/>
+          <circle cx="14" cy="-42" r="7" fill="${glowEye}" stroke="#062220" stroke-width="2.5"/>
+          <polygon points="0,-6 18,12 0,24 -18,12" fill="#facc15" stroke="#062220" stroke-width="3.5"/>
+        </g>
+      </svg>`;
+    }
+
+    if (kind === 'shielder') {
+      // 岩石兽（重盾异能兽 — 携带高亮岩盾吸收 50% 伤害，需破招或集火击碎护盾！）
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+        <defs>
+          <linearGradient id="shRock" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#94a3b8"/><stop offset="52%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>
+          <linearGradient id="shGlow" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
+        </defs>
+        ${auraRing}
+        <g transform="translate(122,166)">
+          <rect x="-44" y="20" width="30" height="48" rx="6" fill="url(#shRock)" stroke="#0b1120" stroke-width="5"/>
+          <rect x="14" y="20" width="30" height="48" rx="6" fill="url(#shRock)" stroke="#0b1120" stroke-width="5"/>
+          <polygon points="-58,-46 58,-46 48,30 -48,30" fill="url(#shRock)" stroke="#0b1120" stroke-width="5.5" stroke-linejoin="round"/>
+          <polygon points="-32,-88 0,-106 32,-88 28,-44 -28,-44" fill="url(#shRock)" stroke="#0b1120" stroke-width="5" stroke-linejoin="round"/>
+          <rect x="-20" y="-74" width="40" height="12" rx="4" fill="#0b1120"/>
+          <polygon points="-16,-70 -4,-66 -12,-64" fill="${glowEye}"/>
+          <polygon points="16,-70 4,-66 12,-64" fill="${glowEye}"/>
+          <!-- Massive Glowing Obsidian-Amber Rock Tower Shield on Front Arm -->
+          <g transform="${windup ? 'translate(54,-28) rotate(-12)' : 'translate(58,-12)'}">
+            <polygon points="-24,-54 24,-46 32,12 14,58 -26,44 -34,-8" fill="url(#shRock)" stroke="#0b1120" stroke-width="5.5" stroke-linejoin="round"/>
+            <polygon points="-14,-36 14,-30 18,10 6,38 -16,28 -20,-4" fill="none" stroke="url(#shGlow)" stroke-width="5"/>
+            <polygon points="0,-18 12,4 0,24 -12,4" fill="url(#shGlow)" stroke="#0b1120" stroke-width="3"/>
+          </g>
+        </g>
+      </svg>`;
+    }
+
     const hammerTrans = windup ? 'translate(54,-84) rotate(-135)' : 'translate(68,-10) rotate(-16)';
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
       <defs>
@@ -977,8 +1049,11 @@
     }
 
     const enemies = {
+      swarm: { idle: svgToTexture(enemySvg('swarm', false), 256).tex, windup: svgToTexture(enemySvg('swarm', true), 256).tex },
       grunt: { idle: svgToTexture(enemySvg('grunt', false), 256).tex, windup: svgToTexture(enemySvg('grunt', true), 256).tex },
       ranger: { idle: svgToTexture(enemySvg('ranger', false), 256).tex, windup: svgToTexture(enemySvg('ranger', true), 256).tex },
+      splitter: { idle: svgToTexture(enemySvg('splitter', false), 256).tex, windup: svgToTexture(enemySvg('splitter', true), 256).tex },
+      shielder: { idle: svgToTexture(enemySvg('shielder', false), 256).tex, windup: svgToTexture(enemySvg('shielder', true), 256).tex },
       brute: { idle: svgToTexture(enemySvg('brute', false), 256).tex, windup: svgToTexture(enemySvg('brute', true), 256).tex },
       boss: {
         idle: svgToTexture(bossSvg('idle'), 512).tex,

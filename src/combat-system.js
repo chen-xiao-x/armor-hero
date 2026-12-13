@@ -1,0 +1,266 @@
+(() => {
+  'use strict';
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // ---- 1. Hard Balance Caps (transparently surfaced in Pause Live Stats Panel) ----
+  const CAPS = {
+    power: 3.2,
+    hasteFloor: 0.58,
+    area: 1.75,
+    damageReduction: 0.70,
+    shieldCdFloor: 6.0,
+    shieldAbsorbBase: 45,
+    shieldAbsorbPerRank: 15
+  };
+
+  // ---- 2. Five-Hero Innate 3-Tier Elemental Passives (Inspired by poke-survivors PassiveSystem) ----
+  // Auto-awakens at LV.1 (Tier 1) -> LV.5 (Tier 2) -> LV.9 (Tier 3)!
+  const HERO_PASSIVES = {
+    yanlong: {
+      name: '灼魂 · 烈焰',
+      element: 'fire',
+      color: '#ff6238',
+      statusKey: 'burn',
+      statusLabel: '灼烧',
+      tiers: [
+        '1阶：命中附加【灼烧】持续掉血',
+        '2阶：对【灼烧】敌人全伤害 +25%',
+        '3阶：击杀【灼烧】敌人触发烈焰殉爆'
+      ]
+    },
+    fengying: {
+      name: '疾印 · 穿风',
+      element: 'wood',
+      color: '#36dfa0',
+      statusKey: 'wind',
+      statusLabel: '疾风',
+      tiers: [
+        '1阶：命中叠【疾风】每层+4%移速与暴击',
+        '2阶：≥4层疾风时每 3 击射出穿透风刃',
+        '3阶：击杀敌人缩短瞬步冷却 0.45 秒'
+      ]
+    },
+    heixi: {
+      name: '激流 · 镇海',
+      element: 'water',
+      color: '#42b8ff',
+      statusKey: 'wet',
+      statusLabel: '湿润',
+      tiers: [
+        '1阶：命中附加【湿润】减速 28%',
+        '2阶：对【湿润】敌人伤害 +25% 且减伤 +8%',
+        '3阶：击杀【湿润】敌人激起寒水溅射清弹幕'
+      ]
+    },
+    dihu: {
+      name: '裂甲 · 怒土',
+      element: 'earth',
+      color: '#f5a623',
+      statusKey: 'vuln',
+      statusLabel: '破甲',
+      tiers: [
+        '1阶：终结斩与技能命中附加【破甲】+22%易伤',
+        '2阶：对【破甲】敌人暴击率额外 +22%',
+        '3阶：击杀【破甲】敌人引发微型岩震聚怪'
+      ]
+    },
+    xueao: {
+      name: '感电 · 震雷',
+      element: 'metal',
+      color: '#ffe066',
+      statusKey: 'shock',
+      statusLabel: '感电',
+      tiers: [
+        '1阶：命中附加【感电】持续 3 秒',
+        '2阶：重击【感电】敌人必引爆 2 敌连锁金雷',
+        '3阶：击杀【感电】敌人劈落九霄天雷'
+      ]
+    }
+  };
+
+  function getPassiveTier(level) {
+    if (level >= 9) return 3;
+    if (level >= 5) return 2;
+    return 1;
+  }
+
+  function getHeroPassive(heroId, level = 1) {
+    const def = HERO_PASSIVES[heroId] || HERO_PASSIVES.yanlong;
+    const tier = getPassiveTier(level);
+    return { ...def, tier, activeDesc: def.tiers[tier - 1] };
+  }
+
+  // ---- 3. Unified CombatStats Calculator (Single Source of Truth for ALL Weapons & Skills!) ----
+  function computeStats(heroCfg, build, state, talentBonuses, comboTier) {
+    const b = build;
+    const p = state.player;
+    const hid = state.heroId;
+    const tier = getPassiveTier(state.level);
+    const passiveDr = (hid === 'heixi' && tier >= 2) ? 0.08 : 0;
+
+    // 1) Power multiplier (scales basic, E, Q, R, passive weapons & status explosions!)
+    const rawPower = (b.powerMult || 1.0) * (talentBonuses.damageMult || 1.0) * (b.riskDmgMult || 1.0);
+    const power = Math.min(CAPS.power, rawPower);
+
+    // 2) Basic slash mastery multiplier
+    const slashPower = Math.min(2.4, b.slashDamage || 1.0);
+
+    // 3) Global Haste / Cooldown multiplier (lower = faster)
+    const rawHaste =
+      (comboTier ? comboTier.hasteMult : 1.0) *
+      (b.hasteMult || 1.0) *
+      (b.bladeArc >= 3 ? 0.86 : 1.0) *
+      (b.woodWind >= 2 ? 0.88 : 1.0) *
+      (b.resWoodFire ? 0.84 : 1.0) *
+      (b.resWaterWood ? 0.85 : 1.0) *
+      (b.riskHasteMult || 1.0);
+    const haste = Math.max(CAPS.hasteFloor, rawHaste);
+
+    // 4) Skill Cooldown multiplier
+    const cdMult = Math.max(0.52, (b.hasteMult || 1.0) * (b.riskCdMult || 1.0));
+
+    // 5) Area / Range multiplier (scales slashes, pillars, rings, fissures, whirlwinds!)
+    const rawArea = (b.areaMult || 1.0);
+    const area = Math.min(CAPS.area, rawArea);
+
+    // 6) Move speed
+    const windBonus = hid === 'fengying' ? (p.windStacks || 0) * 0.04 : 0;
+    const moveSpeed = heroCfg.speed * (1 + (b.woodWind || 0) * 0.1 + (b.resWaterWood ? 0.18 : 0) + windBonus) * (b.riskMoveMult || 1.0);
+
+    // 7) Crit chance
+    const windCrit = hid === 'fengying' ? (p.windStacks || 0) * 0.04 : 0;
+    const critChance = clamp(
+      (b.metalThunder >= 2 ? 0.35 : b.metalThunder >= 1 ? 0.2 : 0) +
+      (b.riskCritBonus || 0) +
+      (b.bonusCrit || 0) +
+      windCrit,
+      0, 1
+    );
+
+    // 8) Damage reduction
+    const rawDr = (b.damageReduction || 0) + passiveDr;
+    const damageReduction = clamp(rawDr, 0, CAPS.damageReduction);
+
+    // 9) Energy gain & Magnet
+    const energyMult =
+      (heroCfg.energyGainMult || 1.0) *
+      (talentBonuses.energyMult || 1.0) *
+      (comboTier ? comboTier.energyMult : 1.0) *
+      (b.riskEnergyMult || 1.0) *
+      (1 + (b.metalThunder >= 3 ? 0.2 : 0) + (b.resFireEarth ? 0.15 : 0));
+
+    const magnetR = 5.4 + (b.woodWind || 0) * 1.1 + (talentBonuses.bonusMagnet || 0);
+
+    return {
+      power,
+      rawPower,
+      powerCapped: rawPower >= CAPS.power - 0.001,
+      slashPower,
+      haste,
+      hasteCapped: rawHaste <= CAPS.hasteFloor + 0.001,
+      cdMult,
+      area,
+      areaCapped: rawArea >= CAPS.area - 0.001,
+      moveSpeed,
+      critChance,
+      critMult: 1.75,
+      damageReduction,
+      drCapped: rawDr >= CAPS.damageReduction - 0.001,
+      energyMult,
+      magnetR,
+      passiveTier: tier
+    };
+  }
+
+  // ---- 4. O(N) SpatialHashGrid for 60+ Simultaneous Enemies at 60 FPS ----
+  class SpatialHashGrid {
+    constructor(cellSize = 3.2) {
+      this.cellSize = cellSize;
+      this.cells = new Map();
+    }
+
+    clear() {
+      this.cells.clear();
+    }
+
+    _key(cx, cz) {
+      return ((cx + 512) << 11) | (cz + 512);
+    }
+
+    insert(entity) {
+      const cx = Math.floor(entity.x / this.cellSize);
+      const cz = Math.floor(entity.z / this.cellSize);
+      const k = this._key(cx, cz);
+      let bucket = this.cells.get(k);
+      if (!bucket) {
+        bucket = [];
+        this.cells.set(k, bucket);
+      }
+      bucket.push(entity);
+    }
+
+    queryNeighbors(x, z, outList) {
+      outList.length = 0;
+      const cx = Math.floor(x / this.cellSize);
+      const cz = Math.floor(z / this.cellSize);
+      for (let ox = -1; ox <= 1; ox++) {
+        for (let oz = -1; oz <= 1; oz++) {
+          const bucket = this.cells.get(this._key(cx + ox, cz + oz));
+          if (!bucket) continue;
+          for (let i = 0; i < bucket.length; i++) outList.push(bucket[i]);
+        }
+      }
+      return outList;
+    }
+  }
+
+  // ---- 5. Per-Source Damage Tracker for End-of-Run Build Verification ----
+  const SOURCE_META = {
+    basic:     { label: '主武器普攻', color: '#ff8a38' },
+    skillE:    { label: 'E 副武装技', color: '#38bdf8' },
+    skillQ:    { label: 'Q 封印重技', color: '#fbbf24' },
+    skillR:    { label: 'R 必杀光帖', color: '#f43f5e' },
+    passive:   { label: '被动/副武',  color: '#34d399' },
+    element:   { label: '五行/异常',  color: '#c084fc' }
+  };
+
+  function createDamageTracker() {
+    const totals = { basic: 0, skillE: 0, skillQ: 0, skillR: 0, passive: 0, element: 0 };
+    return {
+      reset() {
+        for (const k of Object.keys(totals)) totals[k] = 0;
+      },
+      record(source, amount) {
+        if (!amount || amount <= 0) return;
+        const key = totals[source] !== undefined ? source : 'basic';
+        totals[key] += amount;
+      },
+      getSummary(elapsedSec = 1) {
+        const total = Object.values(totals).reduce((s, v) => s + v, 0);
+        const safeSec = Math.max(1, elapsedSec);
+        return Object.entries(totals)
+          .filter(([, v]) => v > 0)
+          .map(([key, value]) => ({
+            key,
+            label: SOURCE_META[key].label,
+            color: SOURCE_META[key].color,
+            damage: Math.round(value),
+            dps: Math.round(value / safeSec),
+            pct: total > 0 ? Math.round((value / total) * 100) : 0
+          }))
+          .sort((a, b) => b.damage - a.damage);
+      }
+    };
+  }
+
+  window.ArmorCombat = {
+    CAPS,
+    HERO_PASSIVES,
+    getPassiveTier,
+    getHeroPassive,
+    computeStats,
+    SpatialHashGrid,
+    createDamageTracker
+  };
+})();

@@ -4,6 +4,7 @@
   const T = window.THREE;
   const Audio = window.ArmorAudio;
   const Vfx = window.ArmorVfx;
+  const Combat = window.ArmorCombat;
   const Base = window.LightShadowBase;
   const World = window.ArmorWorld;
   const Roster = window.ArmorRoster;
@@ -20,6 +21,17 @@
   const minimapCanvas = $('minimap-canvas');
   if (!canvas || !T || !Base || !World || !Roster || !Sprites || !Upgrades) return;
   const vfxTex = Vfx ? Vfx.getTextures() : null;
+  const spatialGrid = Combat ? new Combat.SpatialHashGrid(3.4) : null;
+  const neighborScratch = [];
+  const dmgTracker = Combat ? Combat.createDamageTracker() : null;
+
+  function getStats() {
+    if (Combat) return Combat.computeStats(heroCfg(), state.build, state, Base.getTalentBonuses(save), getComboTier());
+    return {
+      power: 1, slashPower: 1, haste: 1, cdMult: 1, area: 1, moveSpeed: heroCfg().speed,
+      critChance: 0, critMult: 1.75, damageReduction: 0, energyMult: 1, magnetR: 5.4, passiveTier: 1
+    };
+  }
 
   const save = Base.loadSave();
 
@@ -1172,7 +1184,7 @@
       group, disc, halo, geos: [discGeo, haloGeo], mats: [discMat, haloMat, shMat],
       x: originX + dirX * 0.6, z: originZ + dirZ * 0.6,
       dirX, dirZ, perpX, perpZ, curveSign, hitRadius: 1.38 * scale,
-      isThunderAxe: isAxe,
+      isThunderAxe: isAxe, isPassiveRing: isEagle,
       phase: 'out', timer: 0,
       outDuration: studioPreview ? 0.48 : 0.44,
       hoverDuration: 0.28 + state.build.boomRank * 0.08,
@@ -1465,6 +1477,11 @@
     riftIdx: 0,
     eliteMarks: [{ time: 55, kind: 'grunt', name: '精英鳄鱼兽王' }, { time: 110, kind: 'brute', name: '精英魔牛兽王' }],
     eliteIdx: 0,
+    eventMarks: [35, 75, 115],
+    eventIdx: 0,
+    eclipseTimer: 0,
+    passiveTier: 1,
+    fyHitCounter: 0,
     bossSpawned: false,
     bossRef: null,
     bossSealMode: false,
@@ -1758,40 +1775,19 @@
 
   function computeLiveCombatStats() {
     const cfg = heroCfg();
-    const b = state.build;
-    const p = state.player;
-    const bonuses = Base.getTalentBonuses(save);
-    const combo = getComboTier();
-
-    const rawSlashMult = b.slashDamage;
-    const effSlashMult = Math.min(rawSlashMult, SLASH_DAMAGE_CAP);
-    const totalDmgMult = effSlashMult * bonuses.damageMult * b.riskDmgMult;
-
-    const rawHaste = combo.hasteMult * (b.bladeArc >= 3 ? 0.84 : 1.0) * (b.woodWind >= 2 ? 0.86 : 1.0) * (b.resWoodFire ? 0.82 : 1.0) * (b.resWaterWood ? 0.84 : 1.0) * b.riskHasteMult;
-    const effHaste = Math.max(HASTE_FLOOR, rawHaste);
-    const effAttackCd = cfg.attackCd * effHaste;
-
-    const windBonus = state.heroId === 'fengying' ? (p.windStacks || 0) * 0.04 : 0;
-    const moveSpeed = cfg.speed * (1 + b.woodWind * 0.1 + (b.resWaterWood ? 0.18 : 0) + windBonus) * b.riskMoveMult;
-
-    const windCrit = state.heroId === 'fengying' ? (p.windStacks || 0) * 0.04 : 0;
-    const critChance = (b.metalThunder >= 2 ? 0.35 : b.metalThunder >= 1 ? 0.2 : 0) + b.riskCritBonus + windCrit;
-
-    const rawDr = b.damageReduction || 0;
-    const effDr = clamp(rawDr, 0, DAMAGE_REDUCTION_CAP);
-
-    const energyMult = (cfg.energyGainMult || 1.0) * bonuses.energyMult * combo.energyMult * b.riskEnergyMult * (1 + (b.metalThunder >= 3 ? 0.2 : 0) + (b.resFireEarth ? 0.15 : 0));
-    const magnetR = 5.2 + b.woodWind * 1.1 + bonuses.bonusMagnet;
+    const s = getStats();
+    const effAttackCd = cfg.attackCd * s.haste;
+    const passive = Combat ? Combat.getHeroPassive(state.heroId, state.level) : null;
 
     return [
       { label: '铠甲强度', value: `${Math.ceil(state.hp)} / ${state.maxHp}`, capped: false },
-      { label: '普攻乘区', value: `${totalDmgMult.toFixed(2)}×`, capped: rawSlashMult >= SLASH_DAMAGE_CAP - 0.001, capNote: '基础2.5×满' },
-      { label: '挥斩速率', value: `${(1 / effAttackCd).toFixed(2)} 次/秒`, capped: rawHaste <= HASTE_FLOOR + 0.001, capNote: '攻速已满' },
-      { label: '移动速度', value: `${moveSpeed.toFixed(2)} m/s`, capped: false },
-      { label: '暴击率', value: `${Math.round(critChance * 100)}%`, capped: critChance >= 1, capNote: '百暴' },
-      { label: '常驻减伤', value: `${Math.round(effDr * 100)}%`, capped: rawDr >= DAMAGE_REDUCTION_CAP - 0.001, capNote: '上限70%' },
-      { label: '必杀充能', value: `${Math.round(energyMult * 100)}%`, capped: false },
-      { label: '晶石磁吸', value: `${magnetR.toFixed(1)} m`, capped: false }
+      { label: '全局力量', value: `${s.power.toFixed(2)}×`, capped: s.powerCapped, capNote: '上限3.2×' },
+      { label: '挥斩速率', value: `${(1 / effAttackCd).toFixed(2)} 次/秒`, capped: s.hasteCapped, capNote: '攻速已满' },
+      { label: '技能范围', value: `${Math.round(s.area * 100)}%`, capped: s.areaCapped, capNote: '上限175%' },
+      { label: '移动速度', value: `${s.moveSpeed.toFixed(2)} m/s`, capped: false },
+      { label: '暴击率', value: `${Math.round(s.critChance * 100)}%`, capped: s.critChance >= 1, capNote: '百暴' },
+      { label: '常驻减伤', value: `${Math.round(s.damageReduction * 100)}%`, capped: s.drCapped, capNote: '上限70%' },
+      { label: passive ? `${passive.name}` : '必杀充能', value: passive ? `${passive.tier} 阶觉醒` : `${Math.round(s.energyMult * 100)}%`, capped: passive ? passive.tier >= 3 : false, capNote: '满阶' }
     ];
   }
 
@@ -2013,7 +2009,8 @@
     keys.clear();
     mouse.down = false;
 
-    $('upgrade-title').textContent = sourceLabel || '光影觉醒 · 选择武装强化';
+    const totalPicked = Object.values(state.build.ranks).reduce((s, v) => s + v, 0);
+    $('upgrade-title').textContent = sourceLabel || (totalPicked === 0 ? '武装召唤 · 解锁你的第一件招牌武装' : '光影觉醒 · 选择武装强化');
     $('upgrade-level-badge').textContent = `LV.${state.level}`;
     drawUpgradeCards();
     $('upgrade-overlay').hidden = false;
@@ -2028,26 +2025,40 @@
     host.replaceChildren();
     state.upgradeOffers.forEach((item, idx) => {
       const curRank = state.build.ranks[item.id] || 0;
+      const disp = Upgrades.getCardDisplay
+        ? Upgrades.getCardDisplay(item, curRank, state.build, heroCfg().element, state.heroId)
+        : { badgeKind: 'upgrade', badgeLabel: `LV.${curRank}→${curRank + 1}`, coreLine: item.desc(curRank), pills: [], hints: [], inPlan: false };
+
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `u-card rarity-${item.rarity}`;
+      btn.className = `u-card rarity-${item.rarity} kind-${disp.badgeKind}`;
       btn.dataset.element = item.element || (item.isRisk ? 'risk' : 'neutral');
-      const rankLabel = item.isEvolution ? '进化突破' : item.isRisk ? '风险契约' : `LV.${curRank} → ${curRank + 1}`;
-      const actionLabel = state.banishMode ? '点击永久排除此卡' : '选择强化';
-      const hints = Upgrades.getCardSynergyHints ? Upgrades.getCardSynergyHints(item, state.build, heroCfg().element, state.heroId) : [];
-      const hintsHtml = hints.length > 0
-        ? `<div class="u-synergy-list">${hints.map(h => `<span class="u-synergy is-${h.kind}">${h.text}</span>`).join('')}</div>`
+
+      const actionLabel = state.banishMode
+        ? '点击永久排除此卡'
+        : disp.badgeKind.startsWith('unlock-')
+          ? '召唤解锁'
+          : '选择强化';
+
+      const pillsHtml = disp.pills && disp.pills.length > 0
+        ? `<div class="u-pills">${disp.pills.map(p => `<span class="u-pill tone-${p.tone}">${p.text}</span>`).join('')}</div>`
         : '';
+      const hintsHtml = disp.hints && disp.hints.length > 0
+        ? `<div class="u-synergy-list">${disp.hints.map(h => `<span class="u-synergy is-${h.kind}">${h.text}</span>`).join('')}</div>`
+        : '';
+      const planBadge = disp.inPlan ? '<span class="u-plan-tag">★ 流派核心</span>' : '';
+
       btn.innerHTML = `
         <div class="u-card-top">
           <span class="u-icon">${item.icon}</span>
           <div class="u-tags">
-            <span class="u-branch">${item.branchLabel}</span>
-            <span class="u-rank">${rankLabel}</span>
+            <span class="u-kind-badge is-${disp.badgeKind}">${disp.badgeLabel}</span>
+            ${planBadge || `<span class="u-branch">${item.branchLabel}</span>`}
           </div>
         </div>
         <h3>${item.name}</h3>
-        <p>${item.desc(curRank)}</p>
+        <p>${disp.coreLine}</p>
+        ${pillsHtml}
         ${hintsHtml}
         <div class="u-pick"><span>${actionLabel}</span><kbd>${idx + 1}</kbd></div>
       `;
@@ -2107,6 +2118,7 @@
       return;
     }
 
+    const wasRank = state.build.ranks[item.id] || 0;
     Upgrades.applyUpgrade(item, state.build, state);
     state.upgradeOffers = [];
     state.banishMode = false;
@@ -2115,7 +2127,12 @@
     syncBgmState();
     renderBuildStrip();
     syncHud();
-    if (item.isEvolution) {
+    if (wasRank === 0 && (item.unlocksSlot === 'E' || item.unlocksSlot === 'Q')) {
+      const slotName = item.unlocksSlot === 'E' ? heroCfg().skills.e.name : heroCfg().skills.q.name;
+      triggerBanner(`武装召唤 · ${slotName} 解封！`, 1.25);
+      spawnRingVfx(state.player.x, state.player.z, 5.2, heroCfg().glowColor, 0.55);
+      sfx.evolution();
+    } else if (item.isEvolution) {
       triggerBanner(`武装进化 · ${item.name}`, 1.25);
       spawnRingVfx(state.player.x, state.player.z, 5.2, '#ffe066', 0.55);
       sfx.evolution();
@@ -2136,8 +2153,20 @@
     if (state.xp >= state.xpNeed) {
       state.xp -= state.xpNeed;
       state.level++;
-      // 微调前 12 级经验曲线，让 150 秒一局稳稳升到 LV.12~14 完整体验超进化与五行共鸣
-      state.xpNeed = Math.round(8 + state.level * 4.2 + state.level * state.level * 0.28);
+      // Check 3-Tier Innate Elemental Passive Awakening (LV.5 -> Tier 2, LV.9 -> Tier 3!)
+      if (Combat) {
+        const nextTier = Combat.getPassiveTier(state.level);
+        if (nextTier > state.passiveTier) {
+          state.passiveTier = nextTier;
+          const pv = Combat.getHeroPassive(state.heroId, state.level);
+          triggerBanner(`本命觉醒 · ${pv.name} ${nextTier}阶！`, 1.45);
+          showToast(pv.activeDesc, 3.6);
+          spawnRingVfx(state.player.x, state.player.z, 6.0, pv.color, 0.55);
+          sfx.evolution();
+        }
+      }
+      // Balanced 150s XP curve: LV.2 at ~16-20s (Unlock E), LV.4 at ~42-50s (Unlock Q), LV.11~14 by Boss!
+      state.xpNeed = Math.round(16 + state.level * 11 + state.level * state.level * 2.1);
       openUpgradePanel();
     }
   }
@@ -2240,8 +2269,8 @@
     state.hp = state.maxHp;
     state.level = 1;
     state.xp = 0;
-    state.xpNeed = 10;
-    state.energy = Math.min(100, 35 + bonuses.bonusStartEnergy);
+    state.xpNeed = 18;
+    state.energy = Math.min(100, bonuses.bonusStartEnergy);
     state.kills = 0;
     state.sealedStones = 0;
     state.runStonesBanked = 0;
@@ -2256,11 +2285,13 @@
     state.endlessTier = 0;
     state.nextBossTime = BOSS_SPAWN_TIME;
     state.comboStage = 0;
+    state.bossFightStart = 0;
+    state.bossFightSec = 0;
     state.hitstop = 0;
     state.slowMoTimer = 0;
     state.shake = 0;
     state.ultPending = 0;
-    state.spawnTimer = 0.6;
+    state.spawnTimer = 0.45;
     state.bowTimer = 1.2;
     state.fyRingTimer = 1.8;
     state.auraTick = 0.35;
@@ -2269,15 +2300,18 @@
     state.chestIdx = 0;
     state.riftIdx = 0;
     state.eliteIdx = 0;
+    state.eventIdx = 0;
+    state.eclipseTimer = 0;
+    state.passiveTier = 1;
+    state.fyHitCounter = 0;
     state.bossSpawned = false;
     state.bossRef = null;
     state.bossSealMode = false;
-    state.bossFightStart = 0;
-    state.bossFightSec = 0;
     state.banishesLeft = 2;
     state.banishedIds = new Set();
     state.banishMode = false;
     state.build = Upgrades.createEmptyBuild();
+    if (dmgTracker) dmgTracker.reset();
 
     const p = state.player;
     p.x = 0; p.z = 0; p.vx = 0; p.vz = 0; p.facingSign = 1; p.visualFlip = 1;
@@ -2316,10 +2350,11 @@
     syncBgmState();
 
     if (nextMode === 'playing') {
-      for (let i = 0; i < 5; i++) spawnEnemy('grunt', (i / 5) * Math.PI * 2 + 0.3);
+      for (let i = 0; i < 4; i++) spawnEnemy('grunt', (i / 4) * Math.PI * 2 + 0.3);
+      spawnSwarmCluster(7);
       triggerBanner(`${cfg.shortTitle} · 合体！`, 1.0);
       spawnRingVfx(0, 0, 4.5, cfg.glowColor, 0.55);
-      showToast(`操控 ${cfg.name} 迎战经典异能兽，150 秒后黑魔兽降临！`, 3.4);
+      showToast(`先用主武器突围！LV.2 解锁 E 副武装，LV.4 解锁 Q 封印技！`, 3.6);
       canvas.focus({ preventScroll: true });
     }
     syncHud();
@@ -2349,43 +2384,116 @@
     showToast('角色检视台：可预览全招式、对比影界领主，或拖入自定义 PNG 立绘。', 3.4);
   }
 
-  // ---- Enemy & Boss Spawning ----
-  function spawnEnemy(kind, angle = Math.random() * Math.PI * 2) {
+  // ---- Enemy & Boss Spawning (6 Archetypes + Swarm Clusters + Timed Pressure Events!) ----
+  function spawnEnemy(kind, angle = Math.random() * Math.PI * 2, overridePos = null) {
     const p = state.player;
     const isBoss = kind === 'boss';
-    const minD = isBoss ? 12.5 : kind === 'ranger' ? 11.5 : 10.0;
-    const maxD = isBoss ? 15.0 : 15.5;
-    const pt = World.findClearSpawn(p.x, p.z, minD, maxD, isBoss ? 2.2 : 1.2, arena);
-    const x = pt.x, z = pt.z;
+    let x, z;
+    if (overridePos) {
+      x = clamp(overridePos.x, -ARENA_RADIUS + 1.2, ARENA_RADIUS - 1.2);
+      z = clamp(overridePos.z, -ARENA_RADIUS + 1.2, ARENA_RADIUS - 1.2);
+    } else {
+      const minD = isBoss ? 12.5 : kind === 'ranger' ? 11.5 : kind === 'swarm' ? 10.5 : 10.0;
+      const maxD = isBoss ? 15.0 : 16.5;
+      const pt = World.findClearSpawn(p.x, p.z, minD, maxD, isBoss ? 2.2 : 1.0, arena);
+      x = pt.x; z = pt.z;
+    }
 
     const diff = diffCfg();
-    const waveScale = (1 + Math.floor(state.elapsed / 45) * 0.18) * diff.enemyHpMult;
-    const spdScale = diff.enemySpeedMult;
-    const spec = isBoss
-      ? { hp: diff.bossHp, speed: 2.4 * spdScale, height: 4.15, shadow: 1.48, radius: 1.5 }
-      : kind === 'brute'
-        ? { hp: Math.round(150 * waveScale), speed: 1.72 * spdScale, height: 2.6, shadow: 0.96, radius: 1.05 }
-        : kind === 'ranger'
-          ? { hp: Math.round(42 * waveScale), speed: 2.1 * spdScale, height: 1.98, shadow: 0.65, radius: 0.7 }
-          : { hp: Math.round(46 * waveScale), speed: 2.95 * spdScale, height: 1.82, shadow: 0.62, radius: 0.66 };
+    const waveScale = (1 + (state.elapsed / 30) * 0.26 + Math.pow(state.elapsed / 90, 2) * 0.35) * diff.enemyHpMult;
+    const eclipseSpd = state.eclipseTimer > 0 ? 1.16 : 1.0;
+    const spdScale = diff.enemySpeedMult * eclipseSpd;
+    let spec;
+    if (isBoss) {
+      spec = { hp: diff.bossHp, speed: 2.55 * spdScale, height: 4.15, shadow: 1.48, radius: 1.5, shield: 0 };
+    } else if (kind === 'swarm') {
+      spec = { hp: Math.round(22 * waveScale), speed: 3.6 * spdScale, height: 1.38, shadow: 0.48, radius: 0.52, shield: 0 };
+    } else if (kind === 'splitter') {
+      spec = { hp: Math.round(88 * waveScale), speed: 2.55 * spdScale, height: 1.92, shadow: 0.66, radius: 0.72, shield: 0 };
+    } else if (kind === 'shielder') {
+      spec = { hp: Math.round(135 * waveScale), speed: 2.05 * spdScale, height: 2.25, shadow: 0.82, radius: 0.88, shield: Math.round(95 * waveScale) };
+    } else if (kind === 'brute') {
+      spec = { hp: Math.round(220 * waveScale), speed: 1.85 * spdScale, height: 2.6, shadow: 0.96, radius: 1.05, shield: 0 };
+    } else if (kind === 'ranger') {
+      spec = { hp: Math.round(58 * waveScale), speed: 2.25 * spdScale, height: 1.98, shadow: 0.65, radius: 0.7, shield: 0 };
+    } else {
+      spec = { hp: Math.round(62 * waveScale), speed: 3.1 * spdScale, height: 1.82, shadow: 0.62, radius: 0.66, shield: 0 };
+    }
 
-    const rig = createBillboardRig(sprites.enemies[kind].idle, spec.height, spec.shadow);
+    const spriteBank = sprites.enemies[kind] || sprites.enemies.grunt;
+    const rig = createBillboardRig(spriteBank.idle, spec.height, spec.shadow);
     rig.root.position.set(x, 0, z);
     scene.add(rig.root);
 
     const enemy = {
       kind, isBoss, x, z, vx: 0, vz: 0,
-      hp: spec.hp, maxHp: spec.hp, speed: spec.speed, radius: spec.radius,
+      hp: spec.hp, maxHp: spec.hp, shieldHp: spec.shield || 0, maxShieldHp: spec.shield || 0,
+      speed: spec.speed, radius: spec.radius,
       facingSign: x > p.x ? -1 : 1, visualFlip: x > p.x ? -1 : 1,
       state: 'move', stateTimer: 0, windupDuration: 1,
-      attackCd: isBoss ? 1.6 : 0.7 + Math.random() * 0.6,
+      attackCd: isBoss ? 1.6 : kind === 'swarm' ? 0.5 + Math.random() * 0.4 : 0.7 + Math.random() * 0.6,
+      contactCd: 0.4,
       bossPatternIdx: 0, bossAttackKind: 'cone', bossAngle: 0,
-      weakened: false, slowTimer: 0, vulnTimer: 0, vulnMult: 0, flashTimer: 0, squash: 0,
-      slamX: x, slamZ: z, slamRadius: kind === 'brute' ? 3.35 : 1.7,
+      weakened: false, slowTimer: 0, vulnTimer: 0, vulnMult: 0,
+      burnTimer: 0, burnTick: 0.45, shockTimer: 0,
+      flashTimer: 0, squash: 0,
+      slamX: x, slamZ: z, slamRadius: kind === 'brute' ? 3.35 : kind === 'swarm' ? 1.35 : 1.7,
       telegraph: null, rig
     };
     enemies.push(enemy);
     return enemy;
+  }
+
+  function spawnSwarmCluster(count = 7, centerAngle = Math.random() * Math.PI * 2) {
+    const p = state.player;
+    const dist = 12.2 + Math.random() * 3.0;
+    const cx = p.x + Math.cos(centerAngle) * dist;
+    const cz = p.z + Math.sin(centerAngle) * dist;
+    for (let i = 0; i < count; i++) {
+      const a = (i / Math.max(1, count)) * Math.PI * 2 + Math.random() * 0.5;
+      const r = 0.7 + Math.random() * 2.4;
+      const px = clamp(cx + Math.cos(a) * r, -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5);
+      const pz = clamp(cz + Math.sin(a) * r, -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5);
+      spawnEnemy('swarm', centerAngle, { x: px, z: pz });
+    }
+  }
+
+  function triggerTimedPressureEvent(idx) {
+    const p = state.player;
+    if (idx === 0) {
+      // 35s: 360° Ring Encirclement Hunt! (18 fast bacteria/grunts closing in!)
+      triggerBanner('影 界 围 猎 · 突 围 潮 ！', 1.35);
+      showToast('四周 18 只异能兽形成合围！用位移或新解锁的 E/Q 撕开缺口！', 3.4);
+      sfx.bossSpawn();
+      const ringN = 18;
+      for (let i = 0; i < ringN; i++) {
+        const a = (i / ringN) * Math.PI * 2;
+        const kind = i % 3 === 0 ? 'grunt' : 'swarm';
+        const px = p.x + Math.cos(a) * 12.2;
+        const pz = p.z + Math.sin(a) * 12.2;
+        spawnEnemy(kind, a, { x: px, z: pz });
+      }
+      spawnRingVfx(p.x, p.z, 12.5, '#d946ef', 0.65);
+    } else if (idx === 1) {
+      // 75s: Mid-Game Rift Surge + Shielder/Splitter Assault!
+      triggerBanner('影 界 狂 潮 · 裂 隙 连 爆 ！', 1.4);
+      showToast('双影界裂隙同开！重盾岩石兽与分裂恶参兽突袭战场！', 3.5);
+      spawnShadowRift();
+      spawnShadowRift();
+      for (let i = 0; i < 2; i++) spawnEnemy('shielder');
+      for (let i = 0; i < 3; i++) spawnEnemy('splitter');
+      spawnSwarmCluster(8);
+    } else if (idx === 2) {
+      // 115s: Dark Eclipse (20s high-pressure speed & swarm surge before Boss!)
+      state.eclipseTimer = 20.0;
+      triggerBanner('暗 影 日 蚀 · 极 速 狂 潮 ！', 1.5);
+      showToast('20 秒暗影日蚀：敌速+15%、怪潮翻涌、晶石经验 +35%！撑住迎接黑魔兽！', 3.8);
+      sfx.bossSpawn();
+      spawnSwarmCluster(9, 0.4);
+      spawnSwarmCluster(9, Math.PI + 0.4);
+      spawnEnemy('shielder');
+      spawnEnemy('brute');
+    }
   }
 
   function spawnEliteEnemy(kind, label) {
@@ -2474,7 +2582,7 @@
     sfx.bossSpawn();
   }
 
-  function spawnCrystal(x, z, amount = 1, xpEach = 3) {
+  function spawnCrystal(x, z, amount = 1, xpEach = 3, energyEach = 2.5) {
     for (let i = 0; i < amount; i++) {
       const a = Math.random() * Math.PI * 2;
       const d = 0.25 + Math.random() * 0.75;
@@ -2483,7 +2591,7 @@
       const cz = clamp(z + Math.sin(a) * d, -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
       mesh.position.set(cx, 0.36, cz);
       scene.add(mesh);
-      crystals.push({ x: cx, z: cz, mesh, xp: xpEach, energy: 6 });
+      crystals.push({ x: cx, z: cz, mesh, xp: xpEach, energy: energyEach });
     }
   }
 
@@ -2506,11 +2614,7 @@
   }
 
   function addEnergy(amount) {
-    const bonuses = Base.getTalentBonuses(save);
-    const combo = getComboTier();
-    const heroEnergyMult = heroCfg().energyGainMult || 1.0;
-    const mult = heroEnergyMult * bonuses.energyMult * combo.energyMult * state.build.riskEnergyMult * (1 + (state.build.metalThunder >= 3 ? 0.2 : 0) + (state.build.resFireEarth ? 0.15 : 0));
-    state.energy = Math.min(state.maxEnergy, state.energy + amount * mult);
+    state.energy = Math.min(state.maxEnergy, state.energy + amount * getStats().energyMult);
   }
 
   function applyEnemyVuln(e, mult, duration, label = null) {
@@ -2536,7 +2640,7 @@
       heroGlow.intensity = 8.4;
       state.hitstop = Math.max(state.hitstop, 0.055);
       state.shake = Math.max(state.shake, 0.45);
-      const rad = 7.2 + b.boomRank * 0.85;
+      const rad = (7.2 + b.boomRank * 0.85) * getStats().area;
       const dmg = 62 + b.boomRank * 18;
       spawnRingVfx(p.x, p.z, rad, '#45c8ff', 0.48);
       spawnRingVfx(p.x, p.z, rad * 0.62, '#ffffad', 0.36);
@@ -2567,7 +2671,7 @@
             e.stateTimer = Math.max(e.stateTimer, 0.75);
           }
           e.slowTimer = 2.4;
-          damageEnemy(e, dmg, 12.0, true);
+          damageEnemy(e, dmg, 12.0, true, false, false, 'skillE');
         }
       }
       for (const r of rifts) {
@@ -2582,14 +2686,14 @@
       sfx.evolution();
     } else {
       // Unhit stance end: release a smaller regular cold-water pulse
-      const rad = 4.6 + b.boomRank * 0.55;
+      const rad = (4.6 + b.boomRank * 0.55) * getStats().area;
       const dmg = 26 + b.boomRank * 8;
       spawnRingVfx(p.x, p.z, rad, '#45b8ff', 0.36);
       if (b.resWaterWood) state.hp = Math.min(state.maxHp, state.hp + 4);
       for (const e of enemies) {
         if (e.hp > 0 && Math.hypot(e.x - p.x, e.z - p.z) <= rad + e.radius) {
           e.slowTimer = 1.6;
-          damageEnemy(e, dmg, 6.8, false);
+          damageEnemy(e, dmg, 6.8, false, false, false, 'skillE');
         }
       }
       for (const r of rifts) {
@@ -2599,7 +2703,7 @@
     }
   }
 
-  function damageEnemy(e, dmg, knock = 3.2, heavy = false, fromUltimate = false, fromChain = false) {
+  function damageEnemy(e, dmg, knock = 3.2, heavy = false, fromUltimate = false, fromChain = false, source = null) {
     if (e.hp <= 0) return;
 
     // Elite Sealing Climax: hitting a weakened Elite immediately seals its Shadow Stone!
@@ -2608,7 +2712,7 @@
       return;
     }
 
-    // Boss Sealing Climax: when Boss is weakened, R 封魔斩 seals it instantly!
+    // Boss Sealing Climax: when Boss is weakened, R seals it instantly!
     if (e.isBoss && e.weakened) {
       if (fromUltimate) {
         e.hp = 0;
@@ -2621,21 +2725,73 @@
       return;
     }
 
-    // Metal · Snow-Mastiff Crit & Risk Pact Crit + Wind-Eagle Mark Crit + Armor Break + Permanent Light-Shadow Power Talent!
     const b = state.build;
+    const stats = getStats();
+    const hid = state.heroId;
+    const pTier = stats.passiveTier || 1;
+    const srcKey = source || (fromUltimate ? 'skillR' : fromChain ? 'element' : 'basic');
+
+    // Unified CombatStats Power + Vulnerability + Innate Elemental Status Bonus Damage!
     const vulnFactor = e.vulnTimer > 0 ? (1 + (e.vulnMult || 0)) : 1;
-    dmg *= Base.getTalentBonuses(save).damageMult * b.riskDmgMult * vulnFactor;
+    let statusBonus = 1.0;
+    if (hid === 'yanlong' && pTier >= 2 && e.burnTimer > 0) statusBonus *= 1.25;
+    if (hid === 'heixi' && pTier >= 2 && e.slowTimer > 0) statusBonus *= 1.25;
+    dmg *= stats.power * vulnFactor * statusBonus;
+
     let isCrit = heavy;
-    const windCrit = state.heroId === 'fengying' ? (state.player.windStacks || 0) * 0.04 : 0;
-    const critChance = (b.metalThunder >= 2 ? 0.35 : b.metalThunder >= 1 ? 0.2 : 0) + b.riskCritBonus + windCrit;
+    let critChance = stats.critChance;
+    if (hid === 'dihu' && pTier >= 2 && e.vulnTimer > 0) critChance = Math.min(1, critChance + 0.22);
     if (!fromChain && critChance > 0 && Math.random() < critChance) {
-      dmg *= 1.75;
+      dmg *= stats.critMult;
       isCrit = true;
       if (b.metalThunder >= 3) addEnergy(4);
       if (b.metalThunder > 0) {
         triggerChainLightning(e.x, e.z, e, b.metalThunder >= 2 ? 3 : 2, dmg * 0.55);
       }
     }
+
+    // Rock Shielder (岩石兽) Front Shield Absorption (absorbs 50% until shattered; heavy/Q hits deal 2x shield dmg!)
+    if (e.shieldHp > 0 && !fromUltimate) {
+      const shieldHit = dmg * (heavy ? 1.0 : 0.55);
+      e.shieldHp = Math.max(0, e.shieldHp - shieldHit);
+      dmg *= 0.5;
+      if (e.shieldHp <= 0) {
+        spawnRingVfx(e.x, e.z, 2.4, '#f59e0b', 0.34);
+        spawnFloatText(e.x, e.rig.baseHeight * 1.15, e.z, '岩盾击碎!', 'is-crit');
+        sfx.slam();
+      }
+    }
+
+    // Apply Hero Innate Elemental Statuses (Tier 1+)
+    const wasBurning = e.burnTimer > 0;
+    const wasWet = e.slowTimer > 0;
+    const wasVuln = e.vulnTimer > 0;
+    const wasShocked = e.shockTimer > 0;
+    if (!fromChain) {
+      if (hid === 'yanlong') {
+        e.burnTimer = Math.max(e.burnTimer || 0, 3.0);
+      } else if (hid === 'heixi') {
+        e.slowTimer = Math.max(e.slowTimer || 0, 2.6);
+      } else if (hid === 'dihu' && heavy) {
+        applyEnemyVuln(e, 0.22, 3.2);
+      } else if (hid === 'xueao') {
+        if (pTier >= 2 && heavy && wasShocked) {
+          triggerChainLightning(e.x, e.z, e, 2, dmg * 0.42);
+        }
+        e.shockTimer = Math.max(e.shockTimer || 0, 3.0);
+      } else if (hid === 'fengying' && pTier >= 2 && (state.player.windStacks || 0) >= 4) {
+        state.fyHitCounter = (state.fyHitCounter || 0) + 1;
+        if (state.fyHitCounter >= 3) {
+          state.fyHitCounter = 0;
+          const ang = Math.atan2(e.z - state.player.z, e.x - state.player.x);
+          spawnWindBlade(state.player.x, state.player.z, ang - 0.14, 16, b.resWoodFire);
+          spawnWindBlade(state.player.x, state.player.z, ang + 0.14, 16, b.resWoodFire);
+        }
+      }
+    }
+
+    const dealt = Math.min(e.hp, dmg);
+    if (dmgTracker) dmgTracker.record(srcKey, dealt);
 
     e.hp -= dmg;
     e.flashTimer = 0.1;
@@ -2646,13 +2802,13 @@
     const dx = e.x - state.player.x;
     const dz = e.z - state.player.z;
     const len = Math.hypot(dx, dz) || 1;
-    const resist = e.isBoss ? 0.08 : (e.isElite || e.kind === 'brute') ? 0.32 : 1;
+    const resist = e.isBoss ? 0.08 : (e.isElite || e.kind === 'brute' || e.kind === 'shielder') ? 0.3 : 1;
     e.vx += (dx / len) * knock * resist;
     e.vz += (dz / len) * knock * resist;
 
     spawnFloatText(e.x, e.rig.baseHeight * 0.86, e.z, `${Math.round(dmg)}`, isCrit ? 'is-crit' : '');
-    spawnSparks(e.x, e.z, isCrit ? '#ffdf66' : '#ff8c38', isCrit ? 7 : 4);
-    addEnergy(isCrit ? 3.5 : 2.2);
+    spawnSparks(e.x, e.z, isCrit ? '#ffdf66' : heroCfg().glowColor, e.kind === 'swarm' ? 2 : (isCrit ? 6 : 3));
+    addEnergy(e.kind === 'swarm' ? 0.45 : (isCrit ? 2.0 : 1.2));
 
     // Trigger Elite Weakened State at <= 22% HP (or immediate seal on R!)
     if (e.isElite && !e.weakened && e.hp <= e.maxHp * 0.22) {
@@ -2695,13 +2851,77 @@
     if (e.hp <= 0 && !e.isBoss && !e.isElite) {
       e.hp = 0;
       state.kills++;
+      const ex = e.x, ez = e.z, ekind = e.kind;
       // 先把模型从场景摘掉，再跑特效/存档：任何一步抛异常都不会留下僵尸怪
       scene.remove(e.rig.root);
       e.rig.dispose();
       if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
-      Base.recordKill(save, e.kind, false);
-      spawnRingVfx(e.x, e.z, e.kind === 'brute' ? 2.1 : 1.15, '#6df5eb', 0.32);
-      spawnCrystal(e.x, e.z, e.kind === 'brute' ? 4 : e.kind === 'ranger' ? 2 : 1, e.kind === 'brute' ? 5 : 3);
+      Base.recordKill(save, ekind, false);
+      spawnRingVfx(ex, ez, ekind === 'brute' ? 2.1 : ekind === 'swarm' ? 0.85 : 1.15, '#6df5eb', 0.28);
+
+      // XP Crystal drops scaled cleanly for high-density swarms (38% swarm drop keeps LV.11-14 pacing!)
+      if (ekind === 'swarm') {
+        if (Math.random() < 0.38) spawnCrystal(ex, ez, 1, 1.2, 1.4);
+      } else {
+        const crysCount = ekind === 'brute' ? 3 : ekind === 'shielder' ? 2 : 1;
+        const xpEach = ekind === 'brute' ? 5.5 : ekind === 'shielder' ? 4.2 : ekind === 'ranger' || ekind === 'splitter' ? 3.4 : 2.5;
+        spawnCrystal(ex, ez, crysCount, xpEach, 2.6);
+      }
+
+      // Splitter (恶参兽) splits into 2 fast mini-spawns on death!
+      if (ekind === 'splitter' && enemies.length < 75) {
+        spawnRingVfx(ex, ez, 2.0, '#34d399', 0.34);
+        for (const off of [-0.9, 0.9]) {
+          spawnEnemy('swarm', 0, { x: ex + off, z: ez + (Math.random() - 0.5) * 0.9 });
+        }
+      }
+
+      // Tier-3 Innate Elemental Passive On-Kill Explosions (Pure Horde-Mowing Payoff!)
+      if (!fromChain && pTier >= 3) {
+        if (hid === 'yanlong' && (wasBurning || e.burnTimer > 0)) {
+          const rad = 3.4 * stats.area;
+          spawnRingVfx(ex, ez, rad, '#ff5d28', 0.34);
+          spawnSparks(ex, ez, '#ffe066', 6);
+          for (const other of enemies) {
+            if (other.hp > 0 && Math.hypot(other.x - ex, other.z - ez) <= rad + other.radius) {
+              damageEnemy(other, 26, 3.2, false, false, true, 'element');
+            }
+          }
+        } else if (hid === 'fengying') {
+          state.player.dashCd = Math.max(0, state.player.dashCd - 0.45);
+        } else if (hid === 'heixi' && (wasWet || e.slowTimer > 0)) {
+          const rad = 3.3 * stats.area;
+          spawnRingVfx(ex, ez, rad, '#45c8ff', 0.34);
+          for (let j = projectiles.length - 1; j >= 0; j--) {
+            if (Math.hypot(projectiles[j].x - ex, projectiles[j].z - ez) <= rad) projectiles[j].life = 0;
+          }
+          for (const other of enemies) {
+            if (other.hp > 0 && Math.hypot(other.x - ex, other.z - ez) <= rad + other.radius) {
+              other.slowTimer = Math.max(other.slowTimer, 2.0);
+              damageEnemy(other, 22, 4.0, false, false, true, 'element');
+            }
+          }
+        } else if (hid === 'dihu' && (wasVuln || e.vulnTimer > 0)) {
+          const rad = 3.4 * stats.area;
+          spawnRingVfx(ex, ez, rad, '#f5a623', 0.34);
+          for (const other of enemies) {
+            if (other.hp > 0 && !other.isBoss && Math.hypot(other.x - ex, other.z - ez) <= rad + other.radius) {
+              const pdx = ex - other.x, pdz = ez - other.z;
+              const pd = Math.hypot(pdx, pdz) || 1;
+              other.vx += (pdx / pd) * 4.5;
+              other.vz += (pdz / pd) * 4.5;
+              damageEnemy(other, 22, 0, false, false, true, 'element');
+            }
+          }
+        } else if (hid === 'xueao' && (wasShocked || e.shockTimer > 0)) {
+          spawnFirePillarVfx(ex, ez, 1.35 * stats.area, '#ffe570', '#ffffff');
+          for (const other of enemies) {
+            if (other.hp > 0 && Math.hypot(other.x - ex, other.z - ez) <= 2.9 * stats.area + other.radius) {
+              damageEnemy(other, 28, 2.8, false, false, true, 'element');
+            }
+          }
+        }
+      }
     }
   }
 
@@ -2754,7 +2974,7 @@
     const diff = diffCfg();
     const timeThreat = 1 + Math.min(1.15, (state.elapsed / 150) * 1.15);
     const activeArmorDr = p.chargePunch ? 0.55 : p.ramCharge ? 0.48 : p.whirlTimer > 0 ? 0.35 : 0;
-    const dr = clamp((b.damageReduction || 0) + activeArmorDr, 0, DAMAGE_REDUCTION_CAP);
+    const dr = clamp(getStats().damageReduction + activeArmorDr, 0, DAMAGE_REDUCTION_CAP);
     dmg = Math.max(1, Math.round(dmg * timeThreat * diff.enemyDmgMult * b.riskTakenMult * (1 - dr)));
     if (p.invuln > 0) {
       if (p.dashTimer > 0 || p.leap) {
@@ -2835,25 +3055,24 @@
     state.comboStage = (state.comboStage + 1) % 3;
     const isFinisher = state.comboStage === 2;
 
-    const arcBonus = 1 + b.bladeArc * 0.14 + (b.evoBlade ? 0.22 : 0);
+    const stats = getStats();
+    const arcBonus = (1 + b.bladeArc * 0.14 + (b.evoBlade ? 0.22 : 0)) * stats.area;
     const reach = (isFinisher ? cfg.reach + 0.55 : cfg.reach) * arcBonus;
     let arc = Math.min(Math.PI * 1.65, (isFinisher ? 2.4 : 1.85) * (1 + b.bladeArc * 0.08));
     if (hid === 'fengying') arc = Math.min(Math.PI * 1.2, (isFinisher ? 1.7 : 1.32) * (1 + b.bladeArc * 0.07));
     else if (hid === 'xueao') arc = Math.min(Math.PI * 1.85, (isFinisher ? 3.85 : 3.25) * (1 + b.bladeArc * 0.05));
     else if (hid === 'dihu') arc = Math.min(Math.PI * 1.5, (isFinisher ? 2.35 : 1.7) * (1 + b.bladeArc * 0.08));
 
-    // 伤害乘区封顶：slashDamage 无论叠多少层卡，实际生效不超过 SLASH_DAMAGE_CAP
+    // 伤害乘区：由 CombatStats 统一驱动
     const heroPowerMult = hid === 'xueao' ? 1.42 : hid === 'heixi' ? 1.15 : hid === 'dihu' ? 1.08 : hid === 'fengying' ? 0.92 : 1.0;
-    const dmg = (isFinisher ? 34 : 21) * Math.min(b.slashDamage, SLASH_DAMAGE_CAP) * heroPowerMult;
+    const dmg = (isFinisher ? 34 : 21) * stats.slashPower * heroPowerMult;
 
     p.aimAngle = angle;
     p.facingSign = Math.cos(angle) >= 0 ? 1 : -1;
     // 地虎第三段切换「裂地爪」姿态发动双爪交叉猛撕！
     p.pose = (hid === 'dihu' && isFinisher) ? 'bow' : 'attack';
     p.poseTimer = isFinisher ? 0.24 : 0.18;
-    const haste = getComboTier().hasteMult * (b.bladeArc >= 3 ? 0.84 : 1.0) * (b.woodWind >= 2 ? 0.86 : 1.0) * (b.resWoodFire ? 0.82 : 1.0) * (b.resWaterWood ? 0.84 : 1.0) * b.riskHasteMult;
-    // 攻速乘区下限：叠再多层也不会快过 HASTE_FLOOR
-    p.attackCd = (isFinisher ? cfg.attackCd + 0.1 : cfg.attackCd) * Math.max(HASTE_FLOOR, haste);
+    p.attackCd = (isFinisher ? cfg.attackCd + 0.1 : cfg.attackCd) * stats.haste;
 
     // 地虎侠普攻带有凶猛小幅前踏贴脸感
     if (hid === 'dihu' && !p.leap && p.dashTimer <= 0) {
@@ -3008,7 +3227,7 @@
     if (mv.len > 0.05) { p.dashDx = mv.x; p.dashDz = mv.z; }
     else { p.dashDx = Math.cos(p.aimAngle); p.dashDz = Math.sin(p.aimAngle); }
     if (Math.abs(p.dashDx) > 0.08) p.facingSign = p.dashDx >= 0 ? 1 : -1;
-    p.dashCd = cfg.dashCd * (b.woodWind >= 1 ? 0.78 : 1.0) * b.riskCdMult;
+    p.dashCd = cfg.dashCd * (b.woodWind >= 1 ? 0.78 : 1.0) * getStats().cdMult;
 
     if (state.heroId === 'fengying') {
       // 风鹰侠 Space：0.085s 可视疾风瞬移（丝滑追踪轨迹 + 落地羽纹信标 + 平滑镜头防晕！）
@@ -3123,13 +3342,18 @@
     const p = state.player;
     const b = state.build;
     if (state.mode !== 'playing' || p.boomCd > 0 || p.blink || p.leap || p.ramCharge || p.chargePunch || p.kickChain) return;
+    if (!b.unlockedE) {
+      showToast(`升级召唤【E · ${heroCfg().skills.e.name}】后即可释放！`, 1.8);
+      return;
+    }
+    const cdFactor = getStats().cdMult;
     const angle = getSkillAimAngle();
     p.aimAngle = angle;
     p.facingSign = Math.cos(angle) >= 0 ? 1 : -1;
 
     if (state.heroId === 'fengying') {
       // 风鹰侠 E：亲自换手举起「风鹰弩」移动中不减速穿风箭齐射！
-      p.boomCd = (b.boomRank >= 1 ? 2.1 : 2.7) * b.riskCdMult;
+      p.boomCd = (b.boomRank >= 1 ? 2.1 : 2.7) * cdFactor;
       p.pose = 'bow'; p.poseTimer = 0.42;
       heroGlow.intensity = 6.0;
       const bolts = b.boomRank >= 2 ? 8 : b.boomRank >= 1 ? 6 : 5;
@@ -3150,7 +3374,7 @@
     if (state.heroId === 'heixi') {
       // 黑犀侠 E：亲自换手举起「水甲盾」进入 1.2s 主动格挡防反架势！
       // 期间挡下任意敌方攻击或弹幕立即引爆 7.2m 狂瀑反震并回复 25%~30% 必杀能量
-      p.boomCd = (b.boomRank >= 1 ? 2.9 : 3.7) * b.riskCdMult;
+      p.boomCd = (b.boomRank >= 1 ? 2.9 : 3.7) * cdFactor;
       p.guardTimer = 1.2;
       p.guardTriggered = false;
       p.pose = 'bow'; p.poseTimer = 1.2;
@@ -3163,7 +3387,7 @@
 
     if (state.heroId === 'dihu') {
       // 地虎侠 E：亲自换手「裂地爪」近身疾扑 + 宽幅双爪交叉猛撕 + 勾扯拉怪与破甲！
-      p.boomCd = (b.boomRank >= 1 ? 2.35 : 3.05) * b.riskCdMult;
+      p.boomCd = (b.boomRank >= 1 ? 2.35 : 3.05) * cdFactor;
       p.pose = 'bow'; p.poseTimer = 0.46;
       p.invuln = Math.max(p.invuln, 0.26);
       const dx = Math.cos(angle), dz = Math.sin(angle);
@@ -3173,7 +3397,7 @@
       p.z += dz * lunge;
       World.resolveCollision(p, 0.72, arena);
       heroGlow.intensity = 6.8;
-      const clawReach = 5.2 + b.boomRank * 0.65;
+      const clawReach = (5.2 + b.boomRank * 0.65) * getStats().area;
       const clawDmg = 34 + b.boomRank * 11;
       const vulnAmt = b.boomRank >= 3 ? 0.45 : b.boomRank >= 1 ? 0.35 : 0.25;
       spawnClawCrossVfx(p.x, p.z, angle, clawReach * 0.72, '#ffc145');
@@ -3195,7 +3419,7 @@
             World.resolveCollision(e, e.radius * 0.7, arena);
           }
           applyEnemyVuln(e, vulnAmt, 4.0, `破甲 +${Math.round(vulnAmt * 100)}%!`);
-          damageEnemy(e, clawDmg, 0.8, true);
+          damageEnemy(e, clawDmg, 0.8, true, false, false, 'skillE');
           clawed++;
         }
       }
@@ -3218,20 +3442,20 @@
 
     if (state.heroId === 'xueao') {
       // 雪獒侠 E：亲自换手「震雷棍」展开 360° 霸体大风车旋风（弹飞弹幕 + 高频绞杀 + 劈落连锁天雷）！
-      p.boomCd = (b.boomRank >= 1 ? 3.2 : 4.1) * b.riskCdMult;
+      p.boomCd = (b.boomRank >= 1 ? 3.2 : 4.1) * cdFactor;
       p.whirlTimer = 1.4 + b.boomRank * 0.16;
       p.whirlTick = 0;
       p.whirlLightningTick = 0.2;
       p.whirlArrowTick = 0.28;
       p.pose = 'punch'; p.poseTimer = p.whirlTimer;
       heroGlow.intensity = 7.2;
-      spawnRingVfx(p.x, p.z, 4.0 + b.boomRank * 0.45, '#ffe570', 0.36);
+      spawnRingVfx(p.x, p.z, (4.0 + b.boomRank * 0.45) * getStats().area, '#ffe570', 0.36);
       sfx.boomerangThrow();
       return;
     }
 
     // 炎龙侠 E：真·弧线折返烈焰回旋镖！
-    p.boomCd = (b.boomRank >= 1 ? 2.45 : 3.15) * b.riskCdMult;
+    p.boomCd = (b.boomRank >= 1 ? 2.45 : 3.15) * cdFactor;
     p.pose = 'attack'; p.poseTimer = 0.28;
     heroGlow.intensity = 5.4;
 
@@ -3305,7 +3529,7 @@
               }
             }
             e.slowTimer = 1.5;
-            damageEnemy(e, kickDmg, 5.5, true);
+            damageEnemy(e, kickDmg, 5.5, true, false, false, 'skillQ');
           }
         }
         sfx.slash(2);
@@ -3336,7 +3560,7 @@
     heroGlow.intensity = 9.0;
     state.shake = Math.max(state.shake, 0.48);
 
-    const blastR = 6.2 + b.punchRank * 0.85;
+    const blastR = (6.2 + b.punchRank * 0.85) * getStats().area;
     const coneCos = Math.cos(1.18); // ~135° wide cone
     spawnSlashVfx(p.x, p.z, angle, blastR, 2.35, true, '#ffe570', '#ffffff');
     spawnRingVfx(p.x + dx * 2.2, p.z + dz * 2.2, blastR * 0.72, '#ffe570', 0.42);
@@ -3385,7 +3609,7 @@
           e.state = 'recover';
           e.stateTimer = Math.max(e.stateTimer, b.punchRank >= 3 ? 1.15 : 0.75);
         }
-        damageEnemy(e, baseDmg * mult, 13.0, true);
+        damageEnemy(e, baseDmg * mult, 13.0, true, false, false, 'skillQ');
         hits++;
       }
     }
@@ -3401,6 +3625,11 @@
     const p = state.player;
     const b = state.build;
     if (state.mode !== 'playing' || p.punchCd > 0 || p.blink || p.leap || p.ramCharge || p.chargePunch || p.kickChain || p.guardTimer > 0 || p.whirlTimer > 0) return;
+    if (!b.unlockedQ) {
+      showToast(`升级觉醒【Q · ${heroCfg().skills.q.name}】后即可释放！`, 1.8);
+      return;
+    }
+    const cdFactor = getStats().cdMult;
     const angle = getSkillAimAngle();
     const dx = Math.cos(angle), dz = Math.sin(angle);
     p.aimAngle = angle;
@@ -3408,7 +3637,7 @@
 
     if (state.heroId === 'fengying') {
       // 风鹰侠 Q：原作封印技「风鹰腿」——3~5 段极速折返穿梭踢击（锚定战区中心防镜头猛甩！）
-      p.punchCd = (b.punchRank >= 1 ? 3.2 : 4.1) * b.riskCdMult;
+      p.punchCd = (b.punchRank >= 1 ? 3.2 : 4.1) * cdFactor;
       const steps = b.punchRank >= 2 ? 5 : b.punchRank >= 1 ? 4 : 3;
       p.kickChain = { stepsLeft: steps, timer: 0, visited: new Set(), camX: p.x, camZ: p.z };
       executeFengyingKickStep();
@@ -3417,7 +3646,7 @@
 
     if (state.heroId === 'heixi') {
       // 黑犀侠 Q：还原剧版「双手平举流星枪冲刺贯阵」！霸体螺旋水钻穿刺推怪并炸裂狂瀑水柱
-      p.punchCd = (b.punchRank >= 1 ? 3.4 : 4.2) * b.riskCdMult;
+      p.punchCd = (b.punchRank >= 1 ? 3.4 : 4.2) * cdFactor;
       p.pose = 'punch'; p.poseTimer = 0.62;
       p.ramCharge = {
         timer: 0.44 + (b.punchRank >= 3 ? 0.1 : 0),
@@ -3431,7 +3660,7 @@
 
     if (state.heroId === 'dihu') {
       // 地虎侠 Q：还原剧版「扎马双掌轰地 · 裂地掌」！完全不再跳跃，正面连续涌出 3~5 段金岩尖刺地裂波！
-      p.punchCd = (b.punchRank >= 1 ? 3.4 : 4.3) * b.riskCdMult;
+      p.punchCd = (b.punchRank >= 1 ? 3.4 : 4.3) * cdFactor;
       p.pose = 'punch'; p.poseTimer = 0.46;
       p.invuln = Math.max(p.invuln, 0.34);
       heroGlow.intensity = 8.4;
@@ -3476,7 +3705,7 @@
               e.slowTimer = 2.2;
               const waveDmg = hitWave.has(e) ? baseDmg * 0.35 : baseDmg;
               hitWave.add(e);
-              damageEnemy(e, waveDmg, 4.8, w === 0);
+              damageEnemy(e, waveDmg, 4.8, w === 0, false, false, 'skillQ');
             }
           }
           for (const r of rifts) {
@@ -3495,7 +3724,7 @@
 
     if (state.heroId === 'xueao') {
       // 雪獒侠 Q：原作封印技「震雷拳」——原地 0.28s 霸体蓄力后轰出毁灭性扇形雷爆！
-      p.punchCd = (b.punchRank >= 1 ? 3.5 : 4.4) * b.riskCdMult;
+      p.punchCd = (b.punchRank >= 1 ? 3.5 : 4.4) * cdFactor;
       p.chargePunch = { timer: 0.28, angle };
       p.pose = 'punch'; p.poseTimer = 0.52;
       spawnRingVfx(p.x, p.z, 2.6, '#ffe570', 0.28);
@@ -3505,7 +3734,7 @@
     }
 
     // 炎龙侠 Q：原作封印技「火焰拳」——直线破招突进 + 冲天爆炎火柱！
-    p.punchCd = (b.punchRank >= 1 ? 3.3 : 4.1) * b.riskCdMult;
+    p.punchCd = (b.punchRank >= 1 ? 3.3 : 4.1) * cdFactor;
     p.pose = 'punch'; p.poseTimer = 0.44;
     p.invuln = Math.max(p.invuln, 0.36);
 
@@ -3552,7 +3781,7 @@
             spawnFloatText(p.x, 2.3, p.z, '+12 铠甲', 'is-heal');
           }
         }
-        damageEnemy(e, punchDmg, 11.5, true);
+        damageEnemy(e, punchDmg, 11.5, true, false, false, 'skillQ');
         hitCount++;
       }
     }
@@ -3784,7 +4013,7 @@
 
   function finishRun(won) {
     state.mode = 'ended';
-    const bonusKillStones = Math.floor(state.kills / 25);
+    const bonusKillStones = Math.floor(state.kills / 120);
     if (bonusKillStones > 0) save.stones += bonusKillStones;
     save.runsPlayed++;
     if (won) save.runsWon++;
@@ -3813,6 +4042,28 @@
     $('res-level').textContent = `LV.${state.level}`;
     $('res-kills').textContent = `${state.kills} / ${state.sealedStones}石`;
     $('res-time').textContent = `${timeStr} / ${state.evades}闪`;
+
+    const dpsHost = $('result-dps');
+    if (dpsHost) {
+      dpsHost.replaceChildren();
+      const rows = dmgTracker ? dmgTracker.getSummary(state.elapsed) : [];
+      if (rows.length > 0) {
+        const title = document.createElement('div');
+        title.className = 'dps-head';
+        title.textContent = '本局伤害构成（含全局乘区与异常）';
+        dpsHost.appendChild(title);
+        for (const r of rows) {
+          const row = document.createElement('div');
+          row.className = 'dps-row';
+          row.innerHTML = `
+            <span class="dps-label">${r.label}</span>
+            <div class="dps-track"><i style="width:${Math.max(4, r.pct)}%;background:${r.color}"></i></div>
+            <b class="dps-val">${r.damage} <em>${r.pct}%</em></b>
+          `;
+          dpsHost.appendChild(row);
+        }
+      }
+    }
 
     const rb = $('result-build');
     rb.replaceChildren();
@@ -4048,7 +4299,7 @@
           }
           if (!rc.hit.has(e)) {
             rc.hit.add(e);
-            damageEnemy(e, rc.isUltCharge ? 65 : (26 + b.punchRank * 8), 2.0, rc.isUltCharge, rc.isUltCharge);
+            damageEnemy(e, rc.isUltCharge ? 65 : (26 + b.punchRank * 8), 2.0, rc.isUltCharge, rc.isUltCharge, false, rc.isUltCharge ? 'skillR' : 'skillQ');
           }
         }
       }
@@ -4078,7 +4329,7 @@
               broke = true;
             }
             e.slowTimer = 2.0;
-            damageEnemy(e, slamDmg, 10.5, true, wasUlt);
+            damageEnemy(e, slamDmg, 10.5, true, wasUlt, false, wasUlt ? 'skillR' : 'skillQ');
           }
         }
         if (broke && b.punchRank >= 2) {
@@ -4101,9 +4352,8 @@
         if (b.resWoodFire) spawnBurnZone(p.x, p.z, 1.9, 3.2);
       }
     } else if (!p.kickChain) {
-      const windBonus = state.heroId === 'fengying' ? (p.windStacks || 0) * 0.04 : 0;
       const stanceMult = p.chargePunch ? 0.15 : p.guardTimer > 0 ? 0.62 : p.whirlTimer > 0 ? 0.74 : 1.0;
-      const moveSpeed = heroCfg().speed * (1 + b.woodWind * 0.1 + (b.resWaterWood ? 0.18 : 0) + windBonus) * b.riskMoveMult * stanceMult;
+      const moveSpeed = getStats().moveSpeed * stanceMult;
       p.x += mv.x * moveSpeed * dt;
       p.z += mv.z * moveSpeed * dt;
       if (mv.len > 0.08 && p.poseTimer <= 0) {
@@ -4143,7 +4393,7 @@
     // 雪獒侠 E 震雷棍 360° 霸体大风车旋风持续更新
     if (p.whirlTimer > 0) {
       p.whirlTimer -= dt;
-      const whirlR = 3.8 + b.boomRank * 0.48;
+      const whirlR = (3.8 + b.boomRank * 0.48) * getStats().area;
       // 弹飞/摧毁一切飞入旋风范围的敌方弹幕！
       for (let i = projectiles.length - 1; i >= 0; i--) {
         if (Math.hypot(projectiles[i].x - p.x, projectiles[i].z - p.z) <= whirlR) {
@@ -4159,7 +4409,7 @@
         for (const e of enemies) {
           if (e.hp <= 0) continue;
           if (Math.hypot(e.x - p.x, e.z - p.z) <= whirlR + e.radius) {
-            damageEnemy(e, wDmg, 5.2, false);
+            damageEnemy(e, wDmg, 5.2, false, false, false, 'skillE');
           }
         }
         for (const r of rifts) {
@@ -4270,13 +4520,13 @@
 
     // Passive Weapon: 焚影护体火环 / 怒海寒涡 (fire_aura / hx_aura)
     if (b.auraRank > 0) {
-      const auraR = 2.6 + b.auraRank * 0.55;
+      const auraR = (2.6 + b.auraRank * 0.55) * getStats().area;
       state.auraTick -= dt;
       if (state.auraTick <= 0) {
         state.auraTick = b.auraRank >= 3 ? 0.32 : 0.46;
         for (const e of enemies) {
           if (e.hp > 0 && Math.hypot(e.x - p.x, e.z - p.z) <= auraR + e.radius) {
-            damageEnemy(e, 7 + b.auraRank * 4, 0.5, false);
+            damageEnemy(e, 7 + b.auraRank * 4, 0.5, false, false, false, 'passive');
             if (b.auraRank >= 2) e.slowTimer = 0.6;
           }
         }
@@ -4301,28 +4551,58 @@
       spawnEliteEnemy(em.kind, em.name);
     }
 
+    // Timed Pressure Events (35s Encirclement Hunt, 75s Double Rift Assault, 115s Dark Eclipse!)
+    if (state.eclipseTimer > 0) {
+      state.eclipseTimer = Math.max(0, state.eclipseTimer - dt);
+    }
+    if (state.eventIdx < state.eventMarks.length && state.elapsed >= state.eventMarks[state.eventIdx] && !state.bossSpawned) {
+      triggerTimedPressureEvent(state.eventIdx++);
+    }
+
     // Boss Spawn (at 150s in Standard, and cycling every 75s in Endless Mode!)
     if (!state.bossSpawned && state.elapsed >= state.nextBossTime) {
       spawnBoss();
     }
 
-    // Wave Enemy Spawner (scaled cleanly by selected difficulty tier!)
+    // Dynamic Wave Director: High-Density Swarm Mowing + Tactical Threat Archetypes!
     const diff = diffCfg();
-    const wave = state.bossSpawned ? 4 : state.elapsed < 45 ? 1 : state.elapsed < 90 ? 2 : 3;
+    const wave = state.bossSpawned ? 4 : state.elapsed < 40 ? 1 : state.elapsed < 85 ? 2 : 3;
+    const eclipseMult = state.eclipseTimer > 0 ? 1.32 : 1.0;
     state.spawnTimer -= dt;
-    const baseCap = state.bossSpawned ? 12 : wave === 1 ? 14 : wave === 2 ? 22 : 30;
-    const maxCap = Math.min(45, Math.round(baseCap * diff.hordeMult));
+    const baseCap = state.bossSpawned ? 22 : wave === 1 ? 28 : wave === 2 ? 44 : 60;
+    const maxCap = Math.min(76, Math.round(baseCap * diff.hordeMult * (state.eclipseTimer > 0 ? 1.18 : 1.0)));
     if (state.spawnTimer <= 0 && enemies.length < maxCap && !state.bossSealMode) {
-      let kind = 'grunt';
       const roll = Math.random();
-      if (wave === 2 && roll < 0.36) kind = 'ranger';
-      if (wave >= 3) {
-        if (roll < 0.25) kind = 'brute';
-        else if (roll < 0.55) kind = 'ranger';
+      if (roll < (wave === 1 ? 0.5 : 0.36)) {
+        // Juicy Swarm Cluster (5~9 fast bacteria beasts to mow down in one combo!)
+        const clusterSz = Math.min(wave === 1 ? 6 : 8, Math.max(2, maxCap - enemies.length));
+        spawnSwarmCluster(clusterSz);
+      } else {
+        let kind = 'grunt';
+        if (wave === 1 && roll > 0.78) kind = 'splitter';
+        else if (wave === 2) {
+          if (roll < 0.56) kind = 'ranger';
+          else if (roll < 0.74) kind = 'splitter';
+          else if (roll < 0.88) kind = 'shielder';
+        } else if (wave >= 3) {
+          if (roll < 0.52) kind = 'ranger';
+          else if (roll < 0.68) kind = 'splitter';
+          else if (roll < 0.84) kind = 'shielder';
+          else kind = 'brute';
+        }
+        spawnEnemy(kind);
+        if (wave >= 2 && enemies.length < maxCap - 2 && Math.random() < 0.45) spawnEnemy('grunt');
       }
-      spawnEnemy(kind);
-      const baseCd = state.bossSpawned ? 2.4 : wave === 1 ? 1.05 : wave === 2 ? 0.85 : 0.68;
-      state.spawnTimer = baseCd / diff.hordeMult;
+      const baseCd = state.bossSpawned ? 2.1 : wave === 1 ? 1.05 : wave === 2 ? 0.82 : 0.65;
+      state.spawnTimer = baseCd / (diff.hordeMult * eclipseMult);
+    }
+
+    // Populate O(N) SpatialHashGrid once per frame for fast 60+ enemy separation!
+    if (spatialGrid) {
+      spatialGrid.clear();
+      for (const e of enemies) {
+        if (e.hp > 0) spatialGrid.insert(e);
+      }
     }
 
     // Update Enemies & Boss AI (FROZEN SOLID during 禅定印 or 风鹰穿风刺风压定身!)
@@ -4332,9 +4612,20 @@
       e.flashTimer = Math.max(0, e.flashTimer - rawDt);
       e.squash = Math.max(0, e.squash - rawDt * 2.4);
       e.slowTimer = Math.max(0, e.slowTimer - enemyDt);
+      e.shockTimer = Math.max(0, (e.shockTimer || 0) - rawDt);
       e.vulnTimer = Math.max(0, (e.vulnTimer || 0) - rawDt);
       if (e.vulnTimer <= 0) e.vulnMult = 0;
+      if (e.burnTimer > 0) {
+        e.burnTimer -= dt;
+        e.burnTick = (e.burnTick || 0.45) - dt;
+        if (e.burnTick <= 0) {
+          e.burnTick = 0.5;
+          damageEnemy(e, 7 + state.passiveTier * 4, 0, false, false, true, 'element');
+          if (e.hp <= 0) continue;
+        }
+      }
       e.attackCd = Math.max(0, e.attackCd - enemyDt);
+      e.contactCd = Math.max(0, (e.contactCd || 0) - enemyDt);
 
       e.x += e.vx * dt; e.z += e.vz * dt;
       e.vx *= Math.exp(-dt * 8); e.vz *= Math.exp(-dt * 8);
@@ -4362,6 +4653,13 @@
         updateBossBehavior(e, enemyDt, dx, dz, dist);
       } else {
         updateRegularEnemy(e, enemyDt, dx, dz, dist);
+      }
+
+      // Physical swarm contact threat: letting hordes surround and press onto you deals real damage!
+      if (!p.leap && p.dashTimer <= 0 && !p.blink && e.contactCd <= 0 && dist < 0.68 + e.radius * 0.48) {
+        e.contactCd = 0.65;
+        const contactDmg = e.isBoss ? 18 : (e.kind === 'brute' || e.kind === 'shielder') ? 15 : e.kind === 'swarm' ? 8 : 11;
+        hurtPlayer(contactDmg);
       }
 
       World.resolveCollision(e, e.radius * 0.7, arena);
@@ -4394,7 +4692,7 @@
         if (e.hp <= 0 || wb.hit.has(e)) continue;
         if (Math.hypot(e.x - wb.x, e.z - wb.z) <= 1.15 + e.radius) {
           wb.hit.add(e);
-          damageEnemy(e, wb.dmg, 2.0, false);
+          damageEnemy(e, wb.dmg, 2.0, false, false, false, state.heroId === 'fengying' ? 'skillE' : 'passive');
           if (wb.fiery) spawnRingVfx(e.x, e.z, 1.8, '#ff7a26', 0.24);
         }
       }
@@ -4503,7 +4801,7 @@
         if (e.hp <= 0 || ar.hit.has(e)) continue;
         if (Math.hypot(e.x - ar.x, e.z - ar.z) <= 0.75 + e.radius) {
           ar.hit.add(e);
-          damageEnemy(e, 20 + state.build.bowRank * 7, 1.5, false);
+          damageEnemy(e, 15 + state.build.bowRank * 5, 1.5, false, false, false, 'passive');
           spawnSparks(ar.x, ar.z, '#ffe066', 3);
           if (ar.pierce > 0) { ar.pierce--; ar.target = null; }
           else { ar.life = 0; break; }
@@ -4524,7 +4822,7 @@
         bz.tick = 0.42;
         for (const e of enemies) {
           if (e.hp > 0 && Math.hypot(e.x - bz.x, e.z - bz.z) <= bz.radius + e.radius) {
-            damageEnemy(e, 11, 0.2, false);
+            damageEnemy(e, 11, 0.2, false, false, false, 'passive');
           }
         }
       }
@@ -4585,7 +4883,7 @@
         const dmg = 26 + b.woodWind * 10;
         for (const e of enemies) {
           if (e.hp > 0 && Math.hypot(e.x - dg.x, e.z - dg.z) <= rad + e.radius) {
-            damageEnemy(e, dmg, 4.5, false);
+            damageEnemy(e, dmg, 4.5, false, false, false, 'passive');
           }
         }
         const blades = b.woodWind >= 2 ? 6 : b.woodWind >= 1 ? 4 : 2;
@@ -4668,7 +4966,7 @@
           pr.life = 0;
           triggerHeixiGuardCounter(true);
         } else if (!p.leap && hitDist < 0.72) {
-          hurtPlayer(12);
+          hurtPlayer(16);
           pr.life = 0;
         }
       }
@@ -4677,7 +4975,8 @@
 
     // Update Cyan XP Crystals (includes Permanent Magnet & Global Vacuum!)
     const bonuses = Base.getTalentBonuses(save);
-    const magnetR = state.vacuumTimer > 0 ? 90 : (5.2 + b.woodWind * 1.1 + bonuses.bonusMagnet);
+    const magnetR = state.vacuumTimer > 0 ? 90 : getStats().magnetR;
+    const eclipseXpMult = state.eclipseTimer > 0 ? 1.35 : 1.0;
     for (let i = crystals.length - 1; i >= 0; i--) {
       const c = crystals[i];
       const dx = p.x - c.x, dz = p.z - c.z;
@@ -4690,7 +4989,7 @@
       c.mesh.position.set(c.x, 0.36 + Math.sin(state.elapsed * 4.5 + i) * 0.09, c.z);
       c.mesh.rotation.y += dt * 3;
       if (d < 0.85) {
-        state.xp += c.xp * bonuses.xpMult * b.riskXpMult;
+        state.xp += c.xp * bonuses.xpMult * b.riskXpMult * eclipseXpMult;
         addEnergy(c.energy);
         state.crystalStreak = Math.min(14, state.crystalStreak + 1);
         state.crystalStreakTimer = 0.9;
@@ -4722,7 +5021,7 @@
           const aimX = p.x + (p.vx || 0) * leadT - e.x;
           const aimZ = p.z + (p.vz || 0) * leadT - e.z;
           const baseAng = Math.atan2(aimZ, aimX);
-          const spread = (diff.rangerSpreadFromStart || state.elapsed >= 60) ? [-0.24, 0, 0.24] : [0];
+          const spread = (diff.rangerSpreadFromStart || state.elapsed >= 45) ? [-0.24, 0, 0.24] : [0];
           for (const off of spread) {
             const a = baseAng + off;
             spawnEnemyBolt(e.x, e.z, Math.cos(a), Math.sin(a), boltSpeed);
@@ -4732,14 +5031,14 @@
           spawnRingVfx(e.slamX, e.slamZ, e.slamRadius, '#ff2e63', 0.36);
           state.shake = Math.max(state.shake, 0.28);
           sfx.slam();
-          if (Math.hypot(p.x - e.slamX, p.z - e.slamZ) <= e.slamRadius) hurtPlayer(22);
+          if (Math.hypot(p.x - e.slamX, p.z - e.slamZ) <= e.slamRadius) hurtPlayer(28);
         } else {
-          // 鳄鱼兽：顺着目标落点快速扑咬，逼出闪避与完美闪避！
+          // 鳄鱼兽/岩石兽/恶参兽：顺着目标落点快速扑咬，逼出闪避与完美闪避！
           const ldx = e.slamX - e.x, ldz = e.slamZ - e.z;
           const lLen = Math.hypot(ldx, ldz) || 1;
-          e.vx += (ldx / lLen) * 6.8; e.vz += (ldz / lLen) * 6.8;
+          e.vx += (ldx / lLen) * 7.4; e.vz += (ldz / lLen) * 7.4;
           spawnRingVfx(e.slamX, e.slamZ, e.slamRadius, '#ff4c7b', 0.22);
-          if (Math.hypot(p.x - e.slamX, p.z - e.slamZ) <= e.slamRadius + 0.25) hurtPlayer(11);
+          if (Math.hypot(p.x - e.slamX, p.z - e.slamZ) <= e.slamRadius + 0.25) hurtPlayer(15);
         }
       }
     } else if (e.state === 'recover') {
@@ -4749,7 +5048,8 @@
       const triggerDist = e.kind === 'ranger' ? 10.6 : e.kind === 'brute' ? 3.5 : 2.15;
       if (dist <= triggerDist && e.attackCd <= 0) {
         e.state = 'windup';
-        e.windupDuration = e.kind === 'brute' ? 0.98 : e.kind === 'ranger' ? 0.65 : 0.4;
+        const lateFast = state.elapsed >= 85 ? 0.85 : 1.0;
+        e.windupDuration = (e.kind === 'brute' ? 0.92 : e.kind === 'ranger' ? 0.6 : 0.36) * lateFast;
         e.stateTimer = e.windupDuration;
         if (e.kind === 'brute') {
           e.slamX = p.x * 0.55 + e.x * 0.45 + (p.vx || 0) * 0.3;
@@ -4762,11 +5062,13 @@
         else spawnRingVfx(e.x, e.z, 1.15, '#ff48a4', 0.45);
       } else {
         let sepX = 0, sepZ = 0;
-        for (const other of enemies) {
+        const pool = spatialGrid ? spatialGrid.queryNeighbors(e.x, e.z, neighborScratch) : enemies;
+        for (const other of pool) {
           if (other === e || other.hp <= 0) continue;
           const ox = e.x - other.x, oz = e.z - other.z;
           const od = Math.hypot(ox, oz);
-          if (od > 0.01 && od < 1.35) { sepX += (ox / od) * (1.35 - od); sepZ += (oz / od) * (1.35 - od); }
+          const minGap = (e.kind === 'swarm' && other.kind === 'swarm') ? 0.92 : 1.35;
+          if (od > 0.01 && od < minGap) { sepX += (ox / od) * (minGap - od); sepZ += (oz / od) * (minGap - od); }
         }
         const slowMult = e.slowTimer > 0 ? 0.65 : 1;
         const keepFar = e.kind === 'ranger' && dist < 5.5 ? -0.6 : 1;
@@ -4946,7 +5248,7 @@
       auraRingInner.material.color.set(
         state.heroId === 'heixi' ? '#ffffad' : state.heroId === 'dihu' ? '#fff4b2' : state.heroId === 'xueao' ? '#ffffff' : '#ffe16e'
       );
-      const auraR = 2.6 + b.auraRank * 0.6;
+      const auraR = (2.6 + b.auraRank * 0.55) * getStats().area;
       auraGroup.position.set(p.x, 0.09, p.z);
       auraGroup.scale.setScalar(auraR);
       auraGroup.rotation.y += dt * 2.2;
@@ -4986,7 +5288,7 @@
     // Snow-Mastiff HOLLOW-CENTER Whirlwind Thunder Staff Visual (雪獒 E 震雷棍空心雷环 — 中央绝不挡人!)
     xueaoWhirlMesh.visible = state.mode === 'playing' && p.whirlTimer > 0;
     if (xueaoWhirlMesh.visible) {
-      const whirlR = 3.8 + b.boomRank * 0.48;
+      const whirlR = (3.8 + b.boomRank * 0.48) * getStats().area;
       xueaoWhirlMesh.position.set(p.x, 0.36, p.z);
       xueaoWhirlMesh.scale.setScalar(whirlR);
       xwArcMain.rotation.z -= dt * 16.5;
@@ -5005,9 +5307,10 @@
     for (const e of enemies) {
       e.visualFlip += (e.facingSign - e.visualFlip) * (1 - Math.exp(-dt * 18));
       const ef = Math.abs(e.visualFlip) < 0.1 ? (e.facingSign >= 0 ? 0.1 : -0.1) : e.visualFlip;
+      const bank = sprites.enemies[e.kind] || sprites.enemies.grunt;
       const tex = e.isBoss
         ? (e.weakened ? sprites.enemies.boss.weakened : e.state === 'windup' ? sprites.enemies.boss.windup : sprites.enemies.boss.idle)
-        : (e.state === 'windup' ? sprites.enemies[e.kind].windup : sprites.enemies[e.kind].idle);
+        : (e.state === 'windup' ? bank.windup : bank.idle);
       e.rig.setTexture(tex);
       e.rig.root.position.set(e.x, 0, e.z);
       const bob = e.state === 'move' ? Math.abs(Math.sin(nowSec * 10 + e.x)) * 0.1 : 0;
@@ -5057,7 +5360,8 @@
               if (e.hp <= 0 || bm.hitOut.has(e)) continue;
               if (Math.hypot(e.x - bm.x, e.z - bm.z) <= bm.hitRadius + e.radius) {
                 bm.hitOut.add(e);
-                damageEnemy(e, 26 + bmRank * 6, 2.4, false);
+                const pm = bm.isPassiveRing ? 0.82 : 1.0;
+                damageEnemy(e, (26 + bmRank * 6) * pm, 2.4, false, false, false, bm.isPassiveRing ? 'passive' : 'skillE');
                 sfx.hit(false);
               }
             }
@@ -5078,7 +5382,8 @@
               for (const e of enemies) {
                 if (e.hp <= 0) continue;
                 if (Math.hypot(e.x - bm.x, e.z - bm.z) <= bm.hitRadius * 1.3 + e.radius) {
-                  damageEnemy(e, 16 + bmRank * 4, 0.8, false);
+                  const pm = bm.isPassiveRing ? 0.82 : 1.0;
+                  damageEnemy(e, (16 + bmRank * 4) * pm, 0.8, false, false, false, bm.isPassiveRing ? 'passive' : 'skillE');
                   sfx.hit(false);
                 }
               }
@@ -5104,8 +5409,9 @@
               if (e.hp <= 0 || bm.hitBack.has(e)) continue;
               if (Math.hypot(e.x - bm.x, e.z - bm.z) <= bm.hitRadius * 1.1 + e.radius) {
                 bm.hitBack.add(e);
-                damageEnemy(e, 34 + bmRank * 8, -2.5, true);
-                if (bmRank >= 3) { spawnRingVfx(e.x, e.z, 2.2, '#ffe066', 0.26); addEnergy(5); }
+                const pm = bm.isPassiveRing ? 0.82 : 1.0;
+                damageEnemy(e, (34 + bmRank * 8) * pm, -2.5, true, false, false, bm.isPassiveRing ? 'passive' : 'skillE');
+                if (bmRank >= 3) { spawnRingVfx(e.x, e.z, 2.2, '#ffe066', 0.26); addEnergy(4); }
                 sfx.hit(true);
               }
             }
@@ -5239,6 +5545,8 @@
         if (e.hp <= 0 || e.isBoss) continue;
         if (e.isElite) {
           showHpBar(e.x, e.rig.baseHeight * 1.48, e.z, e.hp / e.maxHp, e.weakened ? 'is-weakened' : 'is-elite', e.weakened ? '虚弱 · 靠近封印' : (e.eliteName || '精英异能兽'));
+        } else if (e.kind === 'shielder' && (e.shieldHp > 0 || e.hp < e.maxHp)) {
+          showHpBar(e.x, e.rig.baseHeight * 1.18, e.z, e.hp / e.maxHp, 'is-brute', e.shieldHp > 0 ? '岩盾' : '');
         } else if (e.kind === 'brute' && e.hp < e.maxHp) {
           showHpBar(e.x, e.rig.baseHeight * 1.15, e.z, e.hp / e.maxHp, 'is-brute', '');
         }
@@ -5342,9 +5650,11 @@
     $('clock-time').textContent = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
     if (state.bossSpawned) {
       $('clock-meta').textContent = state.bossSealMode ? '按 R 封印黑魔兽！' : `黑魔兽决战 · 杀 ${state.kills}`;
+    } else if (state.eclipseTimer > 0) {
+      $('clock-meta').textContent = `暗影日蚀 ${Math.ceil(state.eclipseTimer)}s · 经验+35% · 杀 ${state.kills}`;
     } else {
       const left = Math.max(0, Math.ceil(state.nextBossTime - state.elapsed));
-      const wave = 1 + Math.floor(state.elapsed / 45);
+      const wave = 1 + Math.floor(state.elapsed / 40);
       const tag = state.runMode === 'endless' ? '无尽' : `波次 ${wave}`;
       $('clock-meta').textContent = `${tag} · ${left}s 黑魔兽 · 杀 ${state.kills}`;
     }
@@ -5371,12 +5681,16 @@
     dashSlot.querySelector('.cd-mask').textContent = p.dashCd > 0.05 ? `${p.dashCd.toFixed(1)}s` : '';
 
     const boomSlot = $('slot-boom');
-    boomSlot.classList.toggle('on-cd', p.boomCd > 0.05);
-    boomSlot.querySelector('.cd-mask').textContent = p.boomCd > 0.05 ? `${p.boomCd.toFixed(1)}s` : '';
+    const boomLocked = !state.build.unlockedE;
+    boomSlot.classList.toggle('is-locked', boomLocked);
+    boomSlot.classList.toggle('on-cd', boomLocked || p.boomCd > 0.05);
+    boomSlot.querySelector('.cd-mask').textContent = boomLocked ? (state.level < 2 ? '🔒 LV.2 解锁' : '🔒 升级解锁') : p.boomCd > 0.05 ? `${p.boomCd.toFixed(1)}s` : '';
 
     const punchSlot = $('slot-punch');
-    punchSlot.classList.toggle('on-cd', p.punchCd > 0.05);
-    punchSlot.querySelector('.cd-mask').textContent = p.punchCd > 0.05 ? `${p.punchCd.toFixed(1)}s` : '';
+    const punchLocked = !state.build.unlockedQ;
+    punchSlot.classList.toggle('is-locked', punchLocked);
+    punchSlot.classList.toggle('on-cd', punchLocked || p.punchCd > 0.05);
+    punchSlot.querySelector('.cd-mask').textContent = punchLocked ? (state.level < 4 ? '🔒 LV.4 解锁' : '🔒 升级解锁') : p.punchCd > 0.05 ? `${p.punchCd.toFixed(1)}s` : '';
 
     const ultSlot = $('slot-ult');
     const ultReady = state.energy >= state.maxEnergy;

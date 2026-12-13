@@ -751,12 +751,122 @@
         b.riskMoveMult *= 0.92;
         b.riskEnemySpeedMult *= 1.12;
       }
+    },
+
+    // =========================================================================
+    // 7. 通用六维战力强化帖（参考 canvas-vampire-survivors 统一乘区模型）
+    // =========================================================================
+    {
+      id: 'stat_power',
+      element: null,
+      isStat: true,
+      branchLabel: '基础战力 · 力量',
+      icon: '力',
+      name: '光影锋芒帖',
+      maxRank: 3,
+      rarity: 'common',
+      desc: () => '全普攻、技能与五行异常伤害统一提升 +18%！',
+      apply: b => { b.powerMult = (b.powerMult || 1.0) * 1.18; }
+    },
+    {
+      id: 'stat_haste',
+      element: null,
+      isStat: true,
+      branchLabel: '基础战力 · 疾速',
+      icon: '速',
+      name: '疾光脉动帖',
+      maxRank: 3,
+      rarity: 'common',
+      desc: () => '全攻击速度与技能冷却统一缩短 14%！',
+      apply: b => { b.hasteMult = (b.hasteMult || 1.0) * 0.86; }
+    },
+    {
+      id: 'stat_area',
+      element: null,
+      isStat: true,
+      branchLabel: '基础战力 · 广域',
+      icon: '域',
+      name: '广域光幕帖',
+      maxRank: 3,
+      rarity: 'common',
+      desc: () => '全武器刀弧、火柱、岩刺与技能范围 +18%！',
+      apply: b => { b.areaMult = (b.areaMult || 1.0) * 1.18; }
+    },
+    {
+      id: 'stat_vital',
+      element: null,
+      isStat: true,
+      branchLabel: '基础战力 · 护核',
+      icon: '核',
+      name: '光影护核帖',
+      maxRank: 3,
+      rarity: 'common',
+      desc: () => '最大铠甲强度 +32 并立即回复 32，全暴击率 +8%！',
+      apply: (b, state) => {
+        b.bonusCrit = (b.bonusCrit || 0) + 0.08;
+        state.maxHp += 32;
+        state.hp = Math.min(state.maxHp, state.hp + 32);
+      }
     }
   ];
+
+  // ---- Progressive Skill Summoning Metadata (0s starts with Basic + Space + R; E & Q unlock via Level-Up!) ----
+  const SKILL_UNLOCK_META = {
+    // E-Slot Signature Sub-Weapons (Rank 0 -> 1 unlocks E; Rank 1 -> 4 upgrades boomRank 1..3)
+    boom_twin:    { slot: 'E', unlockLine: '召唤 E 副武装【烈焰镖】弧线折返锯割',   pills: ['解锁 E 技', '折返穿透', '清怪利器'] },
+    fy_crossbow:  { slot: 'E', unlockLine: '召唤 E 副武装【风鹰弩】移动扇形齐射',   pills: ['解锁 E 技', '5连风矢', '移动施法'] },
+    hx_shield:    { slot: 'E', unlockLine: '召唤 E 副武装【水甲盾】1.2秒格挡防反',  pills: ['解锁 E 技', '格挡反震', '+25%必杀能'] },
+    dh_claw:      { slot: 'E', unlockLine: '召唤 E 副武装【裂地爪】疾扑勾扯破甲',   pills: ['解锁 E 技', '聚怪拉扯', '破甲易伤'] },
+    xa_chain:     { slot: 'E', unlockLine: '召唤 E 副武装【震雷棍】360°霸体旋风',   pills: ['解锁 E 技', '弹飞弹幕', '空心雷环'] },
+    // Q-Slot Signature Sealing Skills (Rank 0 -> 1 unlocks Q; Rank 1 -> 4 upgrades punchRank 1..3)
+    punch_quake:  { slot: 'Q', unlockLine: '觉醒 Q 封印技【火焰拳】破招突进轰击',   pills: ['解锁 Q 技', '打断预警', '直线爆发'] },
+    fy_pierce:    { slot: 'Q', unlockLine: '觉醒 Q 封印技【风鹰腿】三段折返破招',   pills: ['解锁 Q 技', '多段穿梭', '无敌破招'] },
+    hx_waterfall: { slot: 'Q', unlockLine: '觉醒 Q 封印技【狂瀑贯冲】举枪穿阵水柱', pills: ['解锁 Q 技', '霸体推怪', '破招水柱'] },
+    dh_cleave:    { slot: 'Q', unlockLine: '觉醒 Q 封印技【裂地掌】扎马前冲岩刺波', pills: ['解锁 Q 技', '3段岩刺', '破招眩晕'] },
+    xa_staff:     { slot: 'Q', unlockLine: '觉醒 Q 封印技【震雷拳】霸体蓄力雷爆',   pills: ['解锁 Q 技', '扇形破招', '震碎弹幕'] },
+    // Passive Auto-Weapons (Rank 0 -> 1 marks as NEW passive weapon summon)
+    flame_bow:    { slot: 'P', unlockLine: '召唤副武装【烈焰弓】自动齐射追踪火矢',   pills: ['自动副武', '追踪火矢'] },
+    fy_ring:      { slot: 'P', unlockLine: '召唤副武装【风鹰环】自动掷出锯割飞轮',   pills: ['自动副武', '折返锯割'] },
+    fire_aura:    { slot: 'P', unlockLine: '展开护体【焚影火环】持续灼烧近身怪潮',   pills: ['护体光环', '贴身割草'] },
+    hx_aura:      { slot: 'P', unlockLine: '展开护体【怒海寒涡】持续伤害并强减速',   pills: ['护体光环', '贴身减速'] },
+    dh_aura:      { slot: 'P', unlockLine: '展开护体【厚土流沙环】伤害并减速敌人',   pills: ['护体光环', '聚怪护身'] },
+    xa_armor:     { slot: 'P', unlockLine: '展开【白银獒甲】加血减伤并展开雷环',     pills: ['护体雷环', '+30强度', '减伤+12%'] }
+  };
+
+  for (const item of CATALOG) {
+    const meta = SKILL_UNLOCK_META[item.id];
+    if (!meta) continue;
+    item.unlocksSlot = meta.slot;
+    item.unlockLine = meta.unlockLine;
+    item.unlockPills = meta.pills;
+    if (meta.slot === 'E' || meta.slot === 'Q') {
+      const origDesc = item.desc;
+      const origApply = item.apply;
+      item.maxRank = (item.maxRank || 3) + 1; // Rank 1 unlocks skill; Ranks 2..4 apply original 1..3 upgrades
+      item.desc = rank => (rank === 0 ? meta.unlockLine : origDesc(rank - 1));
+      item.apply = (b, state) => {
+        if (meta.slot === 'E' && !b.unlockedE) {
+          b.unlockedE = true;
+          return;
+        }
+        if (meta.slot === 'Q' && !b.unlockedQ) {
+          b.unlockedQ = true;
+          return;
+        }
+        origApply(b, state);
+      };
+    }
+  }
 
   function createEmptyBuild() {
     return {
       ranks: {},
+      unlockedE: false,
+      unlockedQ: false,
+      powerMult: 1.0,
+      hasteMult: 1.0,
+      areaMult: 1.0,
+      bonusCrit: 0,
       bladeArc: 0,
       bowRank: 0,
       boomRank: 0,
@@ -795,7 +905,7 @@
     const counts = { fire: 0, wood: 0, water: 0, earth: 0, metal: 0 };
     if (counts[innateElement] !== undefined) counts[innateElement] = 1;
     for (const item of CATALOG) {
-      if (item.isEvolution || item.isRisk) continue;
+      if (item.isEvolution || item.isRisk || item.isStat) continue;
       const r = build.ranks[item.id] || 0;
       if (r > 0 && item.element) counts[item.element] += r;
     }
@@ -812,14 +922,12 @@
       if (item.excludeHero && item.excludeHero === heroId) return false;
       const rank = build.ranks[item.id] || 0;
       if (rank >= item.maxRank) return false;
+      // Staged skill unlocking: Q heavy skill unlocks from LV.4 (totalPicked >= 2), passive auto-weapon from LV.3 (totalPicked >= 1)
+      if (item.unlocksSlot === 'Q' && rank === 0 && totalPicked < 2) return false;
+      if (item.unlocksSlot === 'P' && rank === 0 && totalPicked < 1) return false;
       if (item.prereq && !item.prereq(build, counts)) return false;
       return true;
     });
-
-    const special = eligible.filter(x => x.isEvolution);
-    const heroOwn = eligible.filter(x => !x.isEvolution && !x.isRisk && x.heroOnly === heroId);
-    const crossWx = eligible.filter(x => !x.isEvolution && !x.isRisk && !x.heroOnly);
-    const riskCards = eligible.filter(x => x.isRisk);
 
     const shuffle = arr => {
       const a = arr.slice();
@@ -830,27 +938,67 @@
       return a;
     };
 
+    // Stage 1 (LV.2, ~16-22s): Guaranteed [Unlock E 副武装] + [主武器进阶] + [6维核心属性]
+    if (totalPicked === 0 && count >= 3) {
+      const unlockE = eligible.find(x => x.unlocksSlot === 'E');
+      const heroMelee = eligible.find(x => x.heroOnly === heroId && !x.unlocksSlot && !x.isEvolution);
+      const statPool = shuffle(eligible.filter(x => x.isStat));
+      const opening = [];
+      if (unlockE) opening.push(unlockE);
+      if (heroMelee) opening.push(heroMelee);
+      if (statPool.length > 0) opening.push(statPool[0]);
+      if (opening.length === count) return opening;
+    }
+
+    const special = eligible.filter(x => x.isEvolution);
+    const lockedActives = eligible.filter(x => (x.unlocksSlot === 'E' || x.unlocksSlot === 'Q') && (build.ranks[x.id] || 0) === 0);
+    const heroOwn = eligible.filter(x => !x.isEvolution && !x.isRisk && !x.isStat && x.heroOnly === heroId && !lockedActives.includes(x));
+    const statCards = eligible.filter(x => x.isStat);
+    const crossWx = eligible.filter(x => !x.isEvolution && !x.isRisk && !x.isStat && !x.heroOnly);
+    const riskCards = eligible.filter(x => x.isRisk);
+
     const sSpec = shuffle(special);
+    const sLocked = shuffle(lockedActives);
     const sOwn = shuffle(heroOwn);
+    const sStat = shuffle(statCards);
     const sCross = shuffle(crossWx);
     const sRisk = shuffle(riskCards);
     const picks = [];
 
-    const wantRisk = count >= 2 && totalPicked >= 1 && sRisk.length > 0 && Math.random() < 0.34;
-    const reserveTail = (wantRisk ? 1 : 0) + (sCross.length > 0 ? 1 : 0);
+    // 1. Guaranteed Q unlock slot as soon as player reaches Stage 2 (LV.4 / totalPicked >= 2)
+    const lockedQ = sLocked.find(x => x.unlocksSlot === 'Q');
+    if (lockedQ && totalPicked >= 2 && picks.length < count) {
+      picks.push(lockedQ);
+    }
 
-    // Guaranteed balance: 1 Evolution/Resonance if ready, hero-signature cards, cross Wu-Xing card, and ~34% chance of 1 Risk card!
-    if (sSpec.length > 0) picks.push(sSpec[0]);
-    for (const item of sOwn) {
-      if (picks.length >= Math.max(1, count - reserveTail)) break;
-      picks.push(item);
-    }
-    if (wantRisk && picks.length < count) picks.push(sRisk[0]);
-    for (const item of sCross) {
+    // 2. Evolution / WuXing Resonance gets priority slot
+    if (sSpec.length > 0 && picks.length < count) picks.push(sSpec[0]);
+
+    // 3. Any remaining locked E skill if player skipped it earlier
+    for (const lk of sLocked) {
       if (picks.length >= count) break;
-      picks.push(item);
+      if (!picks.includes(lk) && (totalPicked <= 4 || Math.random() < 0.7)) picks.push(lk);
     }
-    for (const item of [...sOwn, ...sRisk.slice(wantRisk ? 1 : 0), ...sSpec.slice(1)]) {
+
+    // 3. Hero signature weapon upgrade
+    for (const item of sOwn) {
+      if (picks.length >= Math.max(1, count - 1)) break;
+      if (!picks.includes(item)) picks.push(item);
+    }
+
+    // 4. Final slot alternates cleanly between Cross-WuXing, 6-Stat Power Card, and Risk Pact
+    const wantRisk = count >= 2 && totalPicked >= 2 && sRisk.length > 0 && Math.random() < 0.28;
+    if (wantRisk && picks.length < count) {
+      picks.push(sRisk[0]);
+    } else if (picks.length < count) {
+      const tailPool = Math.random() < 0.55 ? [...sCross, ...sStat] : [...sStat, ...sCross];
+      for (const item of tailPool) {
+        if (picks.length >= count) break;
+        if (!picks.includes(item)) picks.push(item);
+      }
+    }
+
+    for (const item of [...sLocked, ...sOwn, ...sStat, ...sCross, ...sRisk, ...sSpec]) {
       if (picks.length >= count) break;
       if (!picks.includes(item)) picks.push(item);
     }
@@ -1003,6 +1151,102 @@
     return hints.slice(0, 2);
   }
 
+  // ---- Structured 0.8s-Scan Card Presentation (Clear Category Badges + Stat Pills + Build Core Tag!) ----
+  const RISK_DISPLAY = {
+    risk_glass_cannon: { core: '舍弃防御，极限放大输出', pos: ['▲ 全伤害 +38%', '▲ 暴击率 +12%'], neg: ['▼ 受到伤害 +28%'] },
+    risk_blood_pact:   { core: '压缩强度上限，极速循环大招', pos: ['▲ 必杀充能 +45%', '▲ 全冷却 -15%'], neg: ['▼ 最大强度 -20%'] },
+    risk_heavy_core:   { core: '牺牲机动换取铁壁坦度', pos: ['▲ 强度 +55', '▲ 减伤 +20%', '▲ 水甲 +20'], neg: ['▼ 移动速度 -14%'] },
+    risk_overclock:    { core: '激发影潮加速滚雪球发育', pos: ['▲ 攻速 +20%', '▲ 经验 +35%'], neg: ['▼ 移速 -8%', '▼ 敌速 +12%'] }
+  };
+
+  function extractPillsFromText(text, element) {
+    const pills = [];
+    if (element && ELEMENTS[element]) {
+      pills.push({ text: `${ELEMENTS[element].short} +1`, tone: 'el' });
+    }
+    const matches = text.match(/(冷却\s*-\d+%|伤害提升\s*\d+%|全攻击伤害\s*\+\d+%|攻速[^，。！、]{1,8}|移速[^，。！、]{1,8}|暴击率\s*\+\d+%|减伤\s*\+\d+%|最大[^，。！、]{1,8}\+\d+|回复?\s*\d+\s*点?[^，。！、]{0,4}|范围扩大\s*\d+%|易伤升至\s*\d+%|齐射\s*\d+\s*支|增至\s*\d+\s*[支段道])/g);
+    if (matches) {
+      for (const m of matches.slice(0, 2)) {
+        pills.push({ text: m.replace(/\s+/g, ''), tone: 'pos' });
+      }
+    }
+    return pills.slice(0, 3);
+  }
+
+  function getCardDisplay(item, curRank, build, innateElement = 'fire', heroId = 'yanlong') {
+    const rawDesc = item.desc(curRank);
+    let badgeKind = 'upgrade';
+    let badgeLabel = `LV.${curRank} → ${curRank + 1}`;
+    let coreLine = rawDesc;
+    let pills = [];
+
+    if (item.isRisk && RISK_DISPLAY[item.id]) {
+      const rd = RISK_DISPLAY[item.id];
+      badgeKind = 'risk';
+      badgeLabel = '风险契约';
+      coreLine = rd.core;
+      pills = [
+        ...rd.pos.map(t => ({ text: t, tone: 'pos' })),
+        ...rd.neg.map(t => ({ text: t, tone: 'neg' }))
+      ];
+    } else if (item.rarity === 'resonance') {
+      badgeKind = 'res';
+      badgeLabel = '五行共鸣';
+      coreLine = rawDesc.replace(/^【[^】]+】/, '');
+      pills = [{ text: item.branchLabel.split('·')[1]?.trim() || '相生共鸣', tone: 'gold' }];
+    } else if (item.isEvolution) {
+      badgeKind = 'evo';
+      badgeLabel = '武装超进化';
+      coreLine = rawDesc.replace(/^【[^】]+】/, '');
+      pills = [{ text: '质变突破', tone: 'gold' }];
+    } else if (curRank === 0 && item.unlocksSlot === 'E') {
+      badgeKind = 'unlock-e';
+      badgeLabel = 'NEW · 解锁 E 技';
+      coreLine = item.unlockLine || rawDesc;
+      pills = [
+        ...(item.element ? [{ text: `${ELEMENTS[item.element].short} +1`, tone: 'el' }] : []),
+        ...(item.unlockPills || []).slice(0, 2).map(t => ({ text: t, tone: 'pos' }))
+      ];
+    } else if (curRank === 0 && item.unlocksSlot === 'Q') {
+      badgeKind = 'unlock-q';
+      badgeLabel = 'NEW · 解锁 Q 技';
+      coreLine = item.unlockLine || rawDesc;
+      pills = [
+        ...(item.element ? [{ text: `${ELEMENTS[item.element].short} +1`, tone: 'el' }] : []),
+        ...(item.unlockPills || []).slice(0, 2).map(t => ({ text: t, tone: 'pos' }))
+      ];
+    } else if (curRank === 0 && item.unlocksSlot === 'P') {
+      badgeKind = 'unlock-p';
+      badgeLabel = 'NEW · 召唤副武';
+      coreLine = item.unlockLine || rawDesc;
+      pills = [
+        ...(item.element ? [{ text: `${ELEMENTS[item.element].short} +1`, tone: 'el' }] : []),
+        ...(item.unlockPills || []).slice(0, 2).map(t => ({ text: t, tone: 'pos' }))
+      ];
+    } else if (item.isStat) {
+      badgeKind = 'stat';
+      badgeLabel = `战力 LV.${curRank}→${curRank + 1}`;
+      coreLine = rawDesc;
+      pills = extractPillsFromText(rawDesc, null);
+      if (pills.length === 0) pills.push({ text: item.branchLabel.split('·')[1]?.trim() || '全局乘区', tone: 'pos' });
+    } else {
+      badgeKind = 'upgrade';
+      const displayCur = (item.unlocksSlot === 'E' || item.unlocksSlot === 'Q') ? curRank : curRank;
+      badgeLabel = `强化 LV.${displayCur}→${displayCur + 1}`;
+      coreLine = rawDesc;
+      pills = extractPillsFromText(rawDesc, item.element);
+    }
+
+    const hints = getCardSynergyHints(item, build, innateElement, heroId);
+    const inPlan = !item.isRisk && (
+      curRank > 0 ||
+      item.isEvolution ||
+      hints.some(h => h.kind === 'unlock-evo' || h.kind === 'unlock-res')
+    );
+
+    return { badgeKind, badgeLabel, coreLine, pills, hints, inPlan };
+  }
+
   function applyUpgrade(item, build, state) {
     build.ranks[item.id] = (build.ranks[item.id] || 0) + 1;
     item.apply(build, state);
@@ -1016,6 +1260,7 @@
     getElementCounts,
     getResonanceStatuses,
     getCardSynergyHints,
+    getCardDisplay,
     rollChoices,
     applyUpgrade
   };
