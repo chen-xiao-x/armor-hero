@@ -882,12 +882,15 @@
     </svg>`;
   }
 
+  const svgSourceByTexture = new Map();
+
   function svgToTexture(svgString, size = 512) {
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d');
     const tex = new T.CanvasTexture(canvas);
+    svgSourceByTexture.set(tex, svgString);
     tex.colorSpace = T.SRGBColorSpace;
     tex.minFilter = T.LinearFilter;
     tex.magFilter = T.LinearFilter;
@@ -1354,6 +1357,11 @@
       dihu: more ? { ...more.dihu } : { ...heroDefaults },
       xueao: more ? { ...more.xueao } : { ...heroDefaults }
     };
+    // 待机立绘矢量源码：供开始大厅直接用 <img> 展示五套铠甲
+    const heroArt = {};
+    for (const id of Object.keys(heroes)) {
+      heroArt[id] = svgSourceByTexture.get(heroes[id].idle) || '';
+    }
     const heroSealCards = {
       yanlong: sealCard,
       fengying: extra ? extra.sealCards.fengying : sealCard,
@@ -1430,7 +1438,7 @@
     };
 
     return {
-      hero, heroes, heroDefaults, enemies, enemyThumbs, weapons,
+      hero, heroes, heroDefaults, heroArt, enemies, enemyThumbs, weapons,
       sealCard, sealCaptureCard, sealFloor, heroSealCards, heroFloorSeals,
       riftPortal, boomerang, groundShadow, arenaFloor, arenaFloors, loadCustomHeroPng, resetHeroPose
     };

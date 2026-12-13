@@ -24,13 +24,22 @@
   const spatialGrid = Combat ? new Combat.SpatialHashGrid(3.4) : null;
   const neighborScratch = [];
   const dmgTracker = Combat ? Combat.createDamageTracker() : null;
+  let fieldEvents = null;
 
   function getStats() {
-    if (Combat) return Combat.computeStats(heroCfg(), state.build, state, Base.getTalentBonuses(save), getComboTier());
-    return {
-      power: 1, slashPower: 1, haste: 1, cdMult: 1, area: 1, moveSpeed: heroCfg().speed,
-      critChance: 0, critMult: 1.75, damageReduction: 0, energyMult: 1, magnetR: 5.4, passiveTier: 1
-    };
+    const s = Combat
+      ? Combat.computeStats(heroCfg(), state.build, state, Base.getTalentBonuses(save), getComboTier())
+      : {
+          power: 1, slashPower: 1, haste: 1, cdMult: 1, area: 1, moveSpeed: heroCfg().speed,
+          critChance: 0, critMult: 1.75, damageReduction: 0, energyMult: 1, magnetR: 5.4, passiveTier: 1
+        };
+    if (fieldEvents) {
+      const fb = fieldEvents.getBuffs();
+      if (fb.powerMult !== 1) s.power = Math.min(Combat ? Combat.CAPS.power + 0.6 : 3.8, s.power * fb.powerMult);
+      if (fb.moveMult !== 1) s.moveSpeed *= fb.moveMult;
+      if (fb.hasteMult !== 1) s.haste = Math.max(0.45, s.haste * fb.hasteMult);
+    }
+    return s;
   }
 
   const save = Base.loadSave();
@@ -683,6 +692,7 @@
       scene.remove(r.group);
       r.geos.forEach(g => g.dispose());
       r.mats.forEach(m => m.dispose());
+      if (fieldEvents) fieldEvents.onRiftDestroyed(!!r.isTurret);
     }
   }
 
@@ -1619,6 +1629,8 @@
     $('hud-hero-name').textContent = cfg.name;
     $('hero-hud-card').style.borderLeftColor = cfg.accentColor;
     $('btn-start-play').textContent = `${cfg.shortTitle} · 合体突围`;
+    $('start-overlay').style.setProperty('--h-accent', cfg.accentColor);
+    $('start-overlay').style.setProperty('--h-glow', cfg.glowColor);
 
     $('slot-dash').querySelector('strong').textContent = cfg.skills.dash.name;
     $('slot-dash').querySelector('small').textContent = cfg.skills.dash.sub;
@@ -1639,6 +1651,30 @@
     syncHud();
   }
 
+  function heroArtUrl(id) {
+    const svg = sprites.heroArt[id];
+    return svg ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) : '';
+  }
+
+  // 浅色主题（黑犀 / 地虎 / 雪獒）上的徽记文字改用深色，保证对比度
+  function onAccentColor(hex) {
+    const n = parseInt(String(hex).replace('#', ''), 16);
+    const lum = 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+    return lum > 150 ? '#101826' : '#ffffff';
+  }
+
+  function renderHeroStrip() {
+    document.querySelectorAll('#hero-select-grid [data-hero]').forEach(btn => {
+      const id = btn.dataset.hero;
+      const cfg = Roster.HEROES[id];
+      if (!cfg) return;
+      btn.style.setProperty('--h-accent', cfg.accentColor);
+      btn.style.setProperty('--h-on-accent', onAccentColor(cfg.accentColor));
+      const img = btn.querySelector('img');
+      if (img) img.src = heroArtUrl(id);
+    });
+  }
+
   function renderHeroPreview(cfg) {
     const host = $('hero-preview-card');
     if (!host || !cfg) return;
@@ -1650,19 +1686,27 @@
       { label: '充能', val: `${Math.round((cfg.energyGainMult || 1) * 100)}%`, pct: clamp((((cfg.energyGainMult || 1) - 0.7) / 0.5) * 100, 18, 100) }
     ];
     host.style.setProperty('--hp-accent', cfg.accentColor);
+    host.style.setProperty('--hp-on-accent', onAccentColor(cfg.accentColor));
     host.innerHTML = `
-      <div class="hp-preview-head">
-        <strong>${cfg.shortTitle}</strong>
-        <span>${cfg.tagline}</span>
+      <div class="hp-stage">
+        <span class="hp-glyph" aria-hidden="true">${cfg.emblem}</span>
+        <img class="hp-portrait" src="${heroArtUrl(cfg.id)}" alt="" aria-hidden="true" draggable="false">
       </div>
-      <div class="hp-preview-bars">
-        ${stats.map(s => `<div class="hp-stat-row"><span>${s.label}</span><div class="hp-stat-track"><i style="width:${s.pct.toFixed(0)}%"></i></div><b>${s.val}</b></div>`).join('')}
-      </div>
-      <div class="hp-preview-skills">
-        <span><b>Space</b> ${cfg.skills.dash.name}</span>
-        <span><b>E</b> ${cfg.skills.e.name}</span>
-        <span><b>Q</b> ${cfg.skills.q.name}</span>
-        <span><b>R</b> ${cfg.skills.ult.name}</span>
+      <div class="hp-info">
+        <div class="hp-preview-head">
+          <strong>${cfg.name}</strong>
+          <em>${cfg.shortTitle}</em>
+          <span>${cfg.tagline}</span>
+        </div>
+        <div class="hp-preview-bars">
+          ${stats.map(s => `<div class="hp-stat-row"><span>${s.label}</span><b>${s.val}</b><div class="hp-stat-track"><i style="width:${s.pct.toFixed(0)}%"></i></div></div>`).join('')}
+        </div>
+        <div class="hp-preview-skills">
+          <span><b>Space</b>${cfg.skills.dash.name}</span>
+          <span><b>E</b>${cfg.skills.e.name}</span>
+          <span><b>Q</b>${cfg.skills.q.name}</span>
+          <span><b>R</b>${cfg.skills.ult.name}</span>
+        </div>
       </div>
     `;
   }
@@ -2341,6 +2385,7 @@
 
     for (const f of floaters) releaseFloaterEl(f.el);
     floaters.length = 0;
+    if (fieldEvents) fieldEvents.clearAll();
     hideWorldHudPools();
     if (bannerTimerId !== null) {
       clearTimeout(bannerTimerId);
@@ -3019,6 +3064,7 @@
     state.comboHits++;
     state.comboTimer = 3.2;
     if (state.comboHits > state.maxCombo) state.maxCombo = state.comboHits;
+    if (fieldEvents && !fromChain) fieldEvents.onEnemyHit();
     const dx = e.x - state.player.x;
     const dz = e.z - state.player.z;
     const len = Math.hypot(dx, dz) || 1;
@@ -3072,6 +3118,7 @@
     if (e.hp <= 0 && !e.isBoss && !e.isElite) {
       e.hp = 0;
       state.kills++;
+      if (fieldEvents) fieldEvents.onEnemyKilled(e);
       const ex = e.x, ez = e.z, ekind = e.kind;
       // 先把模型从场景摘掉，再跑特效/存档：任何一步抛异常都不会留下僵尸怪
       scene.remove(e.rig.root);
@@ -3440,6 +3487,9 @@
         damageRift(r, dmg);
         hitCount++;
       }
+    }
+    if (fieldEvents && fieldEvents.hitPropsInRadius(p.x + dirX * 1.4, p.z + dirZ * 1.4, (hid === 'heixi' ? lanceLen : reach) + 0.6, dmg)) {
+      hitCount++;
     }
 
     // 风鹰侠普攻命中叠加「疾风印记」（最多 5 层 / 升卡 8 层，每层 +4% 移速 & +4% 暴击）
@@ -4381,6 +4431,11 @@
   }
 
   window.addEventListener('keydown', e => {
+    if (state.mode === 'shrine') {
+      if (e.code === 'Digit1' && fieldEvents) fieldEvents.chooseShrineOption('trial');
+      else if (e.code === 'Digit2' && fieldEvents) fieldEvents.chooseShrineOption('bless');
+      return;
+    }
     if (state.mode === 'upgrade') {
       if (e.code === 'Digit1') pickUpgrade(0);
       else if (e.code === 'Digit2') pickUpgrade(1);
@@ -4812,6 +4867,9 @@
       }
     }
 
+    // Pack B: ERP Tactical Side Missions, 神山老人试炼碑 & Arena Destructible Props!
+    if (fieldEvents) fieldEvents.update(dt);
+
     // Timed Events, Chests, Rifts, Elites & Horde Wave Director (skipped in Boss Rush pure duel mode!)
     if (state.radarJamTimer > 0) {
       state.radarJamTimer = Math.max(0, state.radarJamTimer - rawDt);
@@ -4988,6 +5046,7 @@
           damageRift(r, wb.dmg);
         }
       }
+      if (fieldEvents) fieldEvents.hitPropsInRadius(wb.x, wb.z, 1.35, wb.dmg);
       if (wb.life <= 0) {
         scene.remove(wb.group); wb.geo.dispose(); wb.mat.dispose(); windBlades.splice(i, 1);
       }
@@ -6061,6 +6120,11 @@
         if (r.hp <= 0) continue;
         showHpBar(r.x, r.isTurret ? 2.55 : 3.05, r.z, r.hp / r.maxHp, 'is-rift', r.isTurret ? '暗影炮塔' : '影界裂隙');
       }
+      if (fieldEvents) {
+        for (const hb of fieldEvents.getHpBars()) {
+          showHpBar(hb.x, hb.y, hb.z, hb.ratio, hb.cls, hb.tag);
+        }
+      }
       for (let i = barIdx; i < hpBarPool.length; i++) hpBarPool[i].el.hidden = true;
 
       // Off-Screen Edge Tactical Pointers (Boss > Elite > Rift > Chest > Field Powerup)
@@ -6115,6 +6179,11 @@
       }
       for (const fi of fieldItems) {
         tryPointer(fi.x, fi.z, fi.kind === 'zen' ? '禅定' : '磁吸', 'ep-item');
+      }
+      if (fieldEvents) {
+        for (const mk of fieldEvents.getEdgeMarkers()) {
+          tryPointer(mk.x, mk.z, mk.label, mk.cls);
+        }
       }
       for (let i = ptrIdx; i < offscreenPool.length; i++) offscreenPool[i].el.hidden = true;
     } else {
@@ -6418,9 +6487,14 @@
 
   const STUDIO_MONSTERS = [
     { key: 'boss', label: '异能兽：黑魔兽', scale: 1.0 },
+    { key: 'jiewang', label: '首领：界王兽', scale: 0.96 },
+    { key: 'dark_yanlong', label: '宿敌：黑暗炎龙', scale: 0.68 },
     { key: 'brute', label: '异能兽：魔牛兽', scale: 0.65 },
+    { key: 'shielder', label: '异能兽：岩石兽', scale: 0.58 },
     { key: 'ranger', label: '异能兽：魔蛛兽', scale: 0.55 },
+    { key: 'splitter', label: '异能兽：恶参兽', scale: 0.52 },
     { key: 'grunt', label: '异能兽：鳄鱼兽', scale: 0.5 },
+    { key: 'swarm', label: '异能兽：细菌兽', scale: 0.44 },
     { key: null, label: '隐藏对比怪物', scale: 1.0 }
   ];
 
@@ -6474,6 +6548,49 @@
   window.addEventListener('resize', handleResize);
   handleResize();
 
+  // ---- Initialize Pack B: ERP Missions, 神山老人试炼碑 & Arena Environmental Props ----
+  if (window.ArmorFieldEvents) {
+    fieldEvents = window.ArmorFieldEvents.createFieldEvents({
+      scene, World,
+      getArena: () => arena,
+      getArenaId: () => save.selectedArena || 'plaza',
+      getState: () => state,
+      getEnemies: () => enemies,
+      getProjectiles: () => projectiles,
+      spawnRingVfx, spawnSparks, spawnBurnZone, spawnCrystal, spawnFloatText,
+      triggerChainLightning, damageEnemy, spawnEnemy, spawnSwarmCluster,
+      spawnShadowRift, addEnergy, showToast, triggerBanner, openUpgradePanel,
+      queueUpgrades(count, title) {
+        if (count <= 0) return;
+        state.pendingUpgrades = Math.max(0, count - 1);
+        state.pendingUpgradeTitle = title;
+        openUpgradePanel(title);
+      },
+      grantStone(n = 1) {
+        state.sealedStones += n;
+        state.runStonesBanked = (state.runStonesBanked || 0) + n;
+        save.stones += n;
+        Base.writeSave(save);
+        syncStoneDisplays();
+      },
+      sfx,
+      onPauseForShrine() {
+        state.mode = 'shrine';
+        keys.clear();
+        mouse.down = false;
+        syncBgmState();
+      },
+      onResumeFromShrine() {
+        state.mode = 'playing';
+        syncBgmState();
+        canvas.focus({ preventScroll: true });
+      }
+    });
+  }
+  if ($('btn-shrine-trial')) $('btn-shrine-trial').addEventListener('click', () => { if (fieldEvents) fieldEvents.chooseShrineOption('trial'); });
+  if ($('btn-shrine-bless')) $('btn-shrine-bless').addEventListener('click', () => { if (fieldEvents) fieldEvents.chooseShrineOption('bless'); });
+
+  renderHeroStrip();
   selectHero('yanlong');
   renderArenaStrip();
   renderDifficultyStrip();

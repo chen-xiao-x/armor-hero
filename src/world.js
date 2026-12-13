@@ -272,22 +272,27 @@
         addObstacle(px, pz, 4.4, 1.2, 4.4, g, '#4db85c');
       }
 
-      // 3. Perimeter Park Trees & Bright Daytime City Towers
+      // 3. Perimeter Park Trees & Bright Daytime City Towers (placed strictly outside the 68x68 square curb, including all 4 corners!)
       const towerColors = ['#8ea6bf', '#a3b8cc', '#7b94ad', '#b8c8d8'];
       for (let i = 0; i < 24; i++) {
         const a = (i / 24) * Math.PI * 2;
-        const dist = WORLD_HALF + 16 + (i % 3) * 8;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const sqNorm = Math.max(Math.abs(ca), Math.abs(sa)) || 1;
         const w = 6 + (i % 4) * 2.5, h = 16 + ((i * 9) % 24);
+        const towerSpan = (WORLD_HALF + 14 + (i % 3) * 7) / sqNorm;
         const tower = new T.Mesh(
           new T.BoxGeometry(w, h, w),
           new T.MeshStandardMaterial({ color: towerColors[i % towerColors.length], roughness: 0.72, metalness: 0.12 })
         );
-        tower.position.set(Math.cos(a) * dist, h / 2 - 2, Math.sin(a) * dist);
+        tower.position.set(ca * towerSpan, h / 2 - 2, sa * towerSpan);
         group.add(tower);
 
-        // Ring of lush park trees just outside the curb
-        const tr = WORLD_HALF + 4.5 + (i % 2) * 3;
-        const tx = Math.cos(a + 0.12) * tr, tz = Math.sin(a + 0.12) * tr;
+        // Ring of lush park trees strictly outside the square curb
+        const ta = a + 0.12;
+        const tca = Math.cos(ta), tsa = Math.sin(ta);
+        const tSqNorm = Math.max(Math.abs(tca), Math.abs(tsa)) || 1;
+        const treeSpan = (WORLD_HALF + 4.5 + (i % 2) * 3) / tSqNorm;
+        const tx = tca * treeSpan, tz = tsa * treeSpan;
         const tStem = new T.Mesh(new T.CylinderGeometry(0.25, 0.38, 2.5, 6), trunkMat);
         tStem.position.set(tx, 1.1, tz); group.add(tStem);
         const tTop = new T.Mesh(new T.ConeGeometry(1.85, 3.6, 7), i % 2 ? leafMat1 : leafMat2);
@@ -355,13 +360,15 @@
         ring.position.y = 0.25; g.add(ring);
         addObstacle(cx, cz, 3.6, 3.0, 3.6, g, '#e84898');
       }
-      // Distant floating shadow monolith spires
+      // Distant floating shadow monolith spires (strictly outside the 68x68 square border)
       for (let i = 0; i < 16; i++) {
         const a = (i / 16) * Math.PI * 2;
-        const r = WORLD_HALF + 10 + (i % 3) * 5;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const sqNorm = Math.max(Math.abs(ca), Math.abs(sa)) || 1;
+        const span = (WORLD_HALF + 10 + (i % 3) * 5) / sqNorm;
         const spire = new T.Mesh(new T.OctahedronGeometry(2.8, 0), rockMat);
         spire.scale.set(0.85, 3.2 + (i % 3), 0.85);
-        spire.position.set(Math.cos(a) * r, 5.5, Math.sin(a) * r);
+        spire.position.set(ca * span, 5.5, sa * span);
         group.add(spire);
       }
     }

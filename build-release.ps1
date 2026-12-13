@@ -19,6 +19,7 @@ $requiredFiles = @(
     'src\armor-extra.js',
     'src\sprites.js',
     'src\upgrades.js',
+    'src\events.js',
     'src\game.js'
 )
 

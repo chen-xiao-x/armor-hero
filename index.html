@@ -21,6 +21,7 @@
   <script src="src/armor-extra.js" defer></script>
   <script src="src/sprites.js" defer></script>
   <script src="src/upgrades.js" defer></script>
+  <script src="src/events.js" defer></script>
   <script src="src/game.js" defer></script>
 </head>
 <body class="mode-auto">
@@ -93,6 +94,19 @@
       <div><span id="combo-count">24 HIT</span><small id="combo-bonus">充能 +10%</small></div>
     </aside>
 
+    <!-- ERP Tactical Side Mission Tracker (美真紧急通讯指令 / 神山试炼进度) -->
+    <aside id="erp-mission-bar" class="erp-mission-bar" hidden aria-live="polite">
+      <div class="erp-m-top">
+        <strong id="erp-m-title">ERP 指令 · 坚守光影信标</strong>
+        <span id="erp-m-timer">25s</span>
+      </div>
+      <div id="erp-m-desc" class="erp-m-desc">进入青色光圈坚守 10 秒 · 奖：满能量 + 黄金强化</div>
+      <div class="erp-m-bar">
+        <div class="erp-m-track"><div id="erp-m-fill" class="erp-m-fill"></div></div>
+        <small id="erp-m-prog">0 / 10</small>
+      </div>
+    </aside>
+
     <!-- Left-Half Dynamic Floating Touch Joystick Zone (Mobile / Tablet) -->
     <div id="touch-zone-left" class="touch-zone-left" hidden aria-label="左侧移动摇杆区">
       <div id="touch-stick" class="touch-stick" hidden>
@@ -148,65 +162,78 @@
       <div id="radar-jam-mask" class="radar-jam-mask" hidden>ERP 干扰</div>
     </div>
 
-    <!-- Start Overlay (Light-Shadow Summoning Lobby: Clean 2-Column Layout) -->
-    <section id="start-overlay" class="overlay-backdrop" aria-labelledby="start-title">
-      <div class="modal-box start-modal">
-        <div class="start-head">
-          <div class="start-brand">
-            <h1 id="start-title">铠甲勇士 · 影界突围</h1>
-            <span class="start-tag">3D 五行动作肉鸽</span>
+    <!-- Start Lobby (特摄出击大厅：左侧铠甲立绘展示 + 右侧出战配置) -->
+    <section id="start-overlay" class="overlay-backdrop start-lobby" aria-labelledby="start-title">
+      <div class="lobby-shell">
+        <header class="lobby-head">
+          <div class="lobby-brand">
+            <span class="lobby-crest" aria-hidden="true">铠</span>
+            <div class="lobby-title-wrap">
+              <h1 id="start-title">铠甲勇士<i>·</i>影界突围</h1>
+              <p class="lobby-sub"><span class="start-tag">3D 五行动作肉鸽</span><span class="lobby-sub-hint">五行铠甲 · 三大章节 · 150 秒封印首领</span></p>
+            </div>
           </div>
           <div class="start-util-btns">
             <button id="btn-start-base" class="hud-btn" type="button">光影基地</button>
             <button id="btn-start-studio" class="hud-btn" type="button">角色检视台</button>
           </div>
-        </div>
+        </header>
 
         <div class="start-body">
           <div class="start-col start-col-hero">
-            <div class="start-label">选择合体铠甲</div>
-            <div id="hero-select-grid" class="hero-select-grid" role="radiogroup" aria-label="选择出战铠甲">
-              <button class="hero-pick is-selected" type="button" data-hero="yanlong" style="--h-accent:#e0242c">
-                <span class="hp-badge">炎</span>
-                <strong>炎龙侠</strong>
-                <small>火 · 均衡</small>
-              </button>
-              <button class="hero-pick" type="button" data-hero="fengying" style="--h-accent:#22c987">
-                <span class="hp-badge">鹰</span>
-                <strong>风鹰侠</strong>
-                <small>木 · 瞬移</small>
-              </button>
-              <button class="hero-pick" type="button" data-hero="heixi" style="--h-accent:#d4c169">
-                <span class="hp-badge">犀</span>
-                <strong>黑犀侠</strong>
-                <small>水 · 防反</small>
-              </button>
-              <button class="hero-pick" type="button" data-hero="dihu" style="--h-accent:#e08a1e">
-                <span class="hp-badge">虎</span>
-                <strong>地虎侠</strong>
-                <small>土 · 爆发</small>
-              </button>
-              <button class="hero-pick" type="button" data-hero="xueao" style="--h-accent:#6884a8">
-                <span class="hp-badge">獒</span>
-                <strong>雪獒侠</strong>
-                <small>金 · 雷炮</small>
-              </button>
-            </div>
             <div id="hero-preview-card" class="hero-preview-card" aria-live="polite"></div>
           </div>
 
           <div class="start-col start-col-setup">
             <div class="start-group">
-              <div class="start-label">出击战场</div>
+              <div class="start-label" data-step="01">选择合体铠甲</div>
+              <div id="hero-select-grid" class="hero-select-grid" role="radiogroup" aria-label="选择出战铠甲">
+                <button class="hero-pick is-selected" type="button" data-hero="yanlong">
+                  <span class="hp-art"><img alt="" draggable="false"></span>
+                  <span class="hp-badge">炎</span>
+                  <strong>炎龙侠</strong>
+                  <small>火 · 均衡</small>
+                </button>
+                <button class="hero-pick" type="button" data-hero="fengying">
+                  <span class="hp-art"><img alt="" draggable="false"></span>
+                  <span class="hp-badge">鹰</span>
+                  <strong>风鹰侠</strong>
+                  <small>木 · 瞬移</small>
+                </button>
+                <button class="hero-pick" type="button" data-hero="heixi">
+                  <span class="hp-art"><img alt="" draggable="false"></span>
+                  <span class="hp-badge">犀</span>
+                  <strong>黑犀侠</strong>
+                  <small>水 · 防反</small>
+                </button>
+                <button class="hero-pick" type="button" data-hero="dihu">
+                  <span class="hp-art"><img alt="" draggable="false"></span>
+                  <span class="hp-badge">虎</span>
+                  <strong>地虎侠</strong>
+                  <small>土 · 爆发</small>
+                </button>
+                <button class="hero-pick" type="button" data-hero="xueao">
+                  <span class="hp-art"><img alt="" draggable="false"></span>
+                  <span class="hp-badge">獒</span>
+                  <strong>雪獒侠</strong>
+                  <small>金 · 雷炮</small>
+                </button>
+              </div>
+            </div>
+            <div class="start-group">
+              <div class="start-label" data-step="02">出击战场</div>
               <div id="arena-select-strip" class="arena-select-strip" role="radiogroup" aria-label="选择特摄战场"></div>
             </div>
             <div class="start-group">
-              <div class="start-label">战斗模式与难度</div>
+              <div class="start-label" data-step="03">战斗模式</div>
               <div id="mode-select-row" class="mode-select-row" role="radiogroup" aria-label="选择战斗模式">
                 <button class="mode-pill is-selected" type="button" data-run-mode="standard"><strong>章节战役</strong><span>150s 封印章节首领</span></button>
                 <button class="mode-pill" type="button" data-run-mode="bossrush"><strong>Boss 车轮战</strong><span>3 连战 · 极速成型</span></button>
                 <button class="mode-pill" type="button" data-run-mode="endless"><strong>无尽影潮</strong><span>首领轮换刷石</span></button>
               </div>
+            </div>
+            <div class="start-group">
+              <div class="start-label" data-step="04">难度档位</div>
               <div id="diff-select-row" class="diff-select-row" role="radiogroup" aria-label="选择难度档位"></div>
             </div>
             <button id="btn-start-play" class="btn-primary btn-start-launch" type="button">炎龙铠甲 · 合体突围</button>
@@ -304,6 +331,43 @@
         <div class="pause-section">
           <h3 id="recipe-evo-title">当前铠甲武装超进化</h3>
           <div id="recipe-evo-grid" class="recipe-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 神山老人「光影试炼碑」二选一弹窗 -->
+    <section id="shrine-overlay" class="overlay-backdrop" hidden aria-labelledby="shrine-title">
+      <div class="modal-box shrine-modal">
+        <div class="shrine-head">
+          <span class="shrine-emblem" aria-hidden="true">太极</span>
+          <div>
+            <h2 id="shrine-title">神山老人 · 光影试炼碑</h2>
+            <p class="modal-lead">先祖光影基因浮现于眼前——你可迎战高危武学试炼以换取双倍强卡，或领受洗礼重整状态。</p>
+          </div>
+        </div>
+        <div class="shrine-choices">
+          <button id="btn-shrine-trial" class="shrine-card is-trial" type="button">
+            <span class="shrine-tag">⚔️ 高风险高回报</span>
+            <h3>接受神山武学试炼</h3>
+            <p>立即召唤一队强化试炼异能兽，26 秒内全歼即获胜！</p>
+            <div class="u-pills">
+              <span class="u-pill tone-gold">★ 2 连黄金三选一</span>
+              <span class="u-pill tone-pos">+1 魔灵石</span>
+              <span class="u-pill tone-neg">强敌围攻</span>
+            </div>
+            <div class="u-pick"><span>开启试炼</span><kbd>1</kbd></div>
+          </button>
+          <button id="btn-shrine-bless" class="shrine-card is-bless" type="button">
+            <span class="shrine-tag">✨ 稳健续航</span>
+            <h3>领受神山光影洗礼</h3>
+            <p>汲取太极石碑柔和光能，瞬间重整铠甲状态继续突围。</p>
+            <div class="u-pills">
+              <span class="u-pill tone-pos">恢复 60% 强度</span>
+              <span class="u-pill tone-el">+50% 必杀能量</span>
+              <span class="u-pill tone-gold">重抽次数 +1</span>
+            </div>
+            <div class="u-pick"><span>接受洗礼</span><kbd>2</kbd></div>
+          </button>
         </div>
       </div>
     </section>
