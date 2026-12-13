@@ -112,7 +112,7 @@
   }
 
   function isGameplayActive() {
-    const ids = ['start-overlay', 'upgrade-overlay', 'result-overlay', 'base-overlay', 'studio-drawer'];
+    const ids = ['start-overlay', 'upgrade-overlay', 'result-overlay', 'base-overlay', 'pause-overlay', 'recipe-overlay', 'studio-drawer'];
     return ids.every(id => {
       const el = $(id);
       return !el || el.hidden;
@@ -163,6 +163,10 @@
     }
     if (menuBtn) {
       menuBtn.hidden = !touchUiEnabled;
+    }
+    const pauseQuickBtn = $('btn-pause-quick');
+    if (pauseQuickBtn) {
+      pauseQuickBtn.hidden = !touchUiEnabled;
     }
     syncFullscreenButton();
 
@@ -476,7 +480,7 @@
     }
 
     const overlayObserver = new MutationObserver(syncTouchZoneVisibility);
-    for (const id of ['start-overlay', 'upgrade-overlay', 'result-overlay', 'base-overlay', 'studio-drawer']) {
+    for (const id of ['start-overlay', 'upgrade-overlay', 'result-overlay', 'base-overlay', 'pause-overlay', 'recipe-overlay', 'studio-drawer']) {
       const el = $(id);
       if (el) overlayObserver.observe(el, { attributes: true, attributeFilter: ['hidden'] });
     }

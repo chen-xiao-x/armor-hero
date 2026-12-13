@@ -857,10 +857,166 @@
     return picks;
   }
 
+  const RESONANCE_RECIPES = [
+    {
+      id: 'res_wood_fire',
+      name: '木生火 · 烈风燎原',
+      short: '木生火',
+      icon: '燎',
+      color: '#ff6e38',
+      reqLabel: '木≥1 + 火≥2',
+      missingText: c => {
+        const miss = [];
+        if (c.wood < 1) miss.push(`木+${1 - c.wood}`);
+        if (c.fire < 2) miss.push(`火+${2 - c.fire}`);
+        return miss;
+      },
+      summary: '闪避留灼烧火路，攻速 +20%，风刃爆炎溅射'
+    },
+    {
+      id: 'res_fire_earth',
+      name: '火生土 · 熔岩地裂',
+      short: '火生土',
+      icon: '熔',
+      color: '#f59e24',
+      reqLabel: '火≥2 + 土≥1',
+      missingText: c => {
+        const miss = [];
+        if (c.fire < 2) miss.push(`火+${2 - c.fire}`);
+        if (c.earth < 1) miss.push(`土+${1 - c.earth}`);
+        return miss;
+      },
+      summary: '裂岩震进化为熔岩喷发并回能 +10%'
+    },
+    {
+      id: 'res_earth_metal',
+      name: '土生金 · 裂岩震雷',
+      short: '土生金',
+      icon: '撼',
+      color: '#ffe066',
+      reqLabel: '土≥1金≥2 或 土≥2金≥1',
+      missingText: c => {
+        if ((c.earth >= 1 && c.metal >= 2) || (c.earth >= 2 && c.metal >= 1)) return [];
+        const opt1 = Math.max(0, 1 - c.earth) + Math.max(0, 2 - c.metal);
+        const opt2 = Math.max(0, 2 - c.earth) + Math.max(0, 1 - c.metal);
+        const miss = [];
+        if (opt1 <= opt2) {
+          if (c.earth < 1) miss.push(`土+${1 - c.earth}`);
+          if (c.metal < 2) miss.push(`金+${2 - c.metal}`);
+        } else {
+          if (c.earth < 2) miss.push(`土+${2 - c.earth}`);
+          if (c.metal < 1) miss.push(`金+${1 - c.metal}`);
+        }
+        return miss;
+      },
+      summary: '裂地岩环劈 4 道连锁金雷，暴击 +15% 减伤 +10%'
+    },
+    {
+      id: 'res_metal_water',
+      name: '金生水 · 雷瀑护铠',
+      short: '金生水',
+      icon: '雷',
+      color: '#45b8ff',
+      reqLabel: '金≥1 + 水≥1',
+      missingText: c => {
+        const miss = [];
+        if (c.metal < 1) miss.push(`金+${1 - c.metal}`);
+        if (c.water < 1) miss.push(`水+${1 - c.water}`);
+        return miss;
+      },
+      summary: '水甲护盾冷却减半，刷新/破盾劈 5 道连锁金雷'
+    },
+    {
+      id: 'res_water_wood',
+      name: '水生木 · 润物疾风',
+      short: '水生木',
+      icon: '润',
+      color: '#3ee09c',
+      reqLabel: '水≥1 + 木≥2',
+      missingText: c => {
+        const miss = [];
+        if (c.water < 1) miss.push(`水+${1 - c.water}`);
+        if (c.wood < 2) miss.push(`木+${2 - c.wood}`);
+        return miss;
+      },
+      summary: '移速攻速 +18%，释放 E 或触发风刃回血 +6'
+    }
+  ];
+
+  function getResonanceStatuses(build, innateElement = 'fire') {
+    const counts = getElementCounts(build, innateElement);
+    return RESONANCE_RECIPES.map(rec => {
+      const owned = (build.ranks[rec.id] || 0) > 0;
+      const missing = rec.missingText(counts);
+      const status = owned ? 'active' : missing.length === 0 ? 'ready' : 'locked';
+      return { ...rec, owned, missing, status };
+    });
+  }
+
+  function getCardSynergyHints(item, build, innateElement = 'fire', heroId = 'yanlong') {
+    const hints = [];
+    if (!item || item.isEvolution || item.isRisk) return hints;
+
+    // Simulate picking this item once to see what Evolutions or WuXing Resonances unlock immediately or advance!
+    const simBuild = { ...build, ranks: { ...build.ranks } };
+    const dummyState = { maxHp: 120, hp: 120 };
+    simBuild.ranks[item.id] = (simBuild.ranks[item.id] || 0) + 1;
+    try { item.apply(simBuild, dummyState); } catch { /* safe simulation */ }
+
+    const curCounts = getElementCounts(build, innateElement);
+    const nextCounts = getElementCounts(simBuild, innateElement);
+
+    // 1. Check hero weapon evolutions
+    for (const evo of CATALOG) {
+      if (!evo.isEvolution || evo.rarity !== 'evolution') continue;
+      if (evo.heroOnly && evo.heroOnly !== heroId) continue;
+      if ((build.ranks[evo.id] || 0) > 0) continue;
+      const beforeReady = evo.prereq ? evo.prereq(build, curCounts) : false;
+      const afterReady = evo.prereq ? evo.prereq(simBuild, nextCounts) : false;
+      if (!beforeReady && afterReady) {
+        hints.push({ kind: 'unlock-evo', text: `⚡ 选后解锁超进化【${evo.name}】` });
+      } else if (!beforeReady) {
+        // Check if picking a second rank of this same item would unlock it
+        const sim2 = { ...simBuild, ranks: { ...simBuild.ranks } };
+        sim2.ranks[item.id] = (sim2.ranks[item.id] || 0) + 1;
+        try { item.apply(sim2, dummyState); } catch {}
+        if (sim2.ranks[item.id] <= item.maxRank && evo.prereq && evo.prereq(sim2, getElementCounts(sim2, innateElement))) {
+          hints.push({ kind: 'step-evo', text: `进化前置：Lv.2 可解锁【${evo.name}】` });
+        }
+      }
+    }
+
+    // 2. Check WuXing resonances unlocked or brought within 1 step
+    if (item.element) {
+      for (const rec of RESONANCE_RECIPES) {
+        if ((build.ranks[rec.id] || 0) > 0) continue;
+        const missBefore = rec.missingText(curCounts);
+        const missAfter = rec.missingText(nextCounts);
+        if (missBefore.length > 0 && missAfter.length === 0) {
+          hints.push({ kind: 'unlock-res', text: `✨ 选后解锁共鸣【${rec.short}】` });
+        } else if (missAfter.length > 0 && missAfter.length < missBefore.length || (missBefore.length === 1 && missAfter.length === 1 && missBefore[0] !== missAfter[0])) {
+          hints.push({ kind: 'step-res', text: `共鸣【${rec.short}】还差：${missAfter.join(' ')}` });
+        }
+      }
+    }
+
+    return hints.slice(0, 2);
+  }
+
   function applyUpgrade(item, build, state) {
     build.ranks[item.id] = (build.ranks[item.id] || 0) + 1;
     item.apply(build, state);
   }
 
-  window.YanlongUpgrades = { ELEMENTS, CATALOG, createEmptyBuild, getElementCounts, rollChoices, applyUpgrade };
+  window.YanlongUpgrades = {
+    ELEMENTS,
+    CATALOG,
+    RESONANCE_RECIPES,
+    createEmptyBuild,
+    getElementCounts,
+    getResonanceStatuses,
+    getCardSynergyHints,
+    rollChoices,
+    applyUpgrade
+  };
 })();

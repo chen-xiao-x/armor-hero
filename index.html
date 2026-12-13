@@ -11,6 +11,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23d9262e'/%3E%3Cpolygon points='5,10 16,14 27,10 23,20 16,24 9,20' fill='%231e80ff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="src/style.css">
   <script src="vendor/three.js" defer></script>
+  <script src="src/audio.js" defer></script>
   <script src="src/mobile.js" defer></script>
   <script src="src/base.js" defer></script>
   <script src="src/world.js" defer></script>
@@ -23,6 +24,9 @@
 <body class="mode-auto">
   <div class="stage-root">
     <canvas id="game-canvas" tabindex="0" aria-label="炎龙铠甲 3D 肉鸽战场画布"></canvas>
+    <div id="low-hp-vignette" class="low-hp-vignette" hidden aria-hidden="true"></div>
+    <div id="hpbar-layer" aria-hidden="true"></div>
+    <div id="offscreen-layer" aria-hidden="true"></div>
     <div id="float-layer" aria-hidden="true"></div>
 
     <!-- Top HUD -->
@@ -43,7 +47,7 @@
           <span id="control-mode-label">操控：自动挥刀</span>
           <kbd>Tab</kbd>
         </button>
-        <div id="wuxing-bar" class="wuxing-bar" aria-label="五行光影计数"></div>
+        <button id="wuxing-bar" class="wuxing-bar" type="button" title="点击查看五行相生共鸣配方与进度" aria-label="五行光影计数（点击查看共鸣配方）"></button>
         <div id="build-strip" class="build-strip" aria-label="本局武装构筑"></div>
       </div>
 
@@ -60,13 +64,16 @@
       </div>
 
       <div class="top-actions" id="top-actions">
+        <button id="btn-pause-quick" class="hud-btn touch-quick-btn" type="button" hidden>暂停</button>
         <button id="btn-fullscreen-toggle" class="hud-btn touch-quick-btn" type="button" hidden>全屏</button>
         <button id="btn-landscape-toggle" class="hud-btn touch-quick-btn" type="button" hidden>横屏</button>
         <button id="btn-mobile-menu" class="hud-btn touch-quick-btn" type="button" hidden>菜单</button>
         <div id="top-actions-group" class="top-actions-group">
+          <button id="btn-pause" class="hud-btn" type="button" title="按 P / Esc 打开暂停与实时战力面板">暂停</button>
           <button id="btn-base" class="hud-btn" type="button">光影基地 <b id="hud-stones" class="stone-badge">2石</b></button>
           <button id="btn-studio" class="hud-btn" type="button">角色检视台</button>
-          <button id="btn-sound" class="hud-btn" type="button">声音开</button>
+          <button id="btn-bgm" class="hud-btn" type="button">音乐开</button>
+          <button id="btn-sound" class="hud-btn" type="button">音效开</button>
           <button id="btn-restart" class="hud-btn" type="button">重来</button>
         </div>
       </div>
@@ -138,11 +145,11 @@
       <span>战场雷达</span>
     </div>
 
-    <!-- Start Overlay (Light-Shadow Summoning 台: 3 Playable Season 1 Armor Heroes!) -->
+    <!-- Start Overlay (Light-Shadow Summoning 台: 5 Playable Season 1 Armor Heroes!) -->
     <section id="start-overlay" class="overlay-backdrop" aria-labelledby="start-title">
       <div class="modal-box modal-wide">
         <h1 id="start-title">铠甲勇士 · 影界突围</h1>
-        <p class="modal-lead">选择你要合体的光影铠甲！每位铠甲拥有独立的亲自换手武装、专属技能与初始五行，迎战影界裂隙、精英异能兽，并在 150 秒用必杀帖封印黑魔兽。</p>
+        <p class="modal-lead">选择你要合体的光影铠甲！五套铠甲各自拥有独立的亲自换手武装、专属技能与初始五行，迎战影界裂隙、精英异能兽，并在 150 秒用必杀帖封印黑魔兽。</p>
         <div id="hero-select-grid" class="hero-select-grid" role="radiogroup" aria-label="选择出战铠甲">
           <button class="hero-pick is-selected" type="button" data-hero="yanlong" style="--h-accent:#e0242c">
             <span class="hp-badge">炎</span>
@@ -170,6 +177,7 @@
             <small>重装雷炮 · 破防斧 / 旋棍 / 震雷拳</small>
           </button>
         </div>
+        <div id="hero-preview-card" class="hero-preview-card" aria-live="polite"></div>
         <div id="arena-select-strip" class="arena-select-strip" role="radiogroup" aria-label="选择特摄战场"></div>
         <div id="mode-select-row" class="mode-select-row" role="radiogroup" aria-label="选择战斗模式">
           <button class="mode-pill is-selected" type="button" data-run-mode="standard"><strong>标准首领封印</strong><span>150 秒迎战黑魔兽，封印通关</span></button>
@@ -198,9 +206,12 @@
         <div class="upgrade-head">
           <div>
             <h2 id="upgrade-title">光影觉醒 · 选择武装强化</h2>
-            <p id="upgrade-sub" class="modal-lead">战斗已暂停，按 1 / 2 / 3 或点击卡片获取强化，凑齐前置可触发「武装进化」！</p>
+            <p id="upgrade-sub" class="modal-lead">战斗已暂停，按 1 / 2 / 3 或点击卡片获取强化，凑齐前置可触发「武装进化」与「五行相生共鸣」！</p>
           </div>
-          <span id="upgrade-level-badge" class="level-badge">LV.2</span>
+          <div class="upgrade-head-right">
+            <button id="btn-upgrade-recipes" class="hud-btn" type="button">五行配方</button>
+            <span id="upgrade-level-badge" class="level-badge">LV.2</span>
+          </div>
         </div>
         <div id="upgrade-cards" class="upgrade-cards"></div>
         <div class="upgrade-foot">
@@ -209,6 +220,65 @@
             <button id="btn-skip-upgrade" class="btn-secondary" type="button">跳过（+18血 / +25%能）</button>
           </div>
           <button id="btn-reroll" class="btn-secondary" type="button">重抽一次（剩 1 次）</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause & Live Combat Stats Overlay -->
+    <section id="pause-overlay" class="overlay-backdrop" hidden aria-labelledby="pause-title">
+      <div class="modal-box pause-modal">
+        <div class="pause-head">
+          <div>
+            <h2 id="pause-title">战斗暂停 · 实时战力面板</h2>
+            <p id="pause-meta" class="modal-lead"></p>
+          </div>
+          <button id="btn-pause-resume-x" class="hud-btn" type="button">继续 (Esc)</button>
+        </div>
+
+        <div id="pause-stats-grid" class="pause-stats-grid" aria-label="实时战力属性"></div>
+
+        <div class="pause-section">
+          <h3>五行相生共鸣进度</h3>
+          <div id="pause-recipes-grid" class="recipe-grid"></div>
+        </div>
+
+        <div class="pause-section">
+          <h3>本局已装备武装</h3>
+          <div id="pause-build-list" class="pause-build-list"></div>
+        </div>
+
+        <div class="pause-toggles">
+          <button id="btn-pause-bgm" class="hud-btn" type="button">音乐：开</button>
+          <button id="btn-pause-sfx" class="hud-btn" type="button">音效：开</button>
+          <button id="btn-pause-control" class="hud-btn" type="button">操控：自动挥刀</button>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-pause-resume" class="btn-primary" type="button">继续突围</button>
+          <button id="btn-pause-restart" class="btn-secondary" type="button">重新开局</button>
+          <button id="btn-pause-menu" class="btn-secondary" type="button">返回选人界面</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- WuXing Resonance & Evolution Recipe Reference Modal -->
+    <section id="recipe-overlay" class="overlay-backdrop" hidden aria-labelledby="recipe-title">
+      <div class="modal-box recipe-modal">
+        <div class="pause-head">
+          <div>
+            <h2 id="recipe-title">五行相生共鸣与超进化配方</h2>
+            <p class="modal-lead">每张非进化五行帖都会增加对应元素层数；凑齐相生配方或本命武装 Lv.2 后，下次升级即高概率刷出金色进化/共鸣卡！</p>
+          </div>
+          <button id="btn-recipe-close" class="hud-btn" type="button">关闭</button>
+        </div>
+        <div id="recipe-wuxing-summary" class="recipe-wuxing-summary"></div>
+        <div class="pause-section">
+          <h3>五大五行相生共鸣</h3>
+          <div id="recipe-modal-grid" class="recipe-grid"></div>
+        </div>
+        <div class="pause-section">
+          <h3 id="recipe-evo-title">当前铠甲武装超进化</h3>
+          <div id="recipe-evo-grid" class="recipe-grid"></div>
         </div>
       </div>
     </section>

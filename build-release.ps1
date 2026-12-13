@@ -9,6 +9,7 @@ $requiredFiles = @(
     'index.html',
     'vendor\three.js',
     'src\style.css',
+    'src\audio.js',
     'src\mobile.js',
     'src\base.js',
     'src\world.js',
@@ -19,7 +20,7 @@ $requiredFiles = @(
     'src\game.js'
 )
 
-# Verify all 10 runtime files exist before packaging
+# Verify all runtime files exist before packaging
 foreach ($rel in $requiredFiles) {
     $srcPath = Join-Path $root $rel
     if (-not (Test-Path -LiteralPath $srcPath -PathType Leaf)) {
@@ -72,7 +73,7 @@ try {
 
 $zipKB = (Get-Item -LiteralPath $zipPath).Length / 1KB
 Write-Host ""
-Write-Host ("Release ready! 10 files, {0:N1} KB raw / {1:N1} KB zipped." -f ($totalBytes / 1KB), $zipKB) -ForegroundColor Green
+Write-Host ("Release ready! {0} files, {1:N1} KB raw / {2:N1} KB zipped." -f $requiredFiles.Count, ($totalBytes / 1KB), $zipKB) -ForegroundColor Green
 Write-Host "  Folder (drag to Netlify Drop / EdgeOne Pages / Cloudflare Pages): $outDir" -ForegroundColor Cyan
 Write-Host "  Zip    (upload directly to EdgeOne / Cloudflare Pages or share):  $zipPath" -ForegroundColor Cyan
 Write-Host ""

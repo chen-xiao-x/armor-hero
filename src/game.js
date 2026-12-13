@@ -2,6 +2,7 @@
   'use strict';
 
   const T = window.THREE;
+  const Audio = window.ArmorAudio;
   const Base = window.LightShadowBase;
   const World = window.ArmorWorld;
   const Roster = window.ArmorRoster;
@@ -9,8 +10,12 @@
   const Upgrades = window.YanlongUpgrades;
   const $ = id => document.getElementById(id);
 
+  const stageRoot = document.querySelector('.stage-root');
   const canvas = $('game-canvas');
   const floatLayer = $('float-layer');
+  const hpBarLayer = $('hpbar-layer');
+  const offscreenLayer = $('offscreen-layer');
+  const lowHpVignette = $('low-hp-vignette');
   const minimapCanvas = $('minimap-canvas');
   if (!canvas || !T || !Base || !World || !Roster || !Sprites || !Upgrades) return;
 
@@ -28,137 +33,60 @@
   const SHIELD_CD_FLOOR = 6;        // 水甲冷却下限（秒）
   const DAMAGE_REDUCTION_CAP = 0.7; // 减伤硬上限 70%
 
-  // ---- Audio Synth (Layered Tokusatsu Action SFX, Zero External Files) ----
-  let audioCtx = null;
-  let soundOn = true;
-
+  // ---- Audio Synth & Dynamic Adaptive Tokusatsu BGM (via src/audio.js) ----
   function ensureAudio() {
-    if (!soundOn) return null;
-    try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') void audioCtx.resume();
-      return audioCtx;
-    } catch {
-      return null;
-    }
+    return Audio ? Audio.ensureAudio() : null;
   }
 
   function playTone(freqStart, freqEnd, duration, type = 'triangle', gainPeak = 0.08, delay = 0) {
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const t0 = ctx.currentTime + delay;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freqStart, t0);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqEnd), t0 + duration);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(gainPeak, t0 + Math.min(0.012, duration * 0.2));
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
-    osc.connect(g);
-    g.connect(ctx.destination);
-    osc.start(t0);
-    osc.stop(t0 + duration + 0.01);
-    osc.onended = () => { osc.disconnect(); g.disconnect(); };
+    if (Audio) Audio.playTone(freqStart, freqEnd, duration, type, gainPeak, delay);
   }
 
   function playNoise(duration, filterFreq = 1200, gainPeak = 0.06, delay = 0) {
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const len = Math.max(1, Math.floor(ctx.sampleRate * duration));
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = filterFreq;
-    filter.Q.value = 1.2;
-    const g = ctx.createGain();
-    const t0 = ctx.currentTime + delay;
-    g.gain.setValueAtTime(gainPeak, t0);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
-    src.connect(filter);
-    filter.connect(g);
-    g.connect(ctx.destination);
-    src.start(t0);
-    src.stop(t0 + duration + 0.01);
+    if (Audio) Audio.playNoise(duration, filterFreq, gainPeak, delay);
   }
 
   const sfx = {
-    slash(stage) {
-      playNoise(0.09, 1500 + stage * 350, 0.055);
-      playTone(320 + stage * 70, 120, 0.09, 'sawtooth', 0.045);
-    },
-    hit(heavy = false) {
-      playTone(heavy ? 185 : 230, heavy ? 52 : 74, heavy ? 0.12 : 0.08, 'triangle', heavy ? 0.11 : 0.075);
-      playNoise(0.05, heavy ? 780 : 1400, heavy ? 0.07 : 0.045);
-    },
-    dash() {
-      playNoise(0.14, 2100, 0.065);
-      playTone(460, 180, 0.12, 'sine', 0.04);
-    },
-    perfectEvade() {
-      playTone(680, 1180, 0.14, 'sine', 0.07);
-      playTone(920, 1560, 0.18, 'triangle', 0.05, 0.05);
-    },
-    boomerangThrow() {
-      playNoise(0.18, 1750, 0.075);
-      playTone(340, 620, 0.12, 'sawtooth', 0.055);
-      playTone(620, 380, 0.15, 'triangle', 0.05, 0.11);
-    },
-    boomerangSpin() {
-      playNoise(0.12, 2200, 0.045);
-      playTone(480, 560, 0.1, 'sine', 0.035);
-    },
-    boomerangCatch() {
-      playTone(540, 880, 0.09, 'triangle', 0.055);
-    },
-    bow() {
-      playTone(640, 980, 0.08, 'triangle', 0.045);
-      playNoise(0.06, 2600, 0.035);
-    },
-    flamePunch() {
-      playTone(150, 420, 0.09, 'sawtooth', 0.085);
-      playTone(220, 62, 0.24, 'triangle', 0.12, 0.05);
-      playNoise(0.22, 860, 0.095, 0.04);
-    },
-    ultCharge() {
-      playTone(220, 660, 0.34, 'sawtooth', 0.075);
-      playTone(440, 880, 0.28, 'triangle', 0.065, 0.06);
-    },
-    ultBoom() {
-      playTone(160, 38, 0.48, 'sawtooth', 0.13);
-      playNoise(0.38, 720, 0.11);
-      playTone(720, 360, 0.3, 'triangle', 0.075, 0.04);
-    },
-    crystal(combo = 0) {
-      const f = Math.min(1480, 740 + combo * 35);
-      playTone(f, f * 1.38, 0.085, 'sine', 0.042);
-    },
-    levelUp() {
-      [523, 659, 784, 1046].forEach((f, i) => playTone(f, f * 1.03, 0.2, 'triangle', 0.06, i * 0.065));
-    },
-    evolution() {
-      [440, 554, 659, 880, 1108].forEach((f, i) => playTone(f, f * 1.04, 0.26, 'sawtooth', 0.055, i * 0.06));
-    },
-    bossSpawn() {
-      playTone(130, 52, 0.6, 'sawtooth', 0.12);
-      playTone(195, 78, 0.55, 'triangle', 0.09, 0.12);
-    },
-    hurt() {
-      playTone(130, 55, 0.16, 'sawtooth', 0.1);
-      playNoise(0.11, 520, 0.07);
-    },
-    slam() {
-      playTone(115, 36, 0.25, 'triangle', 0.12);
-      playNoise(0.18, 420, 0.085);
-    },
-    victory() {
-      [523, 659, 784, 1046, 1318].forEach((f, i) => playTone(f, f * 1.02, 0.28, 'triangle', 0.07, i * 0.09));
-    }
+    slash(stage) { if (Audio) Audio.sfx.slash(stage, state ? state.heroId : 'yanlong'); },
+    hit(heavy = false) { if (Audio) Audio.sfx.hit(heavy, state ? state.heroId : 'yanlong'); },
+    dash() { if (Audio) Audio.sfx.dash(state ? state.heroId : 'yanlong'); },
+    perfectEvade() { if (Audio) Audio.sfx.perfectEvade(); },
+    boomerangThrow() { if (Audio) Audio.sfx.boomerangThrow(); },
+    boomerangSpin() { if (Audio) Audio.sfx.boomerangSpin(); },
+    boomerangCatch() { if (Audio) Audio.sfx.boomerangCatch(); },
+    bow() { if (Audio) Audio.sfx.bow(); },
+    flamePunch() { if (Audio) Audio.sfx.flamePunch(state ? state.heroId : 'yanlong'); },
+    ultCharge() { if (Audio) Audio.sfx.ultCharge(); },
+    ultBoom() { if (Audio) Audio.sfx.ultBoom(state ? state.heroId : 'yanlong'); },
+    crystal(combo = 0) { if (Audio) Audio.sfx.crystal(combo); },
+    levelUp() { if (Audio) Audio.sfx.levelUp(); },
+    evolution() { if (Audio) Audio.sfx.evolution(); },
+    bossSpawn() { if (Audio) Audio.sfx.bossSpawn(); },
+    hurt() { if (Audio) Audio.sfx.hurt(); },
+    slam() { if (Audio) Audio.sfx.slam(); },
+    victory() { if (Audio) Audio.sfx.victory(); }
   };
+
+  function syncAudioButtons() {
+    const sfxOn = Audio ? Audio.isSfxEnabled() : true;
+    const bgmOn = Audio ? Audio.isBgmEnabled() : true;
+    if ($('btn-sound')) $('btn-sound').textContent = sfxOn ? '音效开' : '音效关';
+    if ($('btn-bgm')) $('btn-bgm').textContent = bgmOn ? '音乐开' : '音乐关';
+    if ($('btn-pause-sfx')) $('btn-pause-sfx').textContent = sfxOn ? '音效：开' : '音效：关';
+    if ($('btn-pause-bgm')) $('btn-pause-bgm').textContent = bgmOn ? '音乐：开' : '音乐：关';
+  }
+
+  function syncBgmState() {
+    if (!Audio) return;
+    if (state.mode === 'playing') {
+      const targetMode = state.bossSpawned ? 'boss' : 'combat';
+      Audio.setBgmState(targetMode, state.zenTimer > 0);
+    } else if (state.mode === 'paused' || state.mode === 'upgrade' || state.mode === 'recipe' || (state.mode === 'base' && modeBeforeBase === 'playing')) {
+      Audio.setBgmState(state.bossSpawned ? 'boss' : 'combat', true);
+    } else {
+      Audio.setBgmState('idle', false);
+    }
+  }
 
   // ---- Three.js Scene Setup ----
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -1141,45 +1069,123 @@
     sfx.levelUp();
   }
 
+  // ---- Shared Reusable Geometries & Pooled DOM Layers (60 FPS under Heavy Swarms!) ----
+  const sharedSparkGeo = new T.BoxGeometry(0.14, 0.14, 0.14);
+  const sharedAfterimageGeo = new T.PlaneGeometry(1, 1);
+  sharedAfterimageGeo.translate(0, 0.44, 0);
+  const MAX_ACTIVE_VFX = 145;
+  const MAX_FLOATERS = 32;
+  const floaterPool = [];
+
+  function acquireFloaterEl() {
+    if (floaterPool.length > 0) {
+      const el = floaterPool.pop();
+      el.hidden = false;
+      return el;
+    }
+    const el = document.createElement('div');
+    floatLayer.appendChild(el);
+    return el;
+  }
+
+  function releaseFloaterEl(el) {
+    el.hidden = true;
+    floaterPool.push(el);
+  }
+
+  // Reusable World-Space HP Bars (Elites, Rifts, Damaged Brutes)
+  const hpBarPool = [];
+  function ensureHpBarNode(idx) {
+    while (hpBarPool.length <= idx) {
+      const wrap = document.createElement('div');
+      wrap.className = 'world-hpbar';
+      wrap.hidden = true;
+      wrap.innerHTML = '<div class="world-hpbar-tag"></div><div class="world-hpbar-track"><div class="world-hpbar-fill"></div></div>';
+      if (hpBarLayer) hpBarLayer.appendChild(wrap);
+      hpBarPool.push({
+        el: wrap,
+        tag: wrap.querySelector('.world-hpbar-tag'),
+        fill: wrap.querySelector('.world-hpbar-fill')
+      });
+    }
+    return hpBarPool[idx];
+  }
+
+  // Reusable Off-Screen Tactical Edge Pointers (Boss, Elites, Rifts, Chests, Field Items)
+  const offscreenPool = [];
+  function ensureOffscreenNode(idx) {
+    while (offscreenPool.length <= idx) {
+      const el = document.createElement('div');
+      el.className = 'edge-pointer';
+      el.hidden = true;
+      el.innerHTML = '<span class="ep-arrow"></span><span class="ep-badge"></span><small class="ep-dist"></small>';
+      if (offscreenLayer) offscreenLayer.appendChild(el);
+      offscreenPool.push({
+        el,
+        arrow: el.querySelector('.ep-arrow'),
+        badge: el.querySelector('.ep-badge'),
+        dist: el.querySelector('.ep-dist')
+      });
+    }
+    return offscreenPool[idx];
+  }
+
+  function hideWorldHudPools() {
+    for (const bar of hpBarPool) bar.el.hidden = true;
+    for (const ptr of offscreenPool) ptr.el.hidden = true;
+    if (lowHpVignette) lowHpVignette.hidden = true;
+  }
+
   function spawnSparks(x, z, color = '#ffbe42', count = 6) {
-    for (let i = 0; i < count; i++) {
-      const geo = new T.BoxGeometry(0.14, 0.14, 0.14);
+    if (vfxList.length >= MAX_ACTIVE_VFX) return;
+    const allowed = Math.min(count, Math.max(1, MAX_ACTIVE_VFX - vfxList.length));
+    for (let i = 0; i < allowed; i++) {
       const mat = new T.MeshBasicMaterial({ color, transparent: true, opacity: 1 });
-      const mesh = new T.Mesh(geo, mat);
+      const mesh = new T.Mesh(sharedSparkGeo, mat);
       mesh.position.set(x, 0.8 + Math.random() * 0.5, z);
       const a = Math.random() * Math.PI * 2;
       const sp = 3 + Math.random() * 5.5;
       scene.add(mesh);
       vfxList.push({
         mesh, vx: Math.cos(a) * sp, vy: 3.5 + Math.random() * 3.5, vz: Math.sin(a) * sp,
-        gravity: 16, life: 0.28 + Math.random() * 0.15, maxLife: 0.42, mats: [mat], geos: [geo]
+        gravity: 16, life: 0.28 + Math.random() * 0.15, maxLife: 0.42, mats: [mat], geos: []
       });
     }
   }
 
   function spawnAfterimage(x, z, facingSign, tex) {
-    const geo = new T.PlaneGeometry(heroRig.baseHeight, heroRig.baseHeight);
-    geo.translate(0, heroRig.baseHeight * 0.44, 0);
     const mat = new T.MeshBasicMaterial({
       map: tex, color: heroCfg().afterimageColor, transparent: true, opacity: 0.58, blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false
     });
-    const mesh = new T.Mesh(geo, mat);
+    const mesh = new T.Mesh(sharedAfterimageGeo, mat);
     mesh.position.set(x, 0.02, z);
     mesh.rotation.x = -0.36;
-    mesh.scale.set(facingSign * state.heroScale, state.heroScale, 1);
+    const h = heroRig.baseHeight * state.heroScale;
+    mesh.scale.set(facingSign * h, h, 1);
     scene.add(mesh);
-    afterimages.push({ mesh, geo, mat, life: 0.24, maxLife: 0.24 });
+    afterimages.push({ mesh, geo: null, mat, life: 0.24, maxLife: 0.24 });
   }
 
   function spawnFloatText(worldX, worldY, worldZ, text, cls = '') {
-    const el = document.createElement('div');
-    el.className = 'dmg-pop ' + cls;
-    el.textContent = text;
-    floatLayer.appendChild(el);
-    floaters.push({
-      el, x: worldX + (Math.random() - 0.5) * 0.45, y: worldY, z: worldZ,
-      vy: 2.1, life: 0.65, maxLife: 0.65
-    });
+    let entry;
+    if (floaters.length >= MAX_FLOATERS) {
+      let recycleIdx = floaters.findIndex(f => !f.important);
+      if (recycleIdx < 0) recycleIdx = 0;
+      entry = floaters.splice(recycleIdx, 1)[0];
+    } else {
+      entry = { el: acquireFloaterEl() };
+    }
+    entry.el.className = 'dmg-pop ' + cls;
+    entry.el.textContent = text;
+    entry.el.style.opacity = '1';
+    entry.x = worldX + (Math.random() - 0.5) * 0.45;
+    entry.y = worldY;
+    entry.z = worldZ;
+    entry.vy = 2.1;
+    entry.life = 0.65;
+    entry.maxLife = 0.65;
+    entry.important = cls.includes('is-crit') || cls.includes('is-player') || cls.includes('is-heal');
+    floaters.push(entry);
   }
 
   // ---- Flexible Telegraphs (Circle, Cone Sector, Charge Corridor) ----
@@ -1263,7 +1269,8 @@
   const rayHit = new T.Vector3();
 
   const state = {
-    mode: 'menu', // 'menu' | 'playing' | 'upgrade' | 'paused' | 'ended' | 'studio' | 'base'
+    mode: 'menu', // 'menu' | 'playing' | 'upgrade' | 'paused' | 'recipe' | 'ended' | 'studio' | 'base'
+    runSeq: 0,
     runMode: 'standard', // 'standard' | 'endless'
     difficultyId: save.selectedDifficulty || 'standard',
     heroId: 'yanlong',
@@ -1396,8 +1403,37 @@
     const bonuses = Base.getTalentBonuses(save);
     state.maxHp = cfg.maxHp + bonuses.bonusHp;
     state.hp = state.maxHp;
+    renderHeroPreview(cfg);
     renderBuildStrip();
     syncHud();
+  }
+
+  function renderHeroPreview(cfg) {
+    const host = $('hero-preview-card');
+    if (!host || !cfg) return;
+    const stats = [
+      { label: '强度', val: `${cfg.maxHp}`, pct: clamp(((cfg.maxHp - 80) / 80) * 100, 18, 100) },
+      { label: '移速', val: cfg.speed.toFixed(2), pct: clamp(((cfg.speed - 4.4) / 2.2) * 100, 18, 100) },
+      { label: '攻速', val: `${(1 / cfg.attackCd).toFixed(1)}/s`, pct: clamp((((1 / cfg.attackCd) - 2.0) / 2.8) * 100, 18, 100) },
+      { label: '范围', val: `${cfg.reach.toFixed(1)}m`, pct: clamp(((cfg.reach - 3.0) / 1.6) * 100, 18, 100) },
+      { label: '充能', val: `${Math.round((cfg.energyGainMult || 1) * 100)}%`, pct: clamp((((cfg.energyGainMult || 1) - 0.7) / 0.5) * 100, 18, 100) }
+    ];
+    host.style.setProperty('--hp-accent', cfg.accentColor);
+    host.innerHTML = `
+      <div class="hp-preview-head">
+        <strong>${cfg.shortTitle}</strong>
+        <span>${cfg.tagline}</span>
+      </div>
+      <div class="hp-preview-bars">
+        ${stats.map(s => `<div class="hp-stat-row"><span>${s.label}</span><div class="hp-stat-track"><i style="width:${s.pct.toFixed(0)}%"></i></div><b>${s.val}</b></div>`).join('')}
+      </div>
+      <div class="hp-preview-skills">
+        <span><b>Space</b> ${cfg.skills.dash.name}</span>
+        <span><b>E</b> ${cfg.skills.e.name}</span>
+        <span><b>Q</b> ${cfg.skills.q.name}</span>
+        <span><b>R</b> ${cfg.skills.ult.name}</span>
+      </div>
+    `;
   }
 
   // ---- Light-Shadow Base (魔灵石图鉴 / 光影天赋 / 特摄战场切换) ----
@@ -1548,11 +1584,13 @@
     renderBasePanels();
     setBaseTab(initialTab);
     $('base-overlay').hidden = false;
+    syncBgmState();
   }
 
   function closeBaseModal() {
     $('base-overlay').hidden = true;
     state.mode = modeBeforeBase === 'playing' ? 'playing' : modeBeforeBase;
+    syncBgmState();
     if (state.mode === 'playing') canvas.focus({ preventScroll: true });
   }
 
@@ -1563,6 +1601,203 @@
     $('base-panel-arenas').hidden = tab !== 'arenas';
   }
 
+  // ---- Pause Menu, Live Combat Stats & WuXing Recipe Modal ----
+  let modeBeforeRecipe = 'playing';
+
+  function computeLiveCombatStats() {
+    const cfg = heroCfg();
+    const b = state.build;
+    const p = state.player;
+    const bonuses = Base.getTalentBonuses(save);
+    const combo = getComboTier();
+
+    const rawSlashMult = b.slashDamage;
+    const effSlashMult = Math.min(rawSlashMult, SLASH_DAMAGE_CAP);
+    const totalDmgMult = effSlashMult * bonuses.damageMult * b.riskDmgMult;
+
+    const rawHaste = combo.hasteMult * (b.bladeArc >= 3 ? 0.84 : 1.0) * (b.woodWind >= 2 ? 0.86 : 1.0) * (b.resWoodFire ? 0.82 : 1.0) * (b.resWaterWood ? 0.84 : 1.0) * b.riskHasteMult;
+    const effHaste = Math.max(HASTE_FLOOR, rawHaste);
+    const effAttackCd = cfg.attackCd * effHaste;
+
+    const windBonus = state.heroId === 'fengying' ? (p.windStacks || 0) * 0.04 : 0;
+    const moveSpeed = cfg.speed * (1 + b.woodWind * 0.1 + (b.resWaterWood ? 0.18 : 0) + windBonus) * b.riskMoveMult;
+
+    const windCrit = state.heroId === 'fengying' ? (p.windStacks || 0) * 0.04 : 0;
+    const critChance = (b.metalThunder >= 2 ? 0.35 : b.metalThunder >= 1 ? 0.2 : 0) + b.riskCritBonus + windCrit;
+
+    const rawDr = b.damageReduction || 0;
+    const effDr = clamp(rawDr, 0, DAMAGE_REDUCTION_CAP);
+
+    const energyMult = (cfg.energyGainMult || 1.0) * bonuses.energyMult * combo.energyMult * b.riskEnergyMult * (1 + (b.metalThunder >= 3 ? 0.2 : 0) + (b.resFireEarth ? 0.15 : 0));
+    const magnetR = 5.2 + b.woodWind * 1.1 + bonuses.bonusMagnet;
+
+    return [
+      { label: '铠甲强度', value: `${Math.ceil(state.hp)} / ${state.maxHp}`, capped: false },
+      { label: '普攻乘区', value: `${totalDmgMult.toFixed(2)}×`, capped: rawSlashMult >= SLASH_DAMAGE_CAP - 0.001, capNote: '基础2.5×满' },
+      { label: '挥斩速率', value: `${(1 / effAttackCd).toFixed(2)} 次/秒`, capped: rawHaste <= HASTE_FLOOR + 0.001, capNote: '攻速已满' },
+      { label: '移动速度', value: `${moveSpeed.toFixed(2)} m/s`, capped: false },
+      { label: '暴击率', value: `${Math.round(critChance * 100)}%`, capped: critChance >= 1, capNote: '百暴' },
+      { label: '常驻减伤', value: `${Math.round(effDr * 100)}%`, capped: rawDr >= DAMAGE_REDUCTION_CAP - 0.001, capNote: '上限70%' },
+      { label: '必杀充能', value: `${Math.round(energyMult * 100)}%`, capped: false },
+      { label: '晶石磁吸', value: `${magnetR.toFixed(1)} m`, capped: false }
+    ];
+  }
+
+  function renderRecipeCards(container) {
+    if (!container) return;
+    container.replaceChildren();
+    const list = Upgrades.getResonanceStatuses(state.build, heroCfg().element);
+    for (const rec of list) {
+      const card = document.createElement('div');
+      card.className = `recipe-card is-${rec.status}`;
+      card.style.setProperty('--rec-color', rec.color);
+      const badge = rec.status === 'active'
+        ? '已激活'
+        : rec.status === 'ready'
+          ? '已就绪 · 下次升级可刷'
+          : `还差 ${rec.missing.join(' ')}`;
+      card.innerHTML = `
+        <div class="recipe-top">
+          <span class="recipe-icon">${rec.icon}</span>
+          <div class="recipe-titles">
+            <strong>${rec.name}</strong>
+            <small>配方：${rec.reqLabel}</small>
+          </div>
+          <span class="recipe-state">${badge}</span>
+        </div>
+        <p>${rec.summary}</p>
+      `;
+      container.appendChild(card);
+    }
+  }
+
+  function renderPauseModal() {
+    const cfg = heroCfg();
+    const secs = Math.floor(state.elapsed);
+    const timeStr = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+    if ($('pause-meta')) {
+      $('pause-meta').textContent = `${cfg.shortTitle} · LV.${state.level} · ${diffCfg().name} · ${timeStr} · 杀 ${state.kills} · 最高连击 ${state.maxCombo}`;
+    }
+
+    const statsHost = $('pause-stats-grid');
+    if (statsHost) {
+      statsHost.replaceChildren();
+      for (const s of computeLiveCombatStats()) {
+        const cell = document.createElement('div');
+        cell.className = 'pstat-cell' + (s.capped ? ' is-capped' : '');
+        cell.innerHTML = `<small>${s.label}${s.capped ? ` <em>${s.capNote}</em>` : ''}</small><strong>${s.value}</strong>`;
+        statsHost.appendChild(cell);
+      }
+    }
+
+    renderRecipeCards($('pause-recipes-grid'));
+
+    const buildHost = $('pause-build-list');
+    if (buildHost) {
+      buildHost.replaceChildren();
+      let count = 0;
+      for (const item of Upgrades.CATALOG) {
+        const rank = state.build.ranks[item.id] || 0;
+        if (!rank) continue;
+        count++;
+        const chip = document.createElement('span');
+        chip.className = 'build-chip' + (item.isEvolution ? ' is-evo' : '') + (item.isRisk ? ' is-risk' : '');
+        chip.title = item.desc(Math.max(0, rank - 1));
+        chip.innerHTML = `<b>${item.icon}</b>${item.name}${item.maxRank > 1 ? ` Lv.${rank}` : ''}`;
+        buildHost.appendChild(chip);
+      }
+      if (count === 0) {
+        const empty = document.createElement('span');
+        empty.className = 'pause-empty-note';
+        empty.textContent = '暂未选择武装强化，击杀异能兽收集晶石即可升级觉醒。';
+        buildHost.appendChild(empty);
+      }
+    }
+
+    syncAudioButtons();
+    if ($('btn-pause-control')) {
+      $('btn-pause-control').textContent = state.controlMode === 'auto' ? '操控：自动挥刀' : '操控：手动挥刀';
+    }
+  }
+
+  function openPauseModal() {
+    if (state.mode !== 'playing') return;
+    state.mode = 'paused';
+    keys.clear();
+    mouse.down = false;
+    renderPauseModal();
+    $('pause-overlay').hidden = false;
+    syncBgmState();
+  }
+
+  function closePauseModal() {
+    if (state.mode !== 'paused') return;
+    $('pause-overlay').hidden = true;
+    state.mode = 'playing';
+    syncBgmState();
+    canvas.focus({ preventScroll: true });
+  }
+
+  function openRecipeModal() {
+    if (state.mode === 'recipe') { closeRecipeModal(); return; }
+    if (!['playing', 'paused', 'upgrade'].includes(state.mode)) return;
+    modeBeforeRecipe = state.mode;
+    state.mode = 'recipe';
+    keys.clear();
+    mouse.down = false;
+
+    const counts = Upgrades.getElementCounts(state.build, heroCfg().element);
+    const sumHost = $('recipe-wuxing-summary');
+    if (sumHost) {
+      sumHost.replaceChildren();
+      for (const [key, meta] of Object.entries(Upgrades.ELEMENTS)) {
+        const pip = document.createElement('span');
+        pip.className = 'wx-pip' + (counts[key] > 0 ? ' is-lit' : '');
+        pip.style.setProperty('--el-color', meta.color);
+        pip.textContent = `${meta.label}：${counts[key]} 层`;
+        sumHost.appendChild(pip);
+      }
+    }
+    renderRecipeCards($('recipe-modal-grid'));
+
+    const evoTitle = $('recipe-evo-title');
+    if (evoTitle) evoTitle.textContent = `${heroCfg().name} · 本命武装超进化条件`;
+    const evoHost = $('recipe-evo-grid');
+    if (evoHost) {
+      evoHost.replaceChildren();
+      const evos = Upgrades.CATALOG.filter(x => x.isEvolution && x.rarity === 'evolution' && x.heroOnly === state.heroId);
+      for (const evo of evos) {
+        const owned = (state.build.ranks[evo.id] || 0) > 0;
+        const ready = !owned && evo.prereq ? evo.prereq(state.build, counts) : false;
+        const st = owned ? 'active' : ready ? 'ready' : 'locked';
+        const card = document.createElement('div');
+        card.className = `recipe-card is-${st}`;
+        card.style.setProperty('--rec-color', heroCfg().glowColor);
+        const badge = owned ? '已进化' : ready ? '已就绪 · 下次升级可刷' : '前置本命武装达 Lv.2';
+        card.innerHTML = `
+          <div class="recipe-top">
+            <span class="recipe-icon">${evo.icon}</span>
+            <div class="recipe-titles"><strong>${evo.name}</strong><small>${evo.branchLabel}</small></div>
+            <span class="recipe-state">${badge}</span>
+          </div>
+          <p>${evo.desc(0)}</p>
+        `;
+        evoHost.appendChild(card);
+      }
+    }
+
+    $('recipe-overlay').hidden = false;
+    syncBgmState();
+  }
+
+  function closeRecipeModal() {
+    if (state.mode !== 'recipe') return;
+    $('recipe-overlay').hidden = true;
+    state.mode = modeBeforeRecipe;
+    syncBgmState();
+    if (state.mode === 'playing') canvas.focus({ preventScroll: true });
+  }
+
   let toastTimer = 0;
   function showToast(msg, duration = 2.8) {
     const el = $('toast-banner');
@@ -1571,11 +1806,16 @@
     toastTimer = duration;
   }
 
+  let bannerTimerId = null;
   function triggerBanner(text, duration = 0.9) {
     const el = $('ult-callout');
     el.textContent = text;
     el.classList.add('is-visible');
-    setTimeout(() => el.classList.remove('is-visible'), duration * 1000);
+    if (bannerTimerId !== null) clearTimeout(bannerTimerId);
+    bannerTimerId = setTimeout(() => {
+      el.classList.remove('is-visible');
+      bannerTimerId = null;
+    }, duration * 1000);
   }
 
   // ---- Upgrade Panel (五行光影帖 & 相生共鸣) ----
@@ -1625,6 +1865,7 @@
     $('upgrade-level-badge').textContent = `LV.${state.level}`;
     drawUpgradeCards();
     $('upgrade-overlay').hidden = false;
+    syncBgmState();
     sfx.levelUp();
   }
 
@@ -1640,6 +1881,10 @@
       btn.className = `u-card rarity-${item.rarity}`;
       const rankLabel = item.isEvolution ? '进化突破' : item.isRisk ? '风险契约' : `LV.${curRank} → ${curRank + 1}`;
       const actionLabel = state.banishMode ? '点击永久排除此卡' : '选择强化';
+      const hints = Upgrades.getCardSynergyHints ? Upgrades.getCardSynergyHints(item, state.build, heroCfg().element, state.heroId) : [];
+      const hintsHtml = hints.length > 0
+        ? `<div class="u-synergy-list">${hints.map(h => `<span class="u-synergy is-${h.kind}">${h.text}</span>`).join('')}</div>`
+        : '';
       btn.innerHTML = `
         <div class="u-card-top">
           <span class="u-icon">${item.icon}</span>
@@ -1650,6 +1895,7 @@
         </div>
         <h3>${item.name}</h3>
         <p>${item.desc(curRank)}</p>
+        ${hintsHtml}
         <div class="u-pick"><span>${actionLabel}</span><kbd>${idx + 1}</kbd></div>
       `;
       btn.addEventListener('click', () => pickUpgrade(idx));
@@ -1673,6 +1919,7 @@
     state.banishMode = false;
     $('upgrade-overlay').hidden = true;
     state.mode = 'playing';
+    syncBgmState();
     state.hp = Math.min(state.maxHp, state.hp + 18);
     addEnergy(25);
     spawnRingVfx(state.player.x, state.player.z, 3.0, '#6ff5e8', 0.38);
@@ -1712,6 +1959,7 @@
     state.banishMode = false;
     $('upgrade-overlay').hidden = true;
     state.mode = 'playing';
+    syncBgmState();
     renderBuildStrip();
     syncHud();
     if (item.isEvolution) {
@@ -1802,13 +2050,34 @@
     }
     tidalWaves.length = 0;
 
+    for (const v of vfxList) {
+      scene.remove(v.mesh);
+      if (v.geos) v.geos.forEach(g => { if (g && g !== sharedSparkGeo) g.dispose(); });
+      if (v.mats) v.mats.forEach(m => { if (m) m.dispose(); });
+    }
+    vfxList.length = 0;
+
+    for (const a of afterimages) {
+      scene.remove(a.mesh);
+      if (a.geo && a.geo !== sharedAfterimageGeo) a.geo.dispose();
+      if (a.mat) a.mat.dispose();
+    }
+    afterimages.length = 0;
+
     delayedEvents.length = 0;
 
-    for (const f of floaters) f.el.remove();
+    for (const f of floaters) releaseFloaterEl(f.el);
     floaters.length = 0;
+    hideWorldHudPools();
+    if (bannerTimerId !== null) {
+      clearTimeout(bannerTimerId);
+      bannerTimerId = null;
+      $('ult-callout').classList.remove('is-visible');
+    }
   }
 
   function resetRun(nextMode = 'playing') {
+    state.runSeq++;
     clearArenaEntities();
     const cfg = heroCfg();
     const bonuses = Base.getTalentBonuses(save);
@@ -1883,10 +2152,13 @@
     $('touch-stick').hidden = true;
     $('start-overlay').hidden = nextMode !== 'menu';
     $('upgrade-overlay').hidden = true;
+    $('pause-overlay').hidden = true;
+    $('recipe-overlay').hidden = true;
     $('result-overlay').hidden = true;
     $('studio-drawer').hidden = true;
     $('btn-studio').classList.remove('is-active');
     renderBuildStrip();
+    syncBgmState();
 
     if (nextMode === 'playing') {
       for (let i = 0; i < 5; i++) spawnEnemy('grunt', (i / 5) * Math.PI * 2 + 0.3);
@@ -1910,11 +2182,14 @@
     xueaoWhirlMesh.visible = false;
     $('boss-hud').hidden = true;
     $('upgrade-overlay').hidden = true;
+    $('pause-overlay').hidden = true;
+    $('recipe-overlay').hidden = true;
     $('start-overlay').hidden = true;
     $('result-overlay').hidden = true;
     $('studio-drawer').hidden = false;
     $('btn-studio').classList.add('is-active');
     studioDummy.root.visible = state.studio.showDummy;
+    syncBgmState();
     showToast('角色检视台：可预览全招式、对比影界领主，或拖入自定义 PNG 立绘。', 3.4);
   }
 
@@ -2039,6 +2314,7 @@
     triggerBanner(state.endlessTier > 1 ? `黑 魔 兽 ${state.endlessTier} 降 临 ！` : '黑 魔 兽 降 临 ！', 1.4);
     spawnRingVfx(boss.x, boss.z, 6.5, '#ff2e63', 0.65);
     state.shake = 0.55;
+    syncBgmState();
     sfx.bossSpawn();
   }
 
@@ -2294,14 +2570,16 @@
     spawnSparks(bx, bz, '#ffe570', 22);
     triggerBanner('魔 灵 石 封 印 ！', 1.3);
 
+    const seq = state.runSeq;
     if (state.runMode === 'endless') {
       state.bossSpawned = false;
       state.nextBossTime = state.elapsed + 75;
       state.hp = Math.min(state.maxHp, state.hp + 45);
+      syncBgmState();
       showToast(`无尽影潮：封印黑魔兽 +${stoneReward} 魔灵石！75 秒后更强形态降临！`, 3.6);
-      setTimeout(() => { if (state.mode === 'playing') openUpgradePanel('封印黑魔兽 · 额外光影强化！'); }, 650);
+      setTimeout(() => { if (state.runSeq === seq && state.mode === 'playing') openUpgradePanel('封印黑魔兽 · 额外光影强化！'); }, 650);
     } else {
-      setTimeout(() => finishRun(true), 850);
+      setTimeout(() => { if (state.runSeq === seq && state.mode === 'playing') finishRun(true); }, 850);
     }
   }
 
@@ -3311,6 +3589,10 @@
     Base.writeSave(save);
     $('zen-overlay').hidden = true;
     $('combo-badge').hidden = true;
+    $('pause-overlay').hidden = true;
+    $('recipe-overlay').hidden = true;
+    hideWorldHudPools();
+    syncBgmState();
     if ($('touch-zone-left')) $('touch-zone-left').hidden = true;
     $('touch-stick').hidden = true;
     syncStoneDisplays();
@@ -3377,9 +3659,10 @@
       return;
     }
     if (e.code === 'KeyP' || e.code === 'Escape') {
+      if (state.mode === 'recipe') { closeRecipeModal(); return; }
       if (state.mode === 'base') { closeBaseModal(); return; }
-      if (state.mode === 'playing') { state.mode = 'paused'; showToast('战斗已暂停（按 P / Esc 继续）', 99); }
-      else if (state.mode === 'paused') { state.mode = 'playing'; showToast('继续突围！', 1.4); }
+      if (state.mode === 'playing') { openPauseModal(); return; }
+      if (state.mode === 'paused') { closePauseModal(); return; }
       return;
     }
     keys.add(e.code);
@@ -3456,6 +3739,7 @@
     if (state.zenTimer > 0) {
       state.zenTimer = Math.max(0, state.zenTimer - rawDt);
       $('zen-overlay').hidden = state.zenTimer <= 0;
+      if (state.zenTimer <= 0) syncBgmState();
     }
     if (state.vacuumTimer > 0) {
       state.vacuumTimer = Math.max(0, state.vacuumTimer - rawDt);
@@ -4047,6 +4331,7 @@
         if (fi.kind === 'zen') {
           state.zenTimer = 4.2;
           $('zen-overlay').hidden = false;
+          syncBgmState();
           triggerBanner('禅 定 印 · 时 间 静 止', 1.15);
           spawnRingVfx(p.x, p.z, 14, '#72e6ff', 0.6);
           sfx.evolution();
@@ -4369,6 +4654,9 @@
   }
 
   // ---- Visual Animation, Boomerangs, Camera & HUD Sync ----
+  const desiredCamPos = new T.Vector3();
+  const projVec = new T.Vector3();
+
   function updateVisuals(dt, nowSec) {
     const emberPos = arena.embers.geometry.attributes.position;
     for (let i = 0; i < emberPos.count; i++) {
@@ -4617,7 +4905,12 @@
       const a = afterimages[i];
       a.life -= dt;
       a.mat.opacity = Math.max(0, (a.life / a.maxLife) * 0.56);
-      if (a.life <= 0) { scene.remove(a.mesh); a.geo.dispose(); a.mat.dispose(); afterimages.splice(i, 1); }
+      if (a.life <= 0) {
+        scene.remove(a.mesh);
+        if (a.geo && a.geo !== sharedAfterimageGeo) a.geo.dispose();
+        a.mat.dispose();
+        afterimages.splice(i, 1);
+      }
     }
 
     // Camera Follow + Shake
@@ -4635,12 +4928,12 @@
       camDist = 9.4; pitchRad = (34 * Math.PI) / 180; focusX = 0; focusY = 1.0; focusZ = 0;
     }
 
-    const desiredPos = new T.Vector3(
+    desiredCamPos.set(
       focusX + shakeX,
       focusY + Math.sin(pitchRad) * camDist + shakeY,
       focusZ + Math.cos(pitchRad) * camDist
     );
-    camera.position.lerp(desiredPos, 1 - Math.exp(-dt * 9));
+    camera.position.lerp(desiredCamPos, 1 - Math.exp(-dt * 9));
     camera.lookAt(focusX, focusY, focusZ);
 
     renderer.render(scene, camera);
@@ -4648,23 +4941,121 @@
     // Draw Tactical Radar Minimap during gameplay
     const mmWrap = $('minimap-wrap');
     if (mmWrap) {
-      mmWrap.hidden = state.mode !== 'playing' && state.mode !== 'paused' && state.mode !== 'upgrade';
+      mmWrap.hidden = state.mode !== 'playing' && state.mode !== 'paused' && state.mode !== 'upgrade' && state.mode !== 'recipe';
       if (!mmWrap.hidden) {
         World.drawMinimap(minimapCanvas, arena, state.player, heroCfg().accentColor, enemies, rifts, chests);
       }
     }
 
-    // Floating Damage Text Projection
-    const proj = new T.Vector3();
-    const vw = window.innerWidth, vh = window.innerHeight;
+    // Stage viewport size (uses .stage-root so mobile soft-landscape projects accurately!)
+    const vw = (stageRoot && stageRoot.clientWidth) || window.innerWidth;
+    const vh = (stageRoot && stageRoot.clientHeight) || window.innerHeight;
+
+    // Low-HP Danger Vignette (pulses gently when <= 28% HP during active play)
+    if (lowHpVignette) {
+      lowHpVignette.hidden = !(state.mode === 'playing' && state.hp > 0 && state.hp / state.maxHp <= 0.28);
+    }
+
+    // World-Space Compact HP Bars & Off-Screen Edge Tactical Pointers
+    if (state.mode === 'playing' || state.mode === 'paused') {
+      let barIdx = 0;
+      const showHpBar = (wx, wy, wz, ratio, cls, tagText) => {
+        if (barIdx >= 12) return;
+        projVec.set(wx, wy, wz).project(camera);
+        if (projVec.z > 1 || Math.abs(projVec.x) > 1.04 || Math.abs(projVec.y) > 1.04) return;
+        const sx = (projVec.x * 0.5 + 0.5) * vw;
+        const sy = (-projVec.y * 0.5 + 0.5) * vh;
+        const node = ensureHpBarNode(barIdx++);
+        node.el.hidden = false;
+        node.el.className = 'world-hpbar ' + cls;
+        node.el.style.left = `${sx}px`;
+        node.el.style.top = `${sy}px`;
+        node.fill.style.width = `${clamp(ratio, 0, 1) * 100}%`;
+        node.tag.textContent = tagText || '';
+        node.tag.hidden = !tagText;
+      };
+
+      for (const e of enemies) {
+        if (e.hp <= 0 || e.isBoss) continue;
+        if (e.isElite) {
+          showHpBar(e.x, e.rig.baseHeight * 1.48, e.z, e.hp / e.maxHp, e.weakened ? 'is-weakened' : 'is-elite', e.weakened ? '虚弱 · 靠近封印' : (e.eliteName || '精英异能兽'));
+        } else if (e.kind === 'brute' && e.hp < e.maxHp) {
+          showHpBar(e.x, e.rig.baseHeight * 1.15, e.z, e.hp / e.maxHp, 'is-brute', '');
+        }
+      }
+      for (const r of rifts) {
+        if (r.hp <= 0) continue;
+        showHpBar(r.x, 3.05, r.z, r.hp / r.maxHp, 'is-rift', '影界裂隙');
+      }
+      for (let i = barIdx; i < hpBarPool.length; i++) hpBarPool[i].el.hidden = true;
+
+      // Off-Screen Edge Tactical Pointers (Boss > Elite > Rift > Chest > Field Powerup)
+      let ptrIdx = 0;
+      const padX = Math.min(54, vw * 0.08);
+      const padTop = Math.min(82, vh * 0.14);
+      const padBot = Math.min(86, vh * 0.15);
+      const cx = vw * 0.5, cy = vh * 0.5;
+      const halfW = Math.max(40, vw * 0.5 - padX);
+      const halfH = Math.max(40, vh * 0.5 - Math.max(padTop, padBot));
+
+      const tryPointer = (wx, wz, label, cls) => {
+        if (ptrIdx >= 8) return;
+        projVec.set(wx, 1.1, wz).project(camera);
+        const behind = projVec.z > 1;
+        let nx = behind ? -projVec.x : projVec.x;
+        let ny = behind ? -projVec.y : projVec.y;
+        if (!behind && Math.abs(nx) <= 0.94 && Math.abs(ny) <= 0.92) return; // already visible on screen
+
+        const dx = nx * (vw * 0.5);
+        const dy = -ny * (vh * 0.5);
+        const scale = Math.max(Math.abs(dx) / halfW, Math.abs(dy) / halfH, 0.001);
+        const ex = clamp(cx + dx / scale, padX, vw - padX);
+        const ey = clamp(cy + dy / scale, padTop, vh - padBot);
+        const angDeg = Math.atan2(dy, dx) * (180 / Math.PI);
+        const distM = Math.round(Math.hypot(wx - p.x, wz - p.z));
+
+        const node = ensureOffscreenNode(ptrIdx++);
+        node.el.hidden = false;
+        node.el.className = 'edge-pointer ' + cls;
+        node.el.style.left = `${ex}px`;
+        node.el.style.top = `${ey}px`;
+        node.arrow.style.transform = `rotate(${angDeg.toFixed(1)}deg)`;
+        node.badge.textContent = label;
+        node.dist.textContent = `${distM}m`;
+      };
+
+      if (state.bossRef && state.bossRef.hp > 0) {
+        tryPointer(state.bossRef.x, state.bossRef.z, state.bossRef.weakened ? '封!' : '魔兽', state.bossRef.weakened ? 'ep-gold' : 'ep-boss');
+      }
+      for (const e of enemies) {
+        if (e.hp > 0 && e.isElite) {
+          tryPointer(e.x, e.z, e.weakened ? '封!' : '精英', e.weakened ? 'ep-gold' : 'ep-elite');
+        }
+      }
+      for (const r of rifts) {
+        if (r.hp > 0) tryPointer(r.x, r.z, '裂隙', 'ep-rift');
+      }
+      for (const ch of chests) {
+        tryPointer(ch.x, ch.z, '宝箱', 'ep-chest');
+      }
+      for (const fi of fieldItems) {
+        tryPointer(fi.x, fi.z, fi.kind === 'zen' ? '禅定' : '磁吸', 'ep-item');
+      }
+      for (let i = ptrIdx; i < offscreenPool.length; i++) offscreenPool[i].el.hidden = true;
+    } else {
+      for (const bar of hpBarPool) bar.el.hidden = true;
+      for (const ptr of offscreenPool) ptr.el.hidden = true;
+    }
+
+    // Floating Damage Text Projection (Pooled DOM nodes!)
     for (let i = floaters.length - 1; i >= 0; i--) {
       const f = floaters[i];
       f.life -= dt; f.y += f.vy * dt; f.vy *= Math.exp(-dt * 3.5);
-      proj.set(f.x, f.y, f.z).project(camera);
-      f.el.style.left = `${(proj.x * 0.5 + 0.5) * vw}px`;
-      f.el.style.top = `${(-proj.y * 0.5 + 0.5) * vh}px`;
+      projVec.set(f.x, f.y, f.z).project(camera);
+      f.el.style.left = `${(projVec.x * 0.5 + 0.5) * vw}px`;
+      f.el.style.top = `${(-projVec.y * 0.5 + 0.5) * vh}px`;
       f.el.style.opacity = String(clamp(f.life / (f.maxLife * 0.45), 0, 1));
-      if (f.life <= 0) { f.el.remove(); floaters.splice(i, 1); }
+      if (f.life <= 0) { releaseFloaterEl(f.el); floaters.splice(i, 1); }
     }
 
     if (toastTimer > 0) {
@@ -4771,11 +5162,45 @@
   $('btn-control-mode').addEventListener('click', () => setControlMode(state.controlMode === 'auto' ? 'manual' : 'auto'));
   $('btn-studio').addEventListener('click', () => { if (state.mode === 'studio') resetRun('playing'); else enterStudio(); });
   $('btn-restart').addEventListener('click', () => resetRun('playing'));
-  $('btn-sound').addEventListener('click', () => {
-    soundOn = !soundOn;
-    $('btn-sound').textContent = soundOn ? '声音开' : '声音关';
-    if (soundOn) { ensureAudio(); sfx.crystal(2); }
-  });
+
+  const togglePauseAction = () => {
+    if (state.mode === 'playing') openPauseModal();
+    else if (state.mode === 'paused') closePauseModal();
+  };
+  if ($('btn-pause')) $('btn-pause').addEventListener('click', togglePauseAction);
+  if ($('btn-pause-quick')) $('btn-pause-quick').addEventListener('click', togglePauseAction);
+  if ($('btn-pause-resume')) $('btn-pause-resume').addEventListener('click', closePauseModal);
+  if ($('btn-pause-resume-x')) $('btn-pause-resume-x').addEventListener('click', closePauseModal);
+  if ($('btn-pause-restart')) $('btn-pause-restart').addEventListener('click', () => { ensureAudio(); resetRun('playing'); });
+  if ($('btn-pause-menu')) $('btn-pause-menu').addEventListener('click', () => resetRun('menu'));
+  if ($('btn-pause-control')) {
+    $('btn-pause-control').addEventListener('click', () => {
+      setControlMode(state.controlMode === 'auto' ? 'manual' : 'auto');
+      $('btn-pause-control').textContent = state.controlMode === 'auto' ? '操控：自动挥刀' : '操控：手动挥刀';
+    });
+  }
+
+  const toggleSfxAction = () => {
+    if (!Audio) return;
+    Audio.setSfxEnabled(!Audio.isSfxEnabled());
+    syncAudioButtons();
+    if (Audio.isSfxEnabled()) { ensureAudio(); sfx.crystal(2); }
+  };
+  const toggleBgmAction = () => {
+    if (!Audio) return;
+    Audio.setBgmEnabled(!Audio.isBgmEnabled());
+    syncAudioButtons();
+    syncBgmState();
+    if (Audio.isBgmEnabled()) ensureAudio();
+  };
+  $('btn-sound').addEventListener('click', toggleSfxAction);
+  if ($('btn-bgm')) $('btn-bgm').addEventListener('click', toggleBgmAction);
+  if ($('btn-pause-sfx')) $('btn-pause-sfx').addEventListener('click', toggleSfxAction);
+  if ($('btn-pause-bgm')) $('btn-pause-bgm').addEventListener('click', toggleBgmAction);
+
+  if ($('wuxing-bar')) $('wuxing-bar').addEventListener('click', openRecipeModal);
+  if ($('btn-upgrade-recipes')) $('btn-upgrade-recipes').addEventListener('click', openRecipeModal);
+  if ($('btn-recipe-close')) $('btn-recipe-close').addEventListener('click', closeRecipeModal);
 
   $('btn-reroll').addEventListener('click', () => {
     if (state.mode !== 'upgrade' || state.rerollsLeft <= 0) return;
@@ -4953,6 +5378,7 @@
   renderArenaStrip();
   renderDifficultyStrip();
   syncStoneDisplays();
+  syncAudioButtons();
   setControlMode('auto');
   syncHud();
 
