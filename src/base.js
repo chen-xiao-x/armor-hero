@@ -7,25 +7,81 @@
     {
       id: 'plaza',
       name: '晴空都市广场',
-      tag: '明亮日景 · 68m开放图',
-      desc: '阳光蓝天与翠绿公园广场，石板开阔、花坛树木可作掩体绕行（致敬第一部经典日景打戏）。',
-      unlockCost: 0
+      tag: '第1章 · 黑暗炎龙',
+      desc: '阳光都市广场（第 1 章）：迎战黑化镜像宿敌「黑暗炎龙」，高速三连刀波与暗影火焰拳对决。',
+      unlockCost: 0,
+      chapterName: '第1章 · 宿敌镜像',
+      midEventKind: 'rift_surge',
+      finalBossKind: 'dark_yanlong',
+      finalBossName: '黑暗炎龙'
     },
     {
       id: 'harbor',
       name: '黄昏集装箱码头',
-      tag: '金色夕阳 · 货轮名场面',
-      desc: '暖金夕阳海岸码头：错落可绕行的钢铁集装箱区、码头龙门吊与远景巨型货轮。',
-      unlockCost: 0
+      tag: '第2章 · 界王兽',
+      desc: '夕阳海岸码头（第 2 章）：75 秒触发「ERP 卫星干扰」雷达失灵，关底迎战激光炮台 Boss「界王兽」。',
+      unlockCost: 0,
+      chapterName: '第2章 · 界王老巢',
+      midEventKind: 'erp_jam',
+      finalBossKind: 'jiewang',
+      finalBossName: '界王兽'
     },
     {
       id: 'shadow_realm',
       name: '暗红影界结界',
-      tag: '异空间夜战 · 暗晶柱',
-      desc: '紫红异空间结界：发光黑曜石符文大地、可绕行暗晶石柱与炽红裂隙余烬。',
-      unlockCost: 2
+      tag: '第3章 · 黑魔兽',
+      desc: '暗红影界结界（第 3 章）：75 秒界王兽先锋突袭，150 秒终极 Boss「黑魔兽」降临决战。',
+      unlockCost: 2,
+      chapterName: '第3章 · 终极决战',
+      midEventKind: 'mid_boss_jiewang',
+      finalBossKind: 'boss',
+      finalBossName: '黑魔兽'
     }
   ];
+
+  const BOSS_CATALOG = {
+    dark_yanlong: {
+      id: 'dark_yanlong',
+      name: '黑暗炎龙',
+      subtitle: '张健黑化炎龙 · 黑眼镜像宿敌',
+      hpMult: 0.88,
+      speed: 3.15,
+      height: 2.72,
+      shadow: 0.92,
+      radius: 1.05,
+      glowColor: '#dc2626',
+      banner: '黑 暗 炎 龙 · 宿 敌 降 临 ！',
+      introTip: '黑眼炎龙镜像宿敌！提防三连暗影刀波、火焰拳突刺与封魔十字斩！'
+    },
+    jiewang: {
+      id: 'jiewang',
+      name: '界王兽',
+      subtitle: '界王眼镜蛇合体兽 · 毒炮与激光',
+      hpMult: 0.96,
+      speed: 2.35,
+      height: 4.0,
+      shadow: 1.42,
+      radius: 1.44,
+      glowColor: '#eab308',
+      banner: '界 王 兽 · 破 界 降 临 ！',
+      introTip: '界王与异能兽合体首领！优先拆毁悬浮炮台，躲避贯穿暗影光炮！'
+    },
+    boss: {
+      id: 'boss',
+      name: '黑魔兽',
+      subtitle: '五护法合体终极异能兽',
+      hpMult: 1.0,
+      speed: 2.55,
+      height: 4.15,
+      shadow: 1.48,
+      radius: 1.5,
+      glowColor: '#ff2e63',
+      banner: '黑 魔 兽 · 终 极 降 临 ！',
+      introTip: '终极异能兽降临 · 留意扇形重劈、直线冲锋与暗影弹幕！'
+    }
+  };
+
+  const BOSS_RUSH_ORDER = ['dark_yanlong', 'jiewang', 'boss'];
 
   const DIFFICULTIES = [
     {
@@ -71,14 +127,16 @@
 
   const BESTIARY = [
     { id: 'swarm',       spriteKey: 'swarm',    name: '细菌异能兽',   tier: '蜂群兽', desc: '成群涌出的影界细菌蜂群，血薄速快，一发范围技可瞬间割草连杀。' },
-    { id: 'grunt',       spriteKey: 'grunt',    name: '鳄鱼兽',       tier: '异能兽', desc: '第一部经典异能兽，青灰鳄甲与利爪扑咬突袭。' },
-    { id: 'splitter',    spriteKey: 'splitter', name: '恶参兽',       tier: '分裂兽', desc: '第一部首位登场的植物系异能兽，被击杀后会分裂出 2 只高速小体。' },
-    { id: 'ranger',      spriteKey: 'ranger',   name: '魔蛛兽',       tier: '远程兽', desc: '背生四条金属蜘蛛长足，擅长预判散射暗影毒球封锁走位。' },
+    { id: 'grunt',        spriteKey: 'grunt',        name: '鳄鱼兽',       tier: '异能兽',   desc: '第一部经典异能兽，棕褐格纹鳄甲、黑白肋骨项圈与上翘鼻角，擅长利爪扑咬。' },
+    { id: 'splitter',     spriteKey: 'splitter',     name: '恶参兽',       tier: '分裂兽',   desc: '第一部首位登场的海参异能兽，深蓝躯干配雪白胸腹肌与黑点三角耳鳍，死后分裂出 2 只小体。' },
+    { id: 'ranger',       spriteKey: 'ranger',       name: '魔蛛兽',       tier: '远程兽',   desc: '亮橙黑甲配六条蓝紫锋利蜘蛛长足与双金钩镰，擅长预判散射暗影毒球封锁走位。' },
     { id: 'shielder',    spriteKey: 'shielder', name: '岩石兽',       tier: '重盾兽', desc: '手持高亮岩盾吸收 50% 伤害，击碎护盾或 Q 破招后方可重创。' },
     { id: 'brute',       spriteKey: 'brute',    name: '魔牛兽',       tier: '重甲兽', desc: '弯角重甲巨力怪，蓄力重锤砸地（可用 Q 破招打断）。' },
-    { id: 'elite_grunt', spriteKey: 'grunt',    name: '精英鳄鱼兽王', tier: '魔灵石', desc: '55 秒降临的强化鳄鱼兽，打至虚弱后可触发「封」字光帖封印。' },
-    { id: 'elite_brute', spriteKey: 'brute',    name: '精英魔牛兽王', tier: '魔灵石', desc: '110 秒降临的狂暴魔牛王，封印后直接奖励五行光影帖与魔灵石。' },
-    { id: 'boss',        spriteKey: 'boss',     name: '黑魔兽',       tier: '终极 Boss', desc: '第一部终极融合暗影大 Boss，150 秒降临，半血狂暴，虚弱后以必杀帖终结封印。' }
+    { id: 'elite_grunt',  spriteKey: 'grunt',        name: '精英鳄鱼兽王', tier: '魔灵石',   desc: '55 秒降临的强化鳄鱼兽，打至虚弱后可触发「封」字光帖封印。' },
+    { id: 'elite_brute',  spriteKey: 'brute',        name: '精英魔牛兽王', tier: '魔灵石',   desc: '110 秒降临的狂暴魔牛王，封印后直接奖励五行光影帖与魔灵石。' },
+    { id: 'dark_yanlong', spriteKey: 'dark_yanlong', name: '黑暗炎龙',     tier: '宿敌 Boss', desc: '第 44 集张健黑化炎龙：外观与炎龙铠甲完全一致，唯复眼化为漆黑，擅长三连刀波与暗影火焰拳。' },
+    { id: 'jiewang',      spriteKey: 'jiewang',      name: '界王兽',       tier: '章节 Boss', desc: '第 34 集界王终极合体眼镜蛇异能兽：金骨蛇兜帽与红白格甲，擅长贯穿光炮与悬浮炮台阵。' },
+    { id: 'boss',         spriteKey: 'boss',         name: '黑魔兽',       tier: '终极 Boss', desc: '第一部终极融合暗影大 Boss，半血狂暴，虚弱后以必杀帖终结封印。' }
   ];
 
   const TALENTS = [
@@ -123,6 +181,7 @@
       runsPlayed: 0,
       runsWon: 0,
       bestEndlessSec: 0,
+      bestBossRushSec: 0,
       bestCombo: 0,
       bestKills: 0,
       selectedDifficulty: 'standard',
@@ -182,5 +241,5 @@
     };
   }
 
-  window.LightShadowBase = { ARENAS, DIFFICULTIES, BESTIARY, TALENTS, loadSave, writeSave, recordKill, getTalentBonuses };
+  window.LightShadowBase = { ARENAS, BOSS_CATALOG, BOSS_RUSH_ORDER, DIFFICULTIES, BESTIARY, TALENTS, loadSave, writeSave, recordKill, getTalentBonuses };
 })();

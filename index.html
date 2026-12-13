@@ -145,6 +145,7 @@
     <div id="minimap-wrap" class="minimap-wrap" aria-hidden="true">
       <canvas id="minimap-canvas" width="124" height="124"></canvas>
       <span>战场雷达</span>
+      <div id="radar-jam-mask" class="radar-jam-mask" hidden>ERP 干扰</div>
     </div>
 
     <!-- Start Overlay (Light-Shadow Summoning Lobby: Clean 2-Column Layout) -->
@@ -202,8 +203,9 @@
             <div class="start-group">
               <div class="start-label">战斗模式与难度</div>
               <div id="mode-select-row" class="mode-select-row" role="radiogroup" aria-label="选择战斗模式">
-                <button class="mode-pill is-selected" type="button" data-run-mode="standard"><strong>标准首领封印</strong><span>150 秒封印黑魔兽</span></button>
-                <button class="mode-pill" type="button" data-run-mode="endless"><strong>无尽影潮挑战</strong><span>首领循环强化刷石</span></button>
+                <button class="mode-pill is-selected" type="button" data-run-mode="standard"><strong>章节战役</strong><span>150s 封印章节首领</span></button>
+                <button class="mode-pill" type="button" data-run-mode="bossrush"><strong>Boss 车轮战</strong><span>3 连战 · 极速成型</span></button>
+                <button class="mode-pill" type="button" data-run-mode="endless"><strong>无尽影潮</strong><span>首领轮换刷石</span></button>
               </div>
               <div id="diff-select-row" class="diff-select-row" role="radiogroup" aria-label="选择难度档位"></div>
             </div>
@@ -320,7 +322,8 @@
         <div id="result-build" class="result-build"></div>
         <div class="modal-actions">
           <button id="btn-replay" class="btn-primary" type="button">再战一局 · 换条流派</button>
-          <button id="btn-result-base" class="btn-secondary" type="button">去光影基地花魔灵石</button>
+          <button id="btn-result-menu" class="btn-secondary" type="button">返回大厅 · 换铠甲/关卡</button>
+          <button id="btn-result-base" class="btn-secondary" type="button">光影基地</button>
           <button id="btn-result-studio" class="btn-secondary" type="button">角色检视台</button>
         </div>
       </div>
