@@ -10,6 +10,7 @@ $requiredFiles = @(
     'vendor\three.js',
     'src\style.css',
     'src\audio.js',
+    'src\vfx.js',
     'src\mobile.js',
     'src\base.js',
     'src\world.js',

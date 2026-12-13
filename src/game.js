@@ -3,6 +3,7 @@
 
   const T = window.THREE;
   const Audio = window.ArmorAudio;
+  const Vfx = window.ArmorVfx;
   const Base = window.LightShadowBase;
   const World = window.ArmorWorld;
   const Roster = window.ArmorRoster;
@@ -18,6 +19,7 @@
   const lowHpVignette = $('low-hp-vignette');
   const minimapCanvas = $('minimap-canvas');
   if (!canvas || !T || !Base || !World || !Roster || !Sprites || !Upgrades) return;
+  const vfxTex = Vfx ? Vfx.getTextures() : null;
 
   const save = Base.loadSave();
 
@@ -189,14 +191,17 @@
   // Persistent 3D Rotating Fire Aura Ring (焚影护体火环 - visible when fire_aura unlocked)
   const auraGroup = new T.Group();
   const auraRingOuter = new T.Mesh(
-    new T.RingGeometry(0.86, 1.0, 48),
-    new T.MeshBasicMaterial({ color: '#ff6e24', transparent: true, opacity: 0.65, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })
+    new T.PlaneGeometry(2.15, 2.15),
+    new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.shockRing : null,
+      color: '#ff6e24', transparent: true, opacity: 0.72, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    })
   );
   auraRingOuter.rotation.x = -Math.PI / 2;
   auraGroup.add(auraRingOuter);
   const auraRingInner = new T.Mesh(
-    new T.RingGeometry(0.65, 0.72, 32),
-    new T.MeshBasicMaterial({ color: '#ffe16e', transparent: true, opacity: 0.55, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })
+    new T.RingGeometry(0.68, 0.76, 36),
+    new T.MeshBasicMaterial({ color: '#ffe16e', transparent: true, opacity: 0.45, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })
   );
   auraRingInner.rotation.x = -Math.PI / 2;
   auraGroup.add(auraRingInner);
@@ -214,57 +219,115 @@
   cleaveHalo.visible = false;
   scene.add(cleaveHalo);
 
-  // 3D Black-Rhino Water Armor Shield (黑犀帖 · 狂瀑水甲)
+  // 3D Black-Rhino Water Armor Shield (黑犀帖 · 狂瀑水甲 — textured hex aegis!)
   const waterShieldMesh = new T.Mesh(
-    new T.TorusGeometry(1.18, 0.085, 8, 36),
-    new T.MeshBasicMaterial({ color: '#45b8ff', transparent: true, opacity: 0.78, blending: T.AdditiveBlending, depthWrite: false })
+    new T.PlaneGeometry(2.55, 2.55),
+    new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.hexShield : null,
+      color: '#66d6ff', transparent: true, opacity: 0.8, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    })
   );
-  waterShieldMesh.rotation.x = Math.PI / 2 - 0.35;
-  waterShieldMesh.position.y = 1.15;
+  waterShieldMesh.rotation.x = -Math.PI / 2 + 0.35;
+  waterShieldMesh.position.y = 0.85;
   waterShieldMesh.visible = false;
   scene.add(waterShieldMesh);
 
-  // 3D Black-Rhino Active Guard Counter Dome (黑犀 E 主动格挡防反护罩)
+  // 3D Black-Rhino Active Guard Counter Dome (黑犀 E 主动格挡防反护罩 — translucent hex barrier!)
   const heixiGuardMesh = new T.Group();
   const hgRing = new T.Mesh(
-    new T.RingGeometry(1.35, 1.72, 6),
-    new T.MeshBasicMaterial({ color: '#45c8ff', transparent: true, opacity: 0.9, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })
+    new T.PlaneGeometry(3.45, 3.45),
+    new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.hexShield : null,
+      color: '#5ad4ff', transparent: true, opacity: 0.92, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    })
   );
   hgRing.rotation.x = -Math.PI / 2;
   hgRing.position.y = 0.14;
   heixiGuardMesh.add(hgRing);
   const hgWall = new T.Mesh(
-    new T.CylinderGeometry(1.45, 1.55, 2.05, 6, 1, true),
-    new T.MeshBasicMaterial({ color: '#8ae4ff', transparent: true, opacity: 0.34, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })
+    new T.CylinderGeometry(1.48, 1.62, 1.85, 6, 1, true),
+    new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.pillarFlow : null,
+      color: '#7be0ff', transparent: true, opacity: 0.38, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    })
   );
-  hgWall.position.y = 1.05;
+  hgWall.position.y = 0.95;
   heixiGuardMesh.add(hgWall);
   heixiGuardMesh.visible = false;
   scene.add(heixiGuardMesh);
 
-  // 3D Snow-Mastiff Whirlwind Thunder Staff (雪獒 E 震雷棍 360° 霸体大风车)
+  // 3D Black-Rhino Meteor Spear Charging Hydro-Drill Cone (黑犀 Q/R 举流星枪冲刺螺旋水钻!)
+  const heixiChargeMesh = new T.Group();
+  const hcOuter = new T.Mesh(
+    new T.ConeGeometry(1.18, 4.4, 20, 1, true),
+    new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.pillarFlow : null,
+      color: '#38b6ff', transparent: true, opacity: 0.78, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    })
+  );
+  hcOuter.rotation.z = -Math.PI / 2;
+  hcOuter.position.x = 2.4;
+  heixiChargeMesh.add(hcOuter);
+  const hcInner = new T.Mesh(
+    new T.ConeGeometry(0.55, 4.6, 16, 1, true),
+    new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.pillarFlow : null,
+      color: '#ffffb0', transparent: true, opacity: 0.88, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    })
+  );
+  hcInner.rotation.z = -Math.PI / 2;
+  hcInner.position.x = 2.55;
+  heixiChargeMesh.add(hcInner);
+  const hcRing = new T.Mesh(
+    new T.PlaneGeometry(2.8, 2.8),
+    new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.shockRing : null,
+      color: '#7be4ff', transparent: true, opacity: 0.82, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    })
+  );
+  hcRing.rotation.y = Math.PI / 2;
+  hcRing.position.x = 1.2;
+  heixiChargeMesh.add(hcRing);
+  heixiChargeMesh.visible = false;
+  scene.add(heixiChargeMesh);
+
+  // 3D Snow-Mastiff HOLLOW-CENTER Whirlwind Thunder Staff (雪獒 E 震雷棍 360° 空心雷电旋风 — 绝不遮挡角色!)
   const xueaoWhirlMesh = new T.Group();
-  const xwOuter = new T.Mesh(
-    new T.RingGeometry(0.68, 1.0, 36),
-    new T.MeshBasicMaterial({ color: '#ffe570', transparent: true, opacity: 0.72, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })
+  const xwArcMain = new T.Mesh(
+    new T.PlaneGeometry(2.15, 2.15),
+    new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.hollowWhirl : null,
+      color: '#ffe570', transparent: true, opacity: 0.92, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    })
   );
-  xwOuter.rotation.x = -Math.PI / 2;
-  xueaoWhirlMesh.add(xwOuter);
-  const xwBar1 = new T.Mesh(
-    new T.PlaneGeometry(2.02, 0.24),
-    new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.92, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })
+  xwArcMain.rotation.x = -Math.PI / 2;
+  xwArcMain.position.y = 0.0;
+  xueaoWhirlMesh.add(xwArcMain);
+
+  const xwArcSub = new T.Mesh(
+    new T.PlaneGeometry(1.96, 1.96),
+    new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.hollowWhirl : null,
+      color: '#c8ecff', transparent: true, opacity: 0.68, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    })
   );
-  xwBar1.rotation.x = -Math.PI / 2;
-  xwBar1.position.y = 0.04;
-  xueaoWhirlMesh.add(xwBar1);
-  const xwBar2 = new T.Mesh(
-    new T.PlaneGeometry(0.24, 2.02),
-    new T.MeshBasicMaterial({ color: '#ffda47', transparent: true, opacity: 0.85, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })
+  xwArcSub.rotation.x = -Math.PI / 2;
+  xwArcSub.rotation.z = Math.PI * 0.45;
+  xwArcSub.position.y = 0.24;
+  xueaoWhirlMesh.add(xwArcSub);
+
+  const xwGround = new T.Mesh(
+    new T.PlaneGeometry(2.08, 2.08),
+    new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.shockRing : null,
+      color: '#ffca42', transparent: true, opacity: 0.48, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    })
   );
-  xwBar2.rotation.x = -Math.PI / 2;
-  xwBar2.position.y = 0.05;
-  xueaoWhirlMesh.add(xwBar2);
-  xueaoWhirlMesh.position.y = 0.92;
+  xwGround.rotation.x = -Math.PI / 2;
+  xwGround.position.y = -0.22;
+  xueaoWhirlMesh.add(xwGround);
+
+  xueaoWhirlMesh.position.y = 0.36;
   xueaoWhirlMesh.visible = false;
   scene.add(xueaoWhirlMesh);
 
@@ -328,51 +391,60 @@
   const orbMat = new T.MeshBasicMaterial({ color: '#ff428e' });
   const orbCoreMat = new T.MeshBasicMaterial({ color: '#ffe6f2' });
 
-  // ---- VFX Builders ----
+  // ---- High-Craft Stylized VFX Builders (Powered by Procedural CanvasTextures in src/vfx.js) ----
   function spawnSlashVfx(x, z, angle, radius = 3.2, arc = 2.0, heavy = false, colorOverride = null, coreOverride = null) {
     const cfg = heroCfg();
     const group = new T.Group();
-    group.position.set(x, 0.72, z);
-    group.rotation.y = -angle - 0.35;
+    group.position.set(x, 0.78, z);
+    const swingDir = (state.comboStage % 2 === 0) ? 1 : -1;
+    group.rotation.y = -angle - swingDir * 0.42;
 
-    const outerGeo = new T.RingGeometry(radius * 0.42, radius, 22, 1, -arc / 2, arc);
+    const size = radius * 2.18;
+    const outerGeo = new T.PlaneGeometry(size, size);
     const outerMat = new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.slashArc : null,
       color: colorOverride || (heavy ? cfg.accentColor : cfg.slashColor),
-      transparent: true, opacity: 0.92, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      transparent: true, opacity: 0.96, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const outer = new T.Mesh(outerGeo, outerMat);
     outer.rotation.x = -Math.PI / 2;
+    if (swingDir < 0) outer.scale.y = -1;
     group.add(outer);
 
-    const innerGeo = new T.RingGeometry(radius * 0.68, radius * 0.96, 20, 1, -arc * 0.42, arc * 0.84);
+    const innerGeo = new T.PlaneGeometry(size * 0.96, size * 0.96);
     const innerMat = new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.slashArc : null,
       color: coreOverride || cfg.slashCore,
-      transparent: true, opacity: 0.95, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      transparent: true, opacity: heavy ? 0.98 : 0.84, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const inner = new T.Mesh(innerGeo, innerMat);
     inner.rotation.x = -Math.PI / 2;
-    inner.position.y = 0.04;
+    inner.rotation.z = swingDir * 0.1;
+    if (swingDir < 0) inner.scale.y = -1;
+    inner.position.y = 0.05;
     group.add(inner);
 
     scene.add(group);
     vfxList.push({
-      mesh: group, life: heavy ? 0.24 : 0.17, maxLife: heavy ? 0.24 : 0.17,
-      spinSpeed: heavy ? 5.2 : 4.2, scaleStart: 0.75, scaleEnd: 1.18,
+      mesh: group, life: heavy ? 0.25 : 0.18, maxLife: heavy ? 0.25 : 0.18,
+      spinSpeed: swingDir * (heavy ? 6.2 : 5.2), scaleStart: 0.72, scaleEnd: 1.16,
       mats: [outerMat, innerMat], geos: [outerGeo, innerGeo]
     });
   }
 
   function spawnRingVfx(x, z, radius, color, life = 0.34, y = 0.08) {
-    const geo = new T.RingGeometry(radius * 0.72, radius, 40);
+    const geo = new T.PlaneGeometry(radius * 2.15, radius * 2.15);
     const mat = new T.MeshBasicMaterial({
-      color, transparent: true, opacity: 0.88, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      map: vfxTex ? vfxTex.shockRing : null,
+      color, transparent: true, opacity: 0.92, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const mesh = new T.Mesh(geo, mat);
     mesh.rotation.x = -Math.PI / 2;
+    mesh.rotation.z = Math.random() * Math.PI * 2;
     mesh.position.set(x, y, z);
     scene.add(mesh);
     vfxList.push({
-      mesh, life, maxLife: life, spinSpeed: 0, scaleStart: 0.35, scaleEnd: 1.08,
+      mesh, life, maxLife: life, spinSpeed: 0, spinZ: 1.8, scaleStart: 0.3, scaleEnd: 1.08,
       mats: [mat], geos: [geo]
     });
   }
@@ -399,10 +471,11 @@
     const group = new T.Group();
     group.position.set(x + Math.cos(angle) * 0.7, 0.82, z + Math.sin(angle) * 0.7);
     group.rotation.y = -angle;
-    const geo = new T.RingGeometry(0.55, 0.95, 16, 1, -0.95, 1.9);
+    const geo = new T.PlaneGeometry(2.2, 2.2);
     const mat = new T.MeshBasicMaterial({
-      color: fiery ? '#ff8e38' : '#42f2a8',
-      transparent: true, opacity: 0.92, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      map: vfxTex ? vfxTex.slashArc : null,
+      color: fiery ? '#ff8e38' : '#3ee8b8',
+      transparent: true, opacity: 0.95, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const mesh = new T.Mesh(geo, mat);
     mesh.rotation.x = -Math.PI / 2;
@@ -416,20 +489,19 @@
     });
   }
 
-  function spawnLightningBolt(x1, z1, x2, z2) {
-    const pts = [];
-    const segs = 5;
-    for (let i = 0; i <= segs; i++) {
-      const t = i / segs;
-      const jitter = (i === 0 || i === segs) ? 0 : 0.45;
-      pts.push(new T.Vector3(
-        x1 + (x2 - x1) * t + (Math.random() - 0.5) * jitter,
-        1.05 + (Math.random() - 0.5) * 0.25,
-        z1 + (z2 - z1) * t + (Math.random() - 0.5) * jitter
-      ));
+  function spawnLightningBolt(x1, z1, x2, z2, color = '#ffe570', width = 0.24) {
+    if (Vfx && Vfx.createLightningRibbon) {
+      const bolt = Vfx.createLightningRibbon(x1, z1, x2, z2, color, width);
+      scene.add(bolt.group);
+      vfxList.push({
+        mesh: bolt.group, life: 0.22, maxLife: 0.22, spinSpeed: 0, scaleStart: 1, scaleEnd: 1.03,
+        mats: bolt.mats, geos: bolt.geos
+      });
+      return;
     }
+    const pts = [new T.Vector3(x1, 1.05, z1), new T.Vector3(x2, 1.05, z2)];
     const geo = new T.BufferGeometry().setFromPoints(pts);
-    const mat = new T.LineBasicMaterial({ color: '#fff18c', transparent: true, opacity: 1 });
+    const mat = new T.LineBasicMaterial({ color, transparent: true, opacity: 1 });
     const line = new T.Line(geo, mat);
     scene.add(line);
     vfxList.push({
@@ -629,16 +701,18 @@
     group.position.set(x, 0.9, z);
     const mats = [], geos = [];
     for (const rot of [Math.PI / 4, -Math.PI / 4]) {
-      const outerGeo = new T.PlaneGeometry(radius * 2.05, 1.55);
+      const outerGeo = new T.PlaneGeometry(radius * 2.15, 2.35);
       const outerMat = new T.MeshBasicMaterial({
-        color: cfg.slashColor, transparent: true, opacity: 0.94, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+        map: vfxTex ? vfxTex.beamSlash : null,
+        color: cfg.slashColor, transparent: true, opacity: 0.95, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
       });
       const outer = new T.Mesh(outerGeo, outerMat);
       outer.rotation.set(-Math.PI / 2, 0, rot);
       group.add(outer);
 
-      const coreGeo = new T.PlaneGeometry(radius * 1.95, 0.52);
+      const coreGeo = new T.PlaneGeometry(radius * 2.05, 0.85);
       const coreMat = new T.MeshBasicMaterial({
+        map: vfxTex ? vfxTex.beamSlash : null,
         color: cfg.slashCore, transparent: true, opacity: 0.98, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
       });
       const core = new T.Mesh(coreGeo, coreMat);
@@ -647,9 +721,20 @@
       group.add(core);
       mats.push(outerMat, coreMat); geos.push(outerGeo, coreGeo);
     }
+    const burstGeo = new T.PlaneGeometry(radius * 0.72, radius * 0.72);
+    const burstMat = new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.sparkStar : null,
+      color: cfg.slashCore, transparent: true, opacity: 0.96, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    });
+    const burst = new T.Mesh(burstGeo, burstMat);
+    burst.rotation.x = -Math.PI / 2;
+    burst.position.y = 0.08;
+    group.add(burst);
+    mats.push(burstMat); geos.push(burstGeo);
+
     scene.add(group);
     vfxList.push({
-      mesh: group, life: 0.46, maxLife: 0.46, spinSpeed: 0, scaleStart: 0.42, scaleEnd: 1.14,
+      mesh: group, life: 0.48, maxLife: 0.48, spinSpeed: 0, scaleStart: 0.42, scaleEnd: 1.15,
       mats, geos
     });
   }
@@ -662,38 +747,43 @@
     const mats = [], geos = [];
     const scaleW = evolved ? 1.55 : 1.0;
 
-    const coneGeo = new T.ConeGeometry(1.45 * scaleW, 6.6, 18, 1, true);
+    const coneGeo = new T.ConeGeometry(1.55 * scaleW, 6.8, 20, 1, true);
     coneGeo.rotateZ(Math.PI / 2);
-    coneGeo.translate(3.3, 0, 0);
+    coneGeo.translate(3.4, 0, 0);
     const coneMat = new T.MeshBasicMaterial({
-      color: cfg.slashColor, transparent: true, opacity: 0.88, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      map: vfxTex ? vfxTex.pillarFlow : null,
+      color: cfg.slashColor, transparent: true, opacity: 0.9, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     group.add(new T.Mesh(coneGeo, coneMat));
     mats.push(coneMat); geos.push(coneGeo);
 
-    const coreGeo = new T.ConeGeometry(0.7 * scaleW, 5.8, 14, 1, true);
-    coreGeo.rotateZ(Math.PI / 2);
-    coreGeo.translate(2.9, 0, 0);
+    const coreGeo = new T.PlaneGeometry(7.2, 2.3 * scaleW);
+    coreGeo.translate(3.6, 0, 0);
     const coreMat = new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.lanceThrust : null,
       color: cfg.slashCore, transparent: true, opacity: 0.96, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
-    group.add(new T.Mesh(coreGeo, coreMat));
+    const coreM = new T.Mesh(coreGeo, coreMat);
+    coreM.rotation.x = -Math.PI / 2;
+    group.add(coreM);
     mats.push(coreMat); geos.push(coreGeo);
 
     for (let i = 0; i < 3; i++) {
-      const rGeo = new T.TorusGeometry((0.68 + i * 0.42) * scaleW, 0.09, 6, 28);
-      rGeo.rotateY(Math.PI / 2);
-      rGeo.translate(1.3 + i * 1.7, 0, 0);
+      const rGeo = new T.PlaneGeometry((1.5 + i * 0.85) * scaleW, (1.5 + i * 0.85) * scaleW);
       const rMat = new T.MeshBasicMaterial({
-        color: i === 0 ? cfg.slashCore : cfg.glowColor, transparent: true, opacity: 0.92, blending: T.AdditiveBlending, depthWrite: false
+        map: vfxTex ? vfxTex.shockRing : null,
+        color: i === 0 ? cfg.slashCore : cfg.glowColor, transparent: true, opacity: 0.9, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
       });
-      group.add(new T.Mesh(rGeo, rMat));
+      const rM = new T.Mesh(rGeo, rMat);
+      rM.rotation.y = Math.PI / 2;
+      rM.position.x = 1.2 + i * 1.85;
+      group.add(rM);
       mats.push(rMat); geos.push(rGeo);
     }
 
     scene.add(group);
     vfxList.push({
-      mesh: group, life: 0.34, maxLife: 0.34, spinSpeed: 0, scaleStart: 0.68, scaleEnd: 1.2,
+      mesh: group, life: 0.36, maxLife: 0.36, spinSpeed: 0, scaleStart: 0.68, scaleEnd: 1.2,
       mats, geos
     });
   }
@@ -704,82 +794,116 @@
     group.position.set(x, 0, z);
     const mats = [], geos = [];
 
-    const colGeo = new T.CylinderGeometry(radius * 0.45, radius * 0.72, 5.2, 16, 1, true);
-    colGeo.translate(0, 2.6, 0);
+    const colGeo = new T.CylinderGeometry(radius * 0.56, radius * 0.88, 5.8, 20, 1, true);
+    colGeo.translate(0, 2.9, 0);
     const colMat = new T.MeshBasicMaterial({
-      color: outerColor || cfg.slashColor, transparent: true, opacity: 0.85, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      map: vfxTex ? vfxTex.pillarFlow : null,
+      color: outerColor || cfg.slashColor, transparent: true, opacity: 0.88, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     group.add(new T.Mesh(colGeo, colMat));
     mats.push(colMat); geos.push(colGeo);
 
-    const innerGeo = new T.CylinderGeometry(radius * 0.2, radius * 0.36, 5.0, 12, 1, true);
-    innerGeo.translate(0, 2.5, 0);
+    const innerGeo = new T.CylinderGeometry(radius * 0.24, radius * 0.42, 5.4, 14, 1, true);
+    innerGeo.translate(0, 2.7, 0);
     const innerMat = new T.MeshBasicMaterial({
-      color: innerColor || cfg.slashCore, transparent: true, opacity: 0.92, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      map: vfxTex ? vfxTex.pillarFlow : null,
+      color: innerColor || cfg.slashCore, transparent: true, opacity: 0.95, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     group.add(new T.Mesh(innerGeo, innerMat));
     mats.push(innerMat); geos.push(innerGeo);
 
     scene.add(group);
     vfxList.push({
-      mesh: group, life: 0.38, maxLife: 0.38, spinSpeed: 4, scaleStart: 0.65, scaleEnd: 1.15,
+      mesh: group, life: 0.42, maxLife: 0.42, spinSpeed: 5.5, scaleStart: 0.65, scaleEnd: 1.15,
       mats, geos
     });
-    spawnRingVfx(x, z, radius * 1.25, outerColor || cfg.glowColor, 0.32);
+    spawnRingVfx(x, z, radius * 1.35, outerColor || cfg.glowColor, 0.36);
+  }
+
+  function spawnEarthSpikeVfx(x, z, scale = 1.0) {
+    if (Vfx && Vfx.createEarthSpikeCluster) {
+      const cl = Vfx.createEarthSpikeCluster(scale);
+      cl.group.position.set(x, 0, z);
+      scene.add(cl.group);
+      vfxList.push({
+        mesh: cl.group, life: 0.62, maxLife: 0.62, spinSpeed: 0, scaleStart: 0.38, scaleEnd: 1.08,
+        mats: cl.mats, geos: cl.geos
+      });
+    }
+    spawnRingVfx(x, z, 1.85 * scale, '#f5a623', 0.36);
+    spawnSparks(x, z, '#ffd257', 6);
   }
 
   function spawnLinearThrustVfx(x, z, angle, length = 5.0, width = 1.1, outerColor = '#45c8ff', coreColor = '#ffffad') {
     const group = new T.Group();
     group.position.set(x, 0.88, z);
     group.rotation.y = -angle;
-    const outerGeo = new T.PlaneGeometry(length, width);
-    outerGeo.translate(length * 0.5, 0, 0);
+    const outerGeo = new T.PlaneGeometry(length * 1.08, width * 1.75);
+    outerGeo.translate(length * 0.54, 0, 0);
     const outerMat = new T.MeshBasicMaterial({
-      color: outerColor, transparent: true, opacity: 0.9, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      map: vfxTex ? vfxTex.lanceThrust : null,
+      color: outerColor, transparent: true, opacity: 0.94, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const m1 = new T.Mesh(outerGeo, outerMat);
     m1.rotation.x = -Math.PI / 2;
     group.add(m1);
 
-    const coreGeo = new T.PlaneGeometry(length * 1.05, width * 0.34);
-    coreGeo.translate(length * 0.52, 0, 0);
+    // Cross-vertical fin plane so the lance thrust has true 3D volume from 48° angle!
+    const vertGeo = new T.PlaneGeometry(length * 1.04, width * 1.15);
+    vertGeo.translate(length * 0.52, 0, 0);
     const coreMat = new T.MeshBasicMaterial({
-      color: coreColor, transparent: true, opacity: 0.98, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      map: vfxTex ? vfxTex.lanceThrust : null,
+      color: coreColor, transparent: true, opacity: 0.9, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
-    const m2 = new T.Mesh(coreGeo, coreMat);
-    m2.rotation.x = -Math.PI / 2;
-    m2.position.y = 0.04;
+    const m2 = new T.Mesh(vertGeo, coreMat);
+    m2.position.y = 0.08;
     group.add(m2);
+
+    const ringGeo = new T.PlaneGeometry(width * 1.55, width * 1.55);
+    const ringMat = new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.shockRing : null,
+      color: outerColor, transparent: true, opacity: 0.86, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    });
+    const ringM = new T.Mesh(ringGeo, ringMat);
+    ringM.rotation.y = Math.PI / 2;
+    ringM.position.x = length * 0.36;
+    group.add(ringM);
 
     scene.add(group);
     vfxList.push({
-      mesh: group, life: 0.22, maxLife: 0.22, spinSpeed: 0, scaleStart: 0.82, scaleEnd: 1.12,
-      mats: [outerMat, coreMat], geos: [outerGeo, coreGeo]
+      mesh: group, life: 0.24, maxLife: 0.24, spinSpeed: 0, scaleStart: 0.8, scaleEnd: 1.14,
+      mats: [outerMat, coreMat, ringMat], geos: [outerGeo, vertGeo, ringGeo]
     });
   }
 
   function spawnClawCrossVfx(x, z, angle, radius = 3.8, color = '#ffc145') {
     const group = new T.Group();
-    group.position.set(x + Math.cos(angle) * (radius * 0.45), 0.92, z + Math.sin(angle) * (radius * 0.45));
+    group.position.set(x + Math.cos(angle) * (radius * 0.45), 0.95, z + Math.sin(angle) * (radius * 0.45));
     group.rotation.y = -angle;
-    const mats = [], geos = [];
-    for (const rot of [-0.52, 0.52]) {
-      for (const offset of [-0.42, 0, 0.42]) {
-        const geo = new T.PlaneGeometry(radius * 1.18, 0.24);
-        const mat = new T.MeshBasicMaterial({
-          color: offset === 0 ? '#fff6b8' : color, transparent: true, opacity: 0.95, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
-        });
-        const m = new T.Mesh(geo, mat);
-        m.rotation.set(-Math.PI / 2, 0, rot);
-        m.position.z = offset;
-        group.add(m);
-        geos.push(geo); mats.push(mat);
-      }
-    }
+    const sz = radius * 1.48;
+    const outerGeo = new T.PlaneGeometry(sz, sz);
+    const outerMat = new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.clawSlash : null,
+      color, transparent: true, opacity: 0.96, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    });
+    const m1 = new T.Mesh(outerGeo, outerMat);
+    m1.rotation.x = -Math.PI / 2;
+    group.add(m1);
+
+    const coreGeo = new T.PlaneGeometry(sz * 0.94, sz * 0.94);
+    const coreMat = new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.clawSlash : null,
+      color: '#fff6b8', transparent: true, opacity: 0.92, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    });
+    const m2 = new T.Mesh(coreGeo, coreMat);
+    m2.rotation.x = -Math.PI / 2;
+    m2.position.y = 0.05;
+    group.add(m2);
+
     scene.add(group);
     vfxList.push({
-      mesh: group, life: 0.28, maxLife: 0.28, spinSpeed: 0, scaleStart: 0.65, scaleEnd: 1.24,
-      mats, geos
+      mesh: group, life: 0.3, maxLife: 0.3, spinSpeed: 0, scaleStart: 0.62, scaleEnd: 1.24,
+      mats: [outerMat, coreMat], geos: [outerGeo, coreGeo]
     });
   }
 
@@ -789,18 +913,20 @@
     if (len < 0.2) return;
     const ang = Math.atan2(dz, dx);
     const group = new T.Group();
-    group.position.set((x1 + x2) * 0.5, 0.92, (z1 + z2) * 0.5);
+    group.position.set((x1 + x2) * 0.5, 0.9, (z1 + z2) * 0.5);
     group.rotation.y = -ang;
-    const geo1 = new T.PlaneGeometry(len, 0.85);
+    const geo1 = new T.PlaneGeometry(len + 0.6, 1.35);
     const mat1 = new T.MeshBasicMaterial({
-      color, transparent: true, opacity: 0.85, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      map: vfxTex ? vfxTex.dashStreak : null,
+      color, transparent: true, opacity: 0.92, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const m1 = new T.Mesh(geo1, mat1);
     m1.rotation.x = -Math.PI / 2;
     group.add(m1);
-    const geo2 = new T.PlaneGeometry(len, 0.26);
+    const geo2 = new T.PlaneGeometry(len + 0.4, 0.52);
     const mat2 = new T.MeshBasicMaterial({
-      color: '#ffffff', transparent: true, opacity: 0.98, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      map: vfxTex ? vfxTex.dashStreak : null,
+      color: '#e8fbff', transparent: true, opacity: 0.96, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const m2 = new T.Mesh(geo2, mat2);
     m2.rotation.x = -Math.PI / 2;
@@ -808,38 +934,40 @@
     group.add(m2);
     scene.add(group);
     vfxList.push({
-      mesh: group, life: 0.32, maxLife: 0.32, spinSpeed: 0, scaleStart: 1.0, scaleEnd: 1.04,
+      mesh: group, life: 0.38, maxLife: 0.38, spinSpeed: 0, scaleStart: 1.0, scaleEnd: 1.04,
       mats: [mat1, mat2], geos: [geo1, geo2]
     });
   }
 
   function spawnFissureCanyonVfx(x, z, angle, length = 15, width = 4.6) {
     const group = new T.Group();
-    group.position.set(x, 0.08, z);
+    group.position.set(x, 0.09, z);
     group.rotation.y = -angle;
-    const outerGeo = new T.PlaneGeometry(length, width);
+    const outerGeo = new T.PlaneGeometry(length, width * 1.25);
     outerGeo.translate(length * 0.5, 0, 0);
     const outerMat = new T.MeshBasicMaterial({
-      color: '#e07a18', transparent: true, opacity: 0.82, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      map: vfxTex ? vfxTex.fissure : null,
+      color: '#ffffff', transparent: true, opacity: 0.96, side: T.DoubleSide, depthWrite: false
     });
     const m1 = new T.Mesh(outerGeo, outerMat);
     m1.rotation.x = -Math.PI / 2;
     group.add(m1);
 
-    const coreGeo = new T.PlaneGeometry(length * 0.98, width * 0.34);
-    coreGeo.translate(length * 0.5, 0, 0);
-    const coreMat = new T.MeshBasicMaterial({
-      color: '#fff6b8', transparent: true, opacity: 0.95, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    const glowGeo = new T.PlaneGeometry(length * 0.98, width * 0.9);
+    glowGeo.translate(length * 0.5, 0, 0);
+    const glowMat = new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.beamSlash : null,
+      color: '#ffbe38', transparent: true, opacity: 0.72, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
-    const m2 = new T.Mesh(coreGeo, coreMat);
+    const m2 = new T.Mesh(glowGeo, glowMat);
     m2.rotation.x = -Math.PI / 2;
     m2.position.y = 0.04;
     group.add(m2);
 
     scene.add(group);
     vfxList.push({
-      mesh: group, life: 0.95, maxLife: 0.95, spinSpeed: 0, scaleStart: 0.75, scaleEnd: 1.08,
-      mats: [outerMat, coreMat], geos: [outerGeo, coreGeo]
+      mesh: group, life: 1.05, maxLife: 1.05, spinSpeed: 0, scaleStart: 0.78, scaleEnd: 1.06,
+      mats: [outerMat, glowMat], geos: [outerGeo, glowGeo]
     });
   }
 
@@ -847,18 +975,20 @@
     const group = new T.Group();
     group.position.set(x, 1.05, z);
     group.rotation.y = -angle;
-    const outerGeo = new T.PlaneGeometry(length, width);
+    const outerGeo = new T.PlaneGeometry(length, width * 1.35);
     outerGeo.translate(length * 0.42, 0, 0);
     const outerMat = new T.MeshBasicMaterial({
-      color: '#ffe570', transparent: true, opacity: 0.94, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      map: vfxTex ? vfxTex.beamSlash : null,
+      color: '#ffe570', transparent: true, opacity: 0.95, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const m1 = new T.Mesh(outerGeo, outerMat);
     m1.rotation.x = -Math.PI / 2;
     group.add(m1);
 
-    const coreGeo = new T.PlaneGeometry(length * 1.04, width * 0.36);
+    const coreGeo = new T.PlaneGeometry(length * 1.04, width * 0.52);
     coreGeo.translate(length * 0.42, 0, 0);
     const coreMat = new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.beamSlash : null,
       color: '#ffffff', transparent: true, opacity: 0.99, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const m2 = new T.Mesh(coreGeo, coreMat);
@@ -868,7 +998,7 @@
 
     scene.add(group);
     vfxList.push({
-      mesh: group, life: 0.6, maxLife: 0.6, spinSpeed: 0, scaleStart: 0.55, scaleEnd: 1.18,
+      mesh: group, life: 0.62, maxLife: 0.62, spinSpeed: 0, scaleStart: 0.55, scaleEnd: 1.18,
       mats: [outerMat, coreMat], geos: [outerGeo, coreGeo]
     });
   }
@@ -876,33 +1006,36 @@
   function spawnTidalWave(x, z, angle, dmg, width = 5.6, range = 14.5) {
     const dx = Math.cos(angle), dz = Math.sin(angle);
     const group = new T.Group();
-    group.position.set(x + dx * 1.2, 0.85, z + dz * 1.2);
+    group.position.set(x + dx * 1.2, 0.82, z + dz * 1.2);
     group.rotation.y = -angle;
 
-    const crestGeo = new T.PlaneGeometry(2.6, width);
+    const crestGeo = new T.PlaneGeometry(4.4, width * 1.25);
     const crestMat = new T.MeshBasicMaterial({
-      color: '#38b6ff', transparent: true, opacity: 0.86, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      map: vfxTex ? vfxTex.tidalCrest : null,
+      color: '#66d9ff', transparent: true, opacity: 0.94, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const crest = new T.Mesh(crestGeo, crestMat);
     crest.rotation.x = -Math.PI / 2;
     group.add(crest);
 
-    const foamGeo = new T.PlaneGeometry(1.1, width * 1.04);
+    const foamGeo = new T.PlaneGeometry(2.8, width * 1.12);
     const foamMat = new T.MeshBasicMaterial({
-      color: '#e8fbff', transparent: true, opacity: 0.96, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      map: vfxTex ? vfxTex.tidalCrest : null,
+      color: '#ffffff', transparent: true, opacity: 0.85, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const foam = new T.Mesh(foamGeo, foamMat);
     foam.rotation.x = -Math.PI / 2;
-    foam.position.set(0.7, 0.06, 0);
+    foam.position.set(0.55, 0.12, 0);
     group.add(foam);
 
-    const wallGeo = new T.CylinderGeometry(width * 0.48, width * 0.52, 2.2, 16, 1, true, -Math.PI * 0.5, Math.PI);
+    const wallGeo = new T.CylinderGeometry(width * 0.46, width * 0.54, 2.4, 20, 1, true, -Math.PI * 0.5, Math.PI);
     const wallMat = new T.MeshBasicMaterial({
-      color: '#5ad4ff', transparent: true, opacity: 0.42, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      map: vfxTex ? vfxTex.pillarFlow : null,
+      color: '#5ad4ff', transparent: true, opacity: 0.58, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const wall = new T.Mesh(wallGeo, wallMat);
     wall.rotation.y = Math.PI / 2;
-    wall.position.y = 0.65;
+    wall.position.y = 0.72;
     group.add(wall);
 
     scene.add(group);
@@ -914,12 +1047,14 @@
   }
 
   function spawnBurnZone(x, z, radius = 2.6, duration = 3.2) {
-    const geo = new T.CircleGeometry(radius, 32);
+    const geo = new T.PlaneGeometry(radius * 2.15, radius * 2.15);
     const mat = new T.MeshBasicMaterial({
-      color: '#ff521c', transparent: true, opacity: 0.36, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      map: vfxTex ? vfxTex.burnZone : null,
+      color: '#ff9648', transparent: true, opacity: 0.72, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const mesh = new T.Mesh(geo, mat);
     mesh.rotation.x = -Math.PI / 2;
+    mesh.rotation.z = Math.random() * Math.PI * 2;
     mesh.position.set(x, 0.055, z);
     scene.add(mesh);
     burnZones.push({ x, z, radius, life: duration, maxLife: duration, tick: 0.25, mesh, geo, mat });
@@ -930,9 +1065,10 @@
     const group = new T.Group();
     group.position.set(x + Math.cos(angle) * 0.9, 0.78, z + Math.sin(angle) * 0.9);
     group.rotation.y = -angle;
-    const arcGeo = new T.RingGeometry(0.95 * scale, 1.55 * scale, 18, 1, -1.05, 2.1);
+    const arcGeo = new T.PlaneGeometry(3.2 * scale, 3.2 * scale);
     const arcMat = new T.MeshBasicMaterial({
-      color: golden ? cfg.slashCore : cfg.slashColor, transparent: true, opacity: 0.94, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      map: vfxTex ? vfxTex.slashArc : null,
+      color: golden ? cfg.slashCore : cfg.slashColor, transparent: true, opacity: 0.96, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const m = new T.Mesh(arcGeo, arcMat);
     m.rotation.x = -Math.PI / 2;
@@ -953,17 +1089,24 @@
     group.position.set(x, 0.95, z);
     group.rotation.y = -angle;
 
-    const shaftGeo = new T.ConeGeometry(0.16, 1.35, 8);
-    shaftGeo.rotateZ(-Math.PI / 2);
-    const shaftMat = new T.MeshBasicMaterial({ color: '#ffe570' });
-    group.add(new T.Mesh(shaftGeo, shaftMat));
-
-    const glowGeo = new T.ConeGeometry(0.28, 1.55, 8);
-    glowGeo.rotateZ(-Math.PI / 2);
-    const glowMat = new T.MeshBasicMaterial({
-      color: '#ff521c', transparent: true, opacity: 0.72, blending: T.AdditiveBlending, depthWrite: false
+    const shaftGeo = new T.PlaneGeometry(1.85, 0.72);
+    const shaftMat = new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.lanceThrust : null,
+      color: '#ffe570', transparent: true, opacity: 0.98, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
-    group.add(new T.Mesh(glowGeo, glowMat));
+    const sMesh = new T.Mesh(shaftGeo, shaftMat);
+    sMesh.rotation.x = -Math.PI / 2;
+    group.add(sMesh);
+
+    const glowGeo = new T.PlaneGeometry(2.1, 1.15);
+    const glowMat = new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.lanceThrust : null,
+      color: '#ff6226', transparent: true, opacity: 0.72, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    });
+    const gMesh = new T.Mesh(glowGeo, glowMat);
+    gMesh.rotation.x = -Math.PI / 2;
+    gMesh.position.y = -0.02;
+    group.add(gMesh);
 
     scene.add(group);
     arrows.push({
@@ -972,17 +1115,18 @@
     });
   }
 
-  function spawnBoomerangTrail(x, z) {
-    const geo = new T.CircleGeometry(0.42, 12);
+  function spawnBoomerangTrail(x, z, color = '#ff8a2e') {
+    const geo = new T.PlaneGeometry(1.05, 1.05);
     const mat = new T.MeshBasicMaterial({
-      color: '#ff7d26', transparent: true, opacity: 0.72, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      map: vfxTex ? vfxTex.sparkStar : null,
+      color, transparent: true, opacity: 0.8, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const mesh = new T.Mesh(geo, mat);
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(x, 0.85, z);
     scene.add(mesh);
     vfxList.push({
-      mesh, life: 0.22, maxLife: 0.22, spinSpeed: 0, scaleStart: 1.0, scaleEnd: 0.2,
+      mesh, life: 0.22, maxLife: 0.22, spinSpeed: 0, spinZ: 4, scaleStart: 1.0, scaleEnd: 0.18,
       mats: [mat], geos: [geo]
     });
   }
@@ -1070,7 +1214,7 @@
   }
 
   // ---- Shared Reusable Geometries & Pooled DOM Layers (60 FPS under Heavy Swarms!) ----
-  const sharedSparkGeo = new T.BoxGeometry(0.14, 0.14, 0.14);
+  const sharedSparkGeo = new T.PlaneGeometry(0.46, 0.46);
   const sharedAfterimageGeo = new T.PlaneGeometry(1, 1);
   sharedAfterimageGeo.translate(0, 0.44, 0);
   const MAX_ACTIVE_VFX = 145;
@@ -1140,15 +1284,22 @@
     if (vfxList.length >= MAX_ACTIVE_VFX) return;
     const allowed = Math.min(count, Math.max(1, MAX_ACTIVE_VFX - vfxList.length));
     for (let i = 0; i < allowed; i++) {
-      const mat = new T.MeshBasicMaterial({ color, transparent: true, opacity: 1 });
+      const mat = new T.MeshBasicMaterial({
+        map: vfxTex ? vfxTex.sparkStar : null,
+        color, transparent: true, opacity: 1, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      });
       const mesh = new T.Mesh(sharedSparkGeo, mat);
-      mesh.position.set(x, 0.8 + Math.random() * 0.5, z);
+      mesh.position.set(x, 0.85 + Math.random() * 0.48, z);
+      mesh.rotation.set(-0.55, 0, Math.random() * Math.PI);
+      const sc = 0.65 + Math.random() * 0.75;
+      mesh.scale.setScalar(sc);
       const a = Math.random() * Math.PI * 2;
-      const sp = 3 + Math.random() * 5.5;
+      const sp = 3.2 + Math.random() * 5.8;
       scene.add(mesh);
       vfxList.push({
-        mesh, vx: Math.cos(a) * sp, vy: 3.5 + Math.random() * 3.5, vz: Math.sin(a) * sp,
-        gravity: 16, life: 0.28 + Math.random() * 0.15, maxLife: 0.42, mats: [mat], geos: []
+        mesh, vx: Math.cos(a) * sp, vy: 3.4 + Math.random() * 3.6, vz: Math.sin(a) * sp,
+        gravity: 15, life: 0.28 + Math.random() * 0.15, maxLife: 0.42, isStarSpark: true,
+        mats: [mat], geos: []
       });
     }
   }
@@ -1323,6 +1474,7 @@
     banishedIds: new Set(),
     banishMode: false,
     heroScale: 1.0,
+    camFocus: { x: 0, z: 0, softTimer: 0 },
     build: Upgrades.createEmptyBuild(),
     player: {
       x: 0, z: 0, vx: 0, vz: 0, facingSign: 1, visualFlip: 1, aimAngle: 0,
@@ -1332,7 +1484,7 @@
       shieldReady: false, shieldCd: 0,
       guardTimer: 0, guardTriggered: false,
       whirlTimer: 0, whirlTick: 0, whirlLightningTick: 0, whirlArrowTick: 0,
-      leap: null, ramCharge: null, chargePunch: null, kickChain: null,
+      blink: null, leap: null, ramCharge: null, chargePunch: null, kickChain: null,
       windStacks: 0, windStackTimer: 0, ultFreezeTimer: 0
     },
     studio: {
@@ -2134,14 +2286,16 @@
     p.shieldReady = state.heroId === 'heixi'; p.shieldCd = 0;
     p.guardTimer = 0; p.guardTriggered = false;
     p.whirlTimer = 0; p.whirlTick = 0; p.whirlLightningTick = 0; p.whirlArrowTick = 0;
-    p.leap = null; p.ramCharge = null; p.chargePunch = null; p.kickChain = null;
+    p.blink = null; p.leap = null; p.ramCharge = null; p.chargePunch = null; p.kickChain = null;
     p.windStacks = 0; p.windStackTimer = 0; p.ultFreezeTimer = 0;
+    state.camFocus.x = 0; state.camFocus.z = 0; state.camFocus.softTimer = 0;
 
     studioDummy.root.visible = false;
     auraGroup.visible = false;
     cleaveHalo.visible = false;
     waterShieldMesh.visible = false;
     heixiGuardMesh.visible = false;
+    heixiChargeMesh.visible = false;
     xueaoWhirlMesh.visible = false;
     $('boss-hud').hidden = true;
     $('boss-hud').classList.remove('is-weakened');
@@ -2179,6 +2333,7 @@
     auraGroup.visible = false;
     cleaveHalo.visible = false;
     heixiGuardMesh.visible = false;
+    heixiChargeMesh.visible = false;
     xueaoWhirlMesh.visible = false;
     $('boss-hud').hidden = true;
     $('upgrade-overlay').hidden = true;
@@ -2827,11 +2982,27 @@
     p.poseTimer = duration + 0.18;
   }
 
+  function startFengyingBlink(targetX, targetZ, duration = 0.085, poseName = 'run', onArrive = null) {
+    const p = state.player;
+    const tx = clamp(targetX, -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
+    const tz = clamp(targetZ, -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
+    const startX = p.x, startZ = p.z;
+    p.blink = {
+      timer: 0, duration,
+      startX, startZ, targetX: tx, targetZ: tz,
+      poseName, ghostSpawned: 0, onArrive
+    };
+    p.invuln = Math.max(p.invuln, duration + 0.34);
+    p.pose = poseName;
+    p.poseTimer = Math.max(p.poseTimer, duration + 0.14);
+    state.camFocus.softTimer = Math.max(state.camFocus.softTimer, 0.42);
+  }
+
   function triggerDash() {
     const p = state.player;
     const b = state.build;
     const cfg = heroCfg();
-    if (state.mode !== 'playing' || p.dashCd > 0 || p.leap || p.ramCharge || p.chargePunch || p.kickChain) return;
+    if (state.mode !== 'playing' || p.dashCd > 0 || p.blink || p.leap || p.ramCharge || p.chargePunch || p.kickChain) return;
     const mv = readMoveInput();
     if (mv.len > 0.05) { p.dashDx = mv.x; p.dashDz = mv.z; }
     else { p.dashDx = Math.cos(p.aimAngle); p.dashDz = Math.sin(p.aimAngle); }
@@ -2839,17 +3010,15 @@
     p.dashCd = cfg.dashCd * (b.woodWind >= 1 ? 0.78 : 1.0) * b.riskCdMult;
 
     if (state.heroId === 'fengying') {
-      // 风鹰侠 Space：真正「瞬间移动」！穿怪穿障闪现 5.6m，原地留下青蓝残影 0.55s 后自爆十字风斩！
+      // 风鹰侠 Space：0.085s 可视疾风瞬移（丝滑追踪轨迹 + 落地羽纹信标 + 平滑镜头防晕！）
       const oldX = p.x, oldZ = p.z;
-      const blinkDist = 5.6 + b.woodWind * 0.65;
-      p.x = clamp(p.x + p.dashDx * blinkDist, -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
-      p.z = clamp(p.z + p.dashDz * blinkDist, -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
-      World.resolveCollision(p, 0.72, arena);
-      p.invuln = Math.max(p.invuln, 0.42);
-      p.pose = 'run'; p.poseTimer = 0.2;
-      spawnPhantomDashLine(oldX, oldZ, p.x, p.z, '#45c8ff');
-      spawnRingVfx(oldX, oldZ, 1.8, '#45b8ff', 0.3);
-      spawnRingVfx(p.x, p.z, 2.0, '#72e6ff', 0.32);
+      const blinkDist = 5.4 + b.woodWind * 0.6;
+      const dstX = clamp(p.x + p.dashDx * blinkDist, -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
+      const dstZ = clamp(p.z + p.dashDz * blinkDist, -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
+      const dashAng = Math.atan2(p.dashDz, p.dashDx);
+
+      spawnRingVfx(oldX, oldZ, 1.85, '#38d9a9', 0.3);
+      spawnPhantomDashLine(oldX, oldZ, dstX, dstZ, '#45c8ff');
 
       // Leave exploding blue-cyan decoy ghost at origin!
       const gGeo = new T.PlaneGeometry(heroRig.baseHeight, heroRig.baseHeight);
@@ -2865,36 +3034,44 @@
       scene.add(gMesh);
       decoyGhosts.push({
         x: oldX, z: oldZ, life: 0.55, maxLife: 0.55,
-        angle: Math.atan2(p.dashDz, p.dashDx),
+        angle: dashAng,
         mesh: gMesh, geo: gGeo, mat: gMat
       });
       if (b.resWoodFire) spawnBurnZone(oldX, oldZ, 2.4, 3.6);
+
+      startFengyingBlink(dstX, dstZ, 0.085, 'run', () => {
+        // Clear bright arrival beacon ring + emerald-cyan flash so player immediately sees landing spot!
+        spawnRingVfx(p.x, p.z, 2.35, '#72f5ff', 0.34);
+        spawnRingVfx(p.x, p.z, 1.35, '#e8ffff', 0.24, 0.22);
+        spawnSparks(p.x, p.z, '#72f5ff', 6);
+      });
       sfx.dash();
       return;
     }
 
     if (state.heroId === 'dihu') {
-      // 地虎侠 Space：真抛物线「腾空虎跃」！高空跃过地面怪群与弹幕，落地重砸聚怪！
-      const leapDist = 5.4;
+      // 地虎侠 Space：轻盈高速「腾空虎跃」（越过弹幕与怪群的灵动位移，与 Q 扎马裂地掌形成鲜明区分！）
+      const leapDist = 5.6;
       const landX = p.x + p.dashDx * leapDist;
       const landZ = p.z + p.dashDz * leapDist;
-      spawnRingVfx(p.x, p.z, 1.9, '#ffc145', 0.3);
+      spawnRingVfx(p.x, p.z, 1.9, '#ffc145', 0.28);
+      spawnSparks(p.x, p.z, '#ffd257', 6);
       sfx.dash();
-      startDihuLeap(landX, landZ, 0.36, 2.75, () => {
-        const rad = 4.1 + b.earthQuake * 0.45;
-        spawnRingVfx(p.x, p.z, rad, '#f5a623', 0.4);
-        spawnRingVfx(p.x, p.z, rad * 0.62, '#fff6b8', 0.3);
-        state.shake = Math.max(state.shake, 0.32);
+      startDihuLeap(landX, landZ, 0.30, 2.55, () => {
+        const rad = 3.8 + b.earthQuake * 0.4;
+        spawnRingVfx(p.x, p.z, rad, '#f5a623', 0.34);
+        spawnRingVfx(p.x, p.z, rad * 0.55, '#fff6b8', 0.24);
+        state.shake = Math.max(state.shake, 0.22);
         sfx.slam();
         for (const e of enemies) {
           if (e.hp > 0 && !e.weakened) {
             const d = Math.hypot(e.x - p.x, e.z - p.z);
             if (d <= rad + e.radius) {
               if (!e.isBoss && d > 0.6) {
-                e.vx += ((p.x - e.x) / d) * 5.2;
-                e.vz += ((p.z - e.z) / d) * 5.2;
+                e.vx += ((p.x - e.x) / d) * 5.6;
+                e.vz += ((p.z - e.z) / d) * 5.6;
               }
-              damageEnemy(e, 26 + b.earthQuake * 6, 0, true, false, true);
+              damageEnemy(e, 24 + b.earthQuake * 6, 0, false, false, true);
             }
           }
         }
@@ -2944,7 +3121,7 @@
   function triggerBoomerang() {
     const p = state.player;
     const b = state.build;
-    if (state.mode !== 'playing' || p.boomCd > 0 || p.leap || p.ramCharge || p.chargePunch || p.kickChain) return;
+    if (state.mode !== 'playing' || p.boomCd > 0 || p.blink || p.leap || p.ramCharge || p.chargePunch || p.kickChain) return;
     const angle = getSkillAimAngle();
     p.aimAngle = angle;
     p.facingSign = Math.cos(angle) >= 0 ? 1 : -1;
@@ -3071,7 +3248,11 @@
     const p = state.player;
     const b = state.build;
     const kc = p.kickChain;
-    if (!kc || kc.stepsLeft <= 0) { p.kickChain = null; return; }
+    if (!kc || kc.stepsLeft <= 0) {
+      p.kickChain = null;
+      state.camFocus.softTimer = 0.48;
+      return;
+    }
 
     const searchR = 10.5 + b.punchRank * 1.4;
     let target = null, bestScore = Infinity;
@@ -3085,54 +3266,64 @@
 
     const oldX = p.x, oldZ = p.z;
     const kickDmg = 34 + b.punchRank * 11;
+    let dstX, dstZ;
     if (target) {
       kc.visited.add(target);
       const ang = Math.atan2(target.z - p.z, target.x - p.x);
-      // 折返穿梭到目标身侧略过一点的位置
       const stopD = Math.max(0.8, Math.hypot(target.x - p.x, target.z - p.z) + 1.15);
-      p.x = clamp(p.x + Math.cos(ang) * stopD, -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
-      p.z = clamp(p.z + Math.sin(ang) * stopD, -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
-      World.resolveCollision(p, 0.72, arena);
+      dstX = clamp(p.x + Math.cos(ang) * stopD, -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
+      dstZ = clamp(p.z + Math.sin(ang) * stopD, -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
       p.facingSign = Math.cos(ang) >= 0 ? 1 : -1;
-      spawnPhantomDashLine(oldX, oldZ, p.x, p.z, '#45c8ff');
-      spawnAfterimage(oldX, oldZ, p.facingSign, heroTex('punch'));
-      const spinR = 2.6 + b.punchRank * 0.42;
-      spawnRingVfx(target.x, target.z, spinR, '#45c8ff', 0.3);
-      for (const e of enemies) {
-        if (e.hp <= 0) continue;
-        if (Math.hypot(e.x - target.x, e.z - target.z) <= spinR + e.radius) {
-          if (e.state === 'windup') {
-            if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
-            e.state = 'recover'; e.stateTimer = e.isBoss ? 1.15 : 0.95;
-            spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '风鹰破招!', 'is-heal');
-            if (b.punchRank >= 2) {
-              state.hp = Math.min(state.maxHp, state.hp + 12);
-              spawnFloatText(p.x, 2.3, p.z, '+12 铠甲', 'is-heal');
-            }
-          }
-          e.slowTimer = 1.5;
-          damageEnemy(e, kickDmg, 5.5, true);
-        }
-      }
-      sfx.slash(2);
+      // Gently blend camera centroid instead of snapping wildly back and forth!
+      kc.camX = kc.camX * 0.65 + target.x * 0.35;
+      kc.camZ = kc.camZ * 0.65 + target.z * 0.35;
     } else {
-      // 无目标时沿朝向高速旋风踢一段
       const ang = p.aimAngle;
-      p.x = clamp(p.x + Math.cos(ang) * 3.6, -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
-      p.z = clamp(p.z + Math.sin(ang) * 3.6, -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
-      World.resolveCollision(p, 0.72, arena);
-      spawnPhantomDashLine(oldX, oldZ, p.x, p.z, '#45c8ff');
-      spawnRingVfx(p.x, p.z, 2.6, '#45c8ff', 0.28);
-      sfx.dash();
+      dstX = clamp(p.x + Math.cos(ang) * 3.6, -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
+      dstZ = clamp(p.z + Math.sin(ang) * 3.6, -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
     }
 
-    p.pose = 'punch'; p.poseTimer = 0.22;
-    p.invuln = Math.max(p.invuln, 0.28);
+    spawnPhantomDashLine(oldX, oldZ, dstX, dstZ, '#45c8ff');
+    spawnAfterimage(oldX, oldZ, p.facingSign, heroTex('punch'));
+
+    startFengyingBlink(dstX, dstZ, 0.072, 'punch', () => {
+      if (target && target.hp > 0) {
+        const spinR = 2.6 + b.punchRank * 0.42;
+        spawnRingVfx(target.x, target.z, spinR, '#45c8ff', 0.3);
+        spawnSlashVfx(target.x, target.z, Math.atan2(target.z - oldZ, target.x - oldX), spinR * 0.9, 1.8, false, '#45c8ff', '#e8ffff');
+        for (const e of enemies) {
+          if (e.hp <= 0) continue;
+          if (Math.hypot(e.x - target.x, e.z - target.z) <= spinR + e.radius) {
+            if (e.state === 'windup') {
+              if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
+              e.state = 'recover'; e.stateTimer = e.isBoss ? 1.15 : 0.95;
+              spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '风鹰破招!', 'is-heal');
+              if (b.punchRank >= 2) {
+                state.hp = Math.min(state.maxHp, state.hp + 12);
+                spawnFloatText(p.x, 2.3, p.z, '+12 铠甲', 'is-heal');
+              }
+            }
+            e.slowTimer = 1.5;
+            damageEnemy(e, kickDmg, 5.5, true);
+          }
+        }
+        sfx.slash(2);
+      } else {
+        spawnRingVfx(p.x, p.z, 2.5, '#72f5ff', 0.28);
+        sfx.dash();
+      }
+    });
+
+    p.pose = 'punch'; p.poseTimer = 0.24;
+    p.invuln = Math.max(p.invuln, 0.3);
     kc.stepsLeft--;
-    kc.timer = 0.13;
+    kc.timer = 0.145;
     if (kc.stepsLeft <= 0) {
-      if (b.earthQuake > 0) triggerEarthQuake(p.x, p.z);
-      p.kickChain = null;
+      scheduleEvent(0.08, () => {
+        if (b.earthQuake > 0) triggerEarthQuake(p.x, p.z);
+        p.kickChain = null;
+        state.camFocus.softTimer = 0.5;
+      });
     }
   }
 
@@ -3208,92 +3399,96 @@
   function triggerFlamePunch() {
     const p = state.player;
     const b = state.build;
-    if (state.mode !== 'playing' || p.punchCd > 0 || p.leap || p.ramCharge || p.chargePunch || p.kickChain || p.guardTimer > 0 || p.whirlTimer > 0) return;
+    if (state.mode !== 'playing' || p.punchCd > 0 || p.blink || p.leap || p.ramCharge || p.chargePunch || p.kickChain || p.guardTimer > 0 || p.whirlTimer > 0) return;
     const angle = getSkillAimAngle();
     const dx = Math.cos(angle), dz = Math.sin(angle);
     p.aimAngle = angle;
     p.facingSign = dx >= 0 ? 1 : -1;
 
     if (state.heroId === 'fengying') {
-      // 风鹰侠 Q：原作封印技「风鹰腿」——3~5 段极速折返穿梭踢击！
+      // 风鹰侠 Q：原作封印技「风鹰腿」——3~5 段极速折返穿梭踢击（锚定战区中心防镜头猛甩！）
       p.punchCd = (b.punchRank >= 1 ? 3.2 : 4.1) * b.riskCdMult;
       const steps = b.punchRank >= 2 ? 5 : b.punchRank >= 1 ? 4 : 3;
-      p.kickChain = { stepsLeft: steps, timer: 0, visited: new Set() };
+      p.kickChain = { stepsLeft: steps, timer: 0, visited: new Set(), camX: p.x, camZ: p.z };
       executeFengyingKickStep();
       return;
     }
 
     if (state.heroId === 'heixi') {
-      // 黑犀侠 Q：原作封印技「狂瀑顶」——顶盾霸体推行聚怪重撞！
+      // 黑犀侠 Q：还原剧版「双手平举流星枪冲刺贯阵」！霸体螺旋水钻穿刺推怪并炸裂狂瀑水柱
       p.punchCd = (b.punchRank >= 1 ? 3.4 : 4.2) * b.riskCdMult;
-      p.pose = 'bow'; p.poseTimer = 0.56;
+      p.pose = 'punch'; p.poseTimer = 0.62;
       p.ramCharge = {
-        timer: 0.42 + (b.punchRank >= 3 ? 0.1 : 0),
-        dx, dz, speed: 15.6, hit: new Set(), carried: []
+        timer: 0.44 + (b.punchRank >= 3 ? 0.1 : 0),
+        dx, dz, angle, speed: 16.4, hit: new Set(), isUltCharge: false
       };
-      spawnRingVfx(p.x, p.z, 2.2, '#45c8ff', 0.3);
+      spawnRingVfx(p.x, p.z, 2.5, '#45c8ff', 0.32);
+      spawnLinearThrustVfx(p.x, p.z, angle, 5.2, 1.4, '#45c8ff', '#ffffb8');
       sfx.dash();
       return;
     }
 
     if (state.heroId === 'dihu') {
-      // 地虎侠 Q：原作封印技「裂地掌」——高空腾跃砸地，触发 3~5 层同心扩散地裂岩刺波！
-      p.punchCd = (b.punchRank >= 1 ? 3.5 : 4.4) * b.riskCdMult;
-      const jumpDist = 4.6 + (b.punchRank >= 3 ? 1.2 : 0);
-      spawnRingVfx(p.x, p.z, 2.0, '#ffc145', 0.32);
-      sfx.dash();
-      startDihuLeap(p.x + dx * jumpDist, p.z + dz * jumpDist, 0.34, 3.35, () => {
-        const lx = p.x, lz = p.z;
-        const rings = b.punchRank >= 2 ? 5 : b.punchRank >= 1 ? 4 : 3;
-        const baseDmg = 34 + b.punchRank * 10;
-        const hitWave = new Set();
-        const healedBreaks = new Set();
-        state.shake = Math.max(state.shake, 0.46);
-        spawnFirePillarVfx(lx, lz, 2.1, '#f59e24', '#fff6b8');
-        sfx.slam();
+      // 地虎侠 Q：还原剧版「扎马双掌轰地 · 裂地掌」！完全不再跳跃，正面连续涌出 3~5 段金岩尖刺地裂波！
+      p.punchCd = (b.punchRank >= 1 ? 3.4 : 4.3) * b.riskCdMult;
+      p.pose = 'punch'; p.poseTimer = 0.46;
+      p.invuln = Math.max(p.invuln, 0.34);
+      heroGlow.intensity = 8.4;
 
-        for (let w = 0; w < rings; w++) {
-          scheduleEvent(w * 0.11, () => {
-            const rad = 2.8 + w * 1.45 + (b.punchRank >= 3 ? 0.55 : 0);
-            spawnRingVfx(lx, lz, rad, w % 2 === 0 ? '#ffc145' : '#e07a18', 0.42);
-            if (b.punchRank >= 1 && w >= 1 && w <= 3) {
-              const pa = w * 2.1;
-              spawnFirePillarVfx(lx + Math.cos(pa) * (rad * 0.65), lz + Math.sin(pa) * (rad * 0.65), 1.5, '#f59e24', '#fff6b8');
-            }
-            for (const e of enemies) {
-              if (e.hp <= 0) continue;
-              const d = Math.hypot(e.x - lx, e.z - lz);
-              if (d <= rad + e.radius) {
-                if (e.state === 'windup') {
-                  if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
-                  e.state = 'recover'; e.stateTimer = e.isBoss ? 1.2 : 1.0;
-                  spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '裂地破招!', 'is-heal');
-                  if (b.punchRank >= 2 && !healedBreaks.has(e)) {
-                    healedBreaks.add(e);
-                    state.hp = Math.min(state.maxHp, state.hp + 14);
-                    spawnFloatText(p.x, 2.3, p.z, '+14 铠甲', 'is-heal');
-                  }
-                } else if (!e.isBoss && w === 0) {
-                  e.state = 'recover'; e.stateTimer = Math.max(e.stateTimer, 0.85);
+      const ox = p.x, oz = p.z;
+      const waves = b.punchRank >= 2 ? 5 : b.punchRank >= 1 ? 4 : 3;
+      const totalLen = 2.6 + waves * 2.15 + (b.punchRank >= 3 ? 1.4 : 0);
+      const baseDmg = 42 + b.punchRank * 12;
+      const hitWave = new Set();
+      const healedBreaks = new Set();
+
+      spawnRingVfx(ox, oz, 3.0, '#ffc145', 0.36);
+      spawnFissureCanyonVfx(ox, oz, angle, totalLen, 3.1 + (b.punchRank >= 3 ? 0.9 : 0));
+      state.shake = Math.max(state.shake, 0.44);
+      sfx.flamePunch();
+
+      for (let w = 0; w < waves; w++) {
+        scheduleEvent(w * 0.085, () => {
+          const stepDist = 2.2 + w * 2.1;
+          const wx = clamp(ox + dx * stepDist, -ARENA_RADIUS + 1.2, ARENA_RADIUS - 1.2);
+          const wz = clamp(oz + dz * stepDist, -ARENA_RADIUS + 1.2, ARENA_RADIUS - 1.2);
+          const rad = 2.4 + (b.punchRank >= 3 ? 0.65 : 0) + w * 0.14;
+          spawnEarthSpikeVfx(wx, wz, 0.88 + w * 0.12);
+          if (w === 0 || w === waves - 1) sfx.slam();
+
+          for (const e of enemies) {
+            if (e.hp <= 0) continue;
+            const d = Math.hypot(e.x - wx, e.z - wz);
+            if (d <= rad + e.radius) {
+              if (e.state === 'windup') {
+                if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
+                e.state = 'recover'; e.stateTimer = e.isBoss ? 1.25 : 1.05;
+                spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '裂地破招!', 'is-heal');
+                if (b.punchRank >= 2 && !healedBreaks.has(e)) {
+                  healedBreaks.add(e);
+                  state.hp = Math.min(state.maxHp, state.hp + 14);
+                  spawnFloatText(p.x, 2.3, p.z, '+14 铠甲', 'is-heal');
                 }
-                e.slowTimer = 2.2;
-                const waveDmg = hitWave.has(e) ? baseDmg * 0.35 : baseDmg;
-                hitWave.add(e);
-                damageEnemy(e, waveDmg, 3.0, w === 0);
+              } else if (!e.isBoss && !hitWave.has(e)) {
+                e.state = 'recover'; e.stateTimer = Math.max(e.stateTimer, 0.85);
               }
+              e.slowTimer = 2.2;
+              const waveDmg = hitWave.has(e) ? baseDmg * 0.35 : baseDmg;
+              hitWave.add(e);
+              damageEnemy(e, waveDmg, 4.8, w === 0);
             }
-            for (const r of rifts) {
-              if (r.hp > 0 && Math.hypot(r.x - lx, r.z - lz) <= rad + 1.0) damageRift(r, baseDmg * 0.5);
-            }
-          });
-        }
-        if (b.earthQuake > 0) triggerEarthQuake(lx, lz);
-        if (b.evoRanged) {
-          addEnergy(12);
-          const alive = enemies.filter(e => e.hp > 0);
-          for (let k = 0; k < Math.min(4, alive.length); k++) spawnFlameArrow(lx, lz, alive[k], 1);
-        }
-      });
+          }
+          for (const r of rifts) {
+            if (r.hp > 0 && Math.hypot(r.x - wx, r.z - wz) <= rad + 1.0) damageRift(r, baseDmg * 0.55);
+          }
+        });
+      }
+      if (b.earthQuake > 0) triggerEarthQuake(ox + dx * 2.4, oz + dz * 2.4);
+      if (b.evoRanged) {
+        addEnergy(12);
+        const alive = enemies.filter(e => e.hp > 0);
+        for (let k = 0; k < Math.min(4, alive.length); k++) spawnFlameArrow(ox, oz, alive[k], 1);
+      }
       return;
     }
 
@@ -3375,7 +3570,7 @@
     const p = state.player;
     if (state.mode !== 'playing' || state.energy < state.maxEnergy || state.ultPending > 0 || p.leap) return;
     state.energy = 0;
-    p.guardTimer = 0; p.whirlTimer = 0; p.chargePunch = null; p.ramCharge = null; p.kickChain = null;
+    p.guardTimer = 0; p.whirlTimer = 0; p.blink = null; p.chargePunch = null; p.ramCharge = null; p.kickChain = null;
     p.pose = 'ult'; p.poseTimer = 0.85; p.invuln = 1.25;
     state.slowMoTimer = 0.36;
     state.ultPending = 0.36;
@@ -3450,15 +3645,23 @@
     }
 
     if (hid === 'heixi') {
-      // 黑犀侠 R「狂瀑扎 · 灭于狂瀑」：向瞄准方向召唤宽 5.6m 奔涌推进的怒海狂瀑巨浪，碾压推行并炸裂水龙卷！
-      spawnTidalWave(p.x, p.z, aimAng, 185, 5.6, 14.5);
+      // 黑犀侠 R「狂瀑扎 · 灭于狂瀑」：还原剧版双手举流星枪直刺冲刺！裹挟螺旋水钻贯阵突进并轰出怒海狂瀑巨浪！
+      const dx = Math.cos(aimAng), dz = Math.sin(aimAng);
+      p.facingSign = dx >= 0 ? 1 : -1;
+      p.pose = 'punch'; p.poseTimer = 0.65;
+      p.invuln = Math.max(p.invuln, 0.85);
+      p.ramCharge = {
+        timer: 0.34, dx, dz, angle: aimAng, speed: 21.5, hit: new Set(), isUltCharge: true
+      };
+      spawnTidalWave(p.x, p.z, aimAng, 185, 5.8, 15.0);
+      spawnLinearThrustVfx(p.x, p.z, aimAng, 8.8, 2.2, '#45c8ff', '#ffffad');
       spawnRingVfx(p.x, p.z, 6.2, '#45c8ff', 0.5);
       spawnRingVfx(p.x, p.z, 4.0, '#e8eb38', 0.4);
       sfx.ultBoom();
       // 保证近身及虚弱 Boss 直接被必杀判定封印
       for (const e of enemies) {
         if (e.hp <= 0) continue;
-        if (e.weakened || Math.hypot(e.x - p.x, e.z - p.z) <= 5.2 + e.radius) {
+        if (e.weakened || Math.hypot(e.x - p.x, e.z - p.z) <= 5.4 + e.radius) {
           damageEnemy(e, 95, 11.0, true, true);
         }
       }
@@ -3488,6 +3691,7 @@
           const cx = clamp(ox + dx * (2.2 + k * 2.8), -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5);
           const cz = clamp(oz + dz * (2.2 + k * 2.8), -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5);
           spawnFirePillarVfx(cx, cz, 2.6, '#f59e24', '#fff6b8');
+          spawnEarthSpikeVfx(cx, cz, 1.15);
           spawnBurnZone(cx, cz, 2.5, 4.0);
           state.shake = Math.max(state.shake, 0.36);
           sfx.slam();
@@ -3789,14 +3993,33 @@
     // Movement / Special Skill State Machines (track real velocity p.vx/p.vz for enemy predictive lead!)
     const mv = readMoveInput();
     const prevX = p.x, prevZ = p.z;
-    if (p.leap) {
-      // 地虎侠抛物线腾空虎跃 / 裂地掌坠砸
+    if (p.blink) {
+      // 风鹰侠 0.07~0.085s 可视疾风瞬移滑步（带多道青蓝残影，杜绝瞬间消失感！）
+      const bl = p.blink;
+      bl.timer += dt;
+      const rawT = clamp(bl.timer / bl.duration, 0, 1);
+      const ease = 1 - Math.pow(1 - rawT, 2.4);
+      p.x = bl.startX + (bl.targetX - bl.startX) * ease;
+      p.z = bl.startZ + (bl.targetZ - bl.startZ) * ease;
+      if (bl.ghostSpawned < 2 && rawT >= (bl.ghostSpawned + 1) * 0.34) {
+        bl.ghostSpawned++;
+        spawnAfterimage(p.x, p.z, p.facingSign, heroTex(bl.poseName || 'run'));
+      }
+      if (rawT >= 1) {
+        const cb = bl.onArrive;
+        p.blink = null;
+        World.resolveCollision(p, 0.72, arena);
+        if (cb) cb();
+      }
+    } else if (p.leap) {
+      // 地虎侠抛物线腾空虎跃
       const lp = p.leap;
       lp.timer += dt;
       const t = clamp(lp.timer / lp.duration, 0, 1);
       p.x = lp.startX + (lp.targetX - lp.startX) * t;
       p.z = lp.startZ + (lp.targetZ - lp.startZ) * t;
       p.jumpY = 4 * lp.peakY * t * (1 - t);
+      if (Math.random() < 0.35) spawnSparks(p.x, p.z, '#ffc145', 1);
       if (t >= 1) {
         p.jumpY = 0;
         const cb = lp.onLand;
@@ -3805,37 +4028,40 @@
         if (cb) cb();
       }
     } else if (p.ramCharge) {
-      // 黑犀侠 Q 狂瀑顶：顶盾霸体推行聚怪冲锋！
+      // 黑犀侠 Q 狂瀑贯冲 / R 狂瀑扎：双手平举流星枪冲刺穿阵！
       const rc = p.ramCharge;
       rc.timer -= dt;
+      p.pose = 'punch';
       p.x += rc.dx * rc.speed * dt;
       p.z += rc.dz * rc.speed * dt;
       World.resolveCollision(p, 0.72, arena);
-      if (Math.random() < 0.45) spawnAfterimage(p.x, p.z, p.facingSign, heroTex('bow'));
+      if (Math.random() < 0.5) spawnAfterimage(p.x, p.z, p.facingSign, heroTex('punch'));
+      if (Math.random() < 0.45) spawnSparks(p.x + rc.dx * 1.4, p.z + rc.dz * 1.4, '#66d9ff', 2);
       for (const e of enemies) {
         if (e.hp <= 0 || e.weakened) continue;
-        if (Math.hypot(e.x - p.x, e.z - p.z) <= 2.15 + e.radius) {
+        if (Math.hypot(e.x - p.x, e.z - p.z) <= (rc.isUltCharge ? 2.6 : 2.25) + e.radius) {
           if (!e.isBoss) {
-            e.x = clamp(p.x + rc.dx * (1.35 + e.radius * 0.5), -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
-            e.z = clamp(p.z + rc.dz * (1.35 + e.radius * 0.5), -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
+            e.x = clamp(p.x + rc.dx * (1.45 + e.radius * 0.5), -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
+            e.z = clamp(p.z + rc.dz * (1.45 + e.radius * 0.5), -ARENA_RADIUS + 1, ARENA_RADIUS - 1);
             World.resolveCollision(e, e.radius * 0.7, arena);
           }
           if (!rc.hit.has(e)) {
             rc.hit.add(e);
-            damageEnemy(e, 24 + b.punchRank * 8, 1.5, false);
+            damageEnemy(e, rc.isUltCharge ? 65 : (26 + b.punchRank * 8), 2.0, rc.isUltCharge, rc.isUltCharge);
           }
         }
       }
       if (rc.timer <= 0) {
+        const wasUlt = rc.isUltCharge;
         p.ramCharge = null;
         p.pose = 'punch'; p.poseTimer = 0.34;
-        const boomR = 4.8 + b.punchRank * 0.7;
-        const slamDmg = 56 + b.punchRank * 16;
+        const boomR = (wasUlt ? 5.6 : 4.8) + b.punchRank * 0.7;
+        const slamDmg = wasUlt ? 72 : (56 + b.punchRank * 16);
         spawnRingVfx(p.x, p.z, boomR, '#45c8ff', 0.44);
         spawnRingVfx(p.x, p.z, boomR * 0.6, '#ffffad', 0.32);
         state.shake = Math.max(state.shake, 0.45);
         sfx.slam();
-        const pillars = b.punchRank > 0 ? 1 + b.punchRank : 0;
+        const pillars = wasUlt ? 3 : (b.punchRank > 0 ? 1 + b.punchRank : 1);
         for (let k = 0; k < pillars; k++) {
           const a = (k / Math.max(1, pillars)) * Math.PI * 2;
           spawnFirePillarVfx(p.x + Math.cos(a) * 1.8, p.z + Math.sin(a) * 1.8, 1.85, '#45b8ff', '#e8fbff');
@@ -3851,7 +4077,7 @@
               broke = true;
             }
             e.slowTimer = 2.0;
-            damageEnemy(e, slamDmg, 10.5, true);
+            damageEnemy(e, slamDmg, 10.5, true, wasUlt);
           }
         }
         if (broke && b.punchRank >= 2) {
@@ -3972,12 +4198,12 @@
       }
     }
 
-    if (!p.leap) World.resolveCollision(p, 0.72, arena);
+    if (!p.leap && !p.blink) World.resolveCollision(p, 0.72, arena);
 
     if (p.poseTimer <= 0) p.pose = mv.len > 0.1 ? 'run' : 'idle';
 
-    // Auto vs Manual Slash (paused while leaping, guarding, whirling, charging, or mid-kick-chain)
-    const canBasicSlash = p.attackCd <= 0 && p.dashTimer <= 0 && !p.leap && !p.ramCharge && !p.chargePunch && !p.kickChain && p.guardTimer <= 0 && p.whirlTimer <= 0;
+    // Auto vs Manual Slash (paused while blinking, leaping, guarding, whirling, charging, or mid-kick-chain)
+    const canBasicSlash = p.attackCd <= 0 && p.dashTimer <= 0 && !p.blink && !p.leap && !p.ramCharge && !p.chargePunch && !p.kickChain && p.guardTimer <= 0 && p.whirlTimer <= 0;
     updateMouseWorld();
     if (state.controlMode === 'manual') {
       const aimAng = Math.atan2(mouse.worldZ - p.z, mouse.worldX - p.x);
@@ -4743,13 +4969,28 @@
       heixiGuardMesh.scale.setScalar(1 + Math.sin(nowSec * 18) * 0.06);
     }
 
-    // Snow-Mastiff Whirlwind Thunder Staff Visual (雪獒 E 震雷棍大风车)
+    // Black-Rhino Meteor Spear Charging Hydro-Drill Cone Visual (黑犀 Q/R 举枪冲刺螺旋水钻!)
+    heixiChargeMesh.visible = state.mode === 'playing' && !!p.ramCharge;
+    if (heixiChargeMesh.visible) {
+      const rc = p.ramCharge;
+      const sc = rc.isUltCharge ? 1.32 : 1.0;
+      heixiChargeMesh.position.set(p.x, 0.92, p.z);
+      heixiChargeMesh.rotation.y = -rc.angle;
+      heixiChargeMesh.scale.setScalar(sc);
+      hcOuter.rotation.x += dt * 20;
+      hcInner.rotation.x -= dt * 28;
+      hcRing.rotation.z += dt * 14;
+    }
+
+    // Snow-Mastiff HOLLOW-CENTER Whirlwind Thunder Staff Visual (雪獒 E 震雷棍空心雷环 — 中央绝不挡人!)
     xueaoWhirlMesh.visible = state.mode === 'playing' && p.whirlTimer > 0;
     if (xueaoWhirlMesh.visible) {
       const whirlR = 3.8 + b.boomRank * 0.48;
-      xueaoWhirlMesh.position.set(p.x, 0.92, p.z);
+      xueaoWhirlMesh.position.set(p.x, 0.36, p.z);
       xueaoWhirlMesh.scale.setScalar(whirlR);
-      xueaoWhirlMesh.rotation.y -= dt * 19.5;
+      xwArcMain.rotation.z -= dt * 16.5;
+      xwArcSub.rotation.z += dt * 11.2;
+      xwGround.rotation.z -= dt * 4.5;
     }
 
     // Remove obsolete cleaveHalo visibility check
@@ -4787,7 +5028,10 @@
         bm.halo.rotation.z += dt * 12 * bm.curveSign;
 
         bm.trailTimer -= dt;
-        if (bm.trailTimer <= 0) { bm.trailTimer = 0.032; spawnBoomerangTrail(bm.x, bm.z); }
+        if (bm.trailTimer <= 0) {
+          bm.trailTimer = 0.036;
+          spawnBoomerangTrail(bm.x, bm.z, bm.isThunderAxe ? '#ffe570' : state.heroId === 'fengying' ? '#45c8ff' : '#ff8a2e');
+        }
 
         // Evolved Boomerang sprays homing flame arrows while flying!
         if (!bm.studioPreview && b.evoRanged && enemies.length > 0) {
@@ -4887,7 +5131,8 @@
         v.mesh.position.y += v.vy * dt;
         v.mesh.position.z += v.vz * dt;
         v.vy -= v.gravity * dt;
-        v.mesh.rotation.x += dt * 9; v.mesh.rotation.y += dt * 7;
+        if (v.isStarSpark) v.mesh.rotation.z += dt * 6;
+        else { v.mesh.rotation.x += dt * 9; v.mesh.rotation.y += dt * 7; }
       } else {
         if (v.spinSpeed) v.mesh.rotation.y += v.spinSpeed * dt;
         if (v.spinZ) v.mesh.rotation.z += v.spinZ * dt;
@@ -4913,10 +5158,11 @@
       }
     }
 
-    // Camera Follow + Shake
+    // Decoupled Smooth Camera Follow + Shake (eliminates jarring snaps during Fengying multi-blinks!)
     state.shake = Math.max(0, state.shake - dt * 2.4);
     const shakeX = (Math.random() - 0.5) * state.shake * 0.65;
     const shakeY = (Math.random() - 0.5) * state.shake * 0.45;
+    if (state.camFocus.softTimer > 0) state.camFocus.softTimer = Math.max(0, state.camFocus.softTimer - dt);
 
     let camDist = 13.0, pitchRad = (48 * Math.PI) / 180;
     let focusX = p.x, focusY = 0.85, focusZ = p.z;
@@ -4924,8 +5170,20 @@
       camDist = state.studio.closeup ? 6.4 : 13.0;
       pitchRad = state.studio.closeup ? (22 * Math.PI) / 180 : (48 * Math.PI) / 180;
       focusX = 1.25; focusY = state.studio.closeup ? 1.2 : 0.95; focusZ = 0;
+      state.camFocus.x = focusX; state.camFocus.z = focusZ;
     } else if (state.mode === 'menu') {
       camDist = 9.4; pitchRad = (34 * Math.PI) / 180; focusX = 0; focusY = 1.0; focusZ = 0;
+      state.camFocus.x = 0; state.camFocus.z = 0;
+    } else {
+      // During Fengying multi-step kickChain, keep camera anchored softly on combat centroid instead of jerking!
+      const targetFocusX = p.kickChain ? p.kickChain.camX : p.x;
+      const targetFocusZ = p.kickChain ? p.kickChain.camZ : p.z;
+      const focusRate = p.kickChain ? 3.2 : (state.camFocus.softTimer > 0 || p.blink) ? 4.2 : 8.5;
+      const k = 1 - Math.exp(-dt * focusRate);
+      state.camFocus.x += (targetFocusX - state.camFocus.x) * k;
+      state.camFocus.z += (targetFocusZ - state.camFocus.z) * k;
+      focusX = state.camFocus.x;
+      focusZ = state.camFocus.z;
     }
 
     desiredCamPos.set(
@@ -4933,7 +5191,8 @@
       focusY + Math.sin(pitchRad) * camDist + shakeY,
       focusZ + Math.cos(pitchRad) * camDist
     );
-    camera.position.lerp(desiredCamPos, 1 - Math.exp(-dt * 9));
+    const camLerp = (state.mode === 'playing' && (p.kickChain || state.camFocus.softTimer > 0)) ? 5.5 : 10.5;
+    camera.position.lerp(desiredCamPos, 1 - Math.exp(-dt * camLerp));
     camera.lookAt(focusX, focusY, focusZ);
 
     renderer.render(scene, camera);
@@ -5273,9 +5532,17 @@
     state.studio.pose = 'punch';
     document.querySelectorAll('[data-studio-pose]').forEach(b => b.classList.toggle('is-active', b.dataset.studioPose === 'punch'));
     const dir = state.studio.facingSign > 0 ? 0 : Math.PI;
-    if (state.heroId === 'dihu') { spawnRingVfx(0, 0, 4.5, '#ffc145', 0.42); spawnFirePillarVfx(0, 0, 2.0, '#f59e24', '#fff6b8'); }
-    else if (state.heroId === 'xueao') { spawnSlashVfx(0, 0, dir, 5.2, 2.3, true, '#ffe570', '#ffffff'); spawnFirePillarVfx(Math.cos(dir) * 2.2, 0, 1.8, '#ffe570', '#ffffff'); }
-    else spawnFlamePunchVfx(0, 0, dir, true);
+    if (state.heroId === 'dihu') {
+      spawnFissureCanyonVfx(0, 0, dir, 7.5, 3.0);
+      spawnEarthSpikeVfx(Math.cos(dir) * 2.2, 0, 1.0);
+      spawnEarthSpikeVfx(Math.cos(dir) * 4.4, 0, 1.12);
+    } else if (state.heroId === 'heixi') {
+      spawnLinearThrustVfx(0, 0, dir, 6.8, 1.8, '#45c8ff', '#ffffb8');
+      spawnFirePillarVfx(Math.cos(dir) * 3.8, 0, 1.9, '#45b8ff', '#e8fbff');
+    } else if (state.heroId === 'xueao') {
+      spawnSlashVfx(0, 0, dir, 5.2, 2.3, true, '#ffe570', '#ffffff');
+      spawnFirePillarVfx(Math.cos(dir) * 2.2, 0, 1.8, '#ffe570', '#ffffff');
+    } else spawnFlamePunchVfx(0, 0, dir, true);
     heroGlow.intensity = 7.2; sfx.flamePunch();
   });
   $('studio-bow-fire').addEventListener('click', () => {

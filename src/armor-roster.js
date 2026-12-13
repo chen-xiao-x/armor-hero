@@ -82,8 +82,8 @@
       skills: {
         dash:  { name: '重犀踏步', sub: 'Space · 霸体寒水冲击' },
         e:     { name: '水甲盾防反', sub: 'E / 右键 · 1.2s格挡反震' },
-        q:     { name: '狂瀑顶冲锋', sub: 'Q · 霸体推行聚怪重撞' },
-        ult:   { name: '狂瀑扎 · 必杀', sub: 'R · 怒海巨浪推进龙卷' }
+        q:     { name: '狂瀑贯冲', sub: 'Q · 举流星枪冲刺穿阵水柱' },
+        ult:   { name: '狂瀑扎 · 必杀', sub: 'R · 举枪直刺怒海巨浪龙卷' }
       }
     }
   };
@@ -557,16 +557,21 @@
         <g transform="translate(20,-144) rotate(7) scale(1.06)"><use href="#hx-head"/></g>
       </g>`,
     attack: `
-      <g transform="translate(220,362)">
-        <g transform="translate(-32,2) rotate(20)"><use href="#hx-leg"/></g>
-        <g transform="translate(32,4) rotate(-22) scale(-1,1)"><use href="#hx-leg"/></g>
-        <g transform="translate(-60,-44) rotate(48)"><use href="#hx-arm"/></g>
-        <g transform="translate(8,-48) rotate(12)"><use href="#hx-torso"/></g>
-        <g transform="translate(16,-146) rotate(6) scale(1.06)"><use href="#hx-head"/></g>
-        <g transform="translate(66,-42) rotate(-84)">
-          <g transform="translate(4,42) rotate(178) scale(0.86)"><use href="#hx-lance"/></g>
-          <use href="#hx-arm"/>
-        </g>
+      <g transform="translate(212,366)">
+        <!-- Wide dynamic lunging stance -->
+        <g transform="translate(-40,4) rotate(26)"><use href="#hx-leg"/></g>
+        <g transform="translate(36,6) rotate(-28) scale(-1,1)"><use href="#hx-leg"/></g>
+        <!-- Rear support arm gripping spear shaft -->
+        <g transform="translate(-42,-42) rotate(-52)"><use href="#hx-arm"/></g>
+        <!-- Forward-pitched armored torso -->
+        <g transform="translate(12,-46) rotate(17)"><use href="#hx-torso"/></g>
+        <g transform="translate(24,-142) rotate(10) scale(1.06)"><use href="#hx-head"/></g>
+        <!-- Leveled horizontal Meteor Spear thrusting straight forward (+X) with gleaming hydro tip! -->
+        <g transform="translate(96,-34) rotate(90) scale(0.92)"><use href="#hx-lance"/></g>
+        <path d="M180,-34 L276,-48 L296,-34 L276,-20 Z" fill="#45c8ff" opacity="0.62"/>
+        <path d="M204,-34 L284,-40 L298,-34 L284,-28 Z" fill="#ffffad" opacity="0.86"/>
+        <!-- Lead arm thrusting forward along shaft -->
+        <g transform="translate(56,-42) rotate(-84)"><use href="#hx-arm"/></g>
       </g>`,
     bow: `
       <g transform="translate(230,362)">
@@ -579,29 +584,38 @@
         <g transform="translate(4,-148) rotate(3) scale(1.06)"><use href="#hx-head"/></g>
       </g>`,
     punch: `
-      <g transform="translate(216,362)">
-        <g transform="translate(-36,0) rotate(28)"><use href="#hx-leg"/></g>
-        <g transform="translate(34,4) rotate(-24) scale(-1,1)"><use href="#hx-leg"/></g>
-        <g transform="translate(-58,-44) rotate(50)"><use href="#hx-arm"/></g>
-        <g transform="translate(10,-48) rotate(14)"><use href="#hx-torso"/></g>
-        <g transform="translate(22,-144) rotate(8) scale(1.06)"><use href="#hx-head"/></g>
-        <path d="M56,-48 L-28,-76 L14,-50 L-36,-38 L14,-26 L-18,-6 L60,-28 Z" fill="#45b8ff" opacity="0.72"/>
-        <g transform="translate(62,-44) rotate(-90)">
-          <g transform="translate(4,44) rotate(180) scale(0.9)"><use href="#hx-lance"/></g>
-          <use href="#hx-arm"/>
-        </g>
+      <g transform="translate(198,370)">
+        <!-- Iconic TV-Drama Two-Handed Meteor Spear Charging Lunge (压低重心、双手平举流星枪直刺冲锋!) -->
+        <g transform="translate(-52,6) rotate(36)"><use href="#hx-leg"/></g>
+        <g transform="translate(38,10) rotate(-34) scale(-1,1)"><use href="#hx-leg"/></g>
+        <!-- Hydro slipstream ribbons rushing back off armor -->
+        <path d="M40,-68 L-74,-86 L-18,-56 L-96,-44 L-16,-30 L-70,-6 L48,-24 Z" fill="#38b6ff" opacity="0.56"/>
+        <path d="M56,-56 L-42,-66 L4,-44 L-58,-34 L12,-24 L62,-32 Z" fill="#e8fbff" opacity="0.72"/>
+        <!-- Rear arm braced tightly on back grip of spear -->
+        <g transform="translate(-32,-38) rotate(-68)"><use href="#hx-arm"/></g>
+        <!-- Low aggressive charging torso & focused rhino helmet -->
+        <g transform="translate(16,-42) rotate(25)"><use href="#hx-torso"/></g>
+        <g transform="translate(34,-134) rotate(15) scale(1.06)"><use href="#hx-head"/></g>
+        <!-- Horizontal leveled Meteor Spear protruding boldly forward + spiraling hydro-drill tip cone -->
+        <g transform="translate(106,-30) rotate(90) scale(0.98)"><use href="#hx-lance"/></g>
+        <path d="M170,-58 C222,-54 274,-42 308,-30 C274,-18 222,-6 170,-2 C196,-18 196,-42 170,-58 Z" fill="#45c8ff" opacity="0.74"/>
+        <path d="M196,-44 C236,-40 278,-35 312,-30 C278,-25 236,-20 196,-16 C214,-24 214,-36 196,-44 Z" fill="#ffffc2" opacity="0.9"/>
+        <ellipse cx="222" cy="-30" rx="14" ry="34" fill="none" stroke="#e8fbff" stroke-width="4" opacity="0.82"/>
+        <ellipse cx="256" cy="-30" rx="10" ry="24" fill="none" stroke="#ffe866" stroke-width="3.5" opacity="0.88"/>
+        <!-- Front gauntlet locked onto fore-shaft -->
+        <g transform="translate(62,-36) rotate(-86)"><use href="#hx-arm"/></g>
       </g>`,
     ult: `
-      <g transform="translate(240,362)">
-        <g transform="translate(-26,4) rotate(10)"><use href="#hx-leg"/></g>
-        <g transform="translate(26,4) rotate(-12) scale(-1,1)"><use href="#hx-leg"/></g>
-        <g transform="translate(-58,-42) rotate(18)"><use href="#hx-arm"/></g>
-        <g transform="translate(60,-56) rotate(-120)">
-          <g transform="translate(4,40) rotate(120) scale(0.84)"><use href="#hx-lance"/></g>
-          <use href="#hx-arm"/>
-        </g>
-        <g transform="translate(0,-50) rotate(-3)"><use href="#hx-torso"/></g>
-        <g transform="translate(2,-150) rotate(-3) scale(1.06)"><use href="#hx-head"/></g>
+      <g transform="translate(226,364)">
+        <!-- Heroic Meteor Spear Raised Charge Pose before 狂瀑扎 Lunge! -->
+        <g transform="translate(-32,4) rotate(18)"><use href="#hx-leg"/></g>
+        <g transform="translate(30,6) rotate(-18) scale(-1,1)"><use href="#hx-leg"/></g>
+        <g transform="translate(-52,-42) rotate(-42)"><use href="#hx-arm"/></g>
+        <g transform="translate(4,-48) rotate(8)"><use href="#hx-torso"/></g>
+        <g transform="translate(10,-148) rotate(4) scale(1.06)"><use href="#hx-head"/></g>
+        <!-- Spear held high-forward diagonally charging golden-water energy -->
+        <g transform="translate(76,-64) rotate(56) scale(0.94)"><use href="#hx-lance"/></g>
+        <g transform="translate(58,-50) rotate(-112)"><use href="#hx-arm"/></g>
       </g>`
   };
 

@@ -28,9 +28,9 @@
       dashCd: 1.12,
       energyGainMult: 1.00,
       skills: {
-        dash:  { name: '腾空虎跃', sub: 'Space · 抛物线跃砸聚怪' },
+        dash:  { name: '腾空虎跃', sub: 'Space · 轻盈高跃越弹聚怪' },
         e:     { name: '裂地爪扑撕', sub: 'E / 右键 · 疾扑拉扯破甲' },
-        q:     { name: '裂地掌坠砸', sub: 'Q · 跃空三层地裂岩波' },
+        q:     { name: '裂地掌震波', sub: 'Q · 扎马轰地前冲岩刺波' },
         ult:   { name: '裂地劈 · 必杀', sub: 'R · 贯穿地裂岩柱峡谷' }
       }
     },
