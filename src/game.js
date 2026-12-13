@@ -2031,6 +2031,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `u-card rarity-${item.rarity}`;
+      btn.dataset.element = item.element || (item.isRisk ? 'risk' : 'neutral');
       const rankLabel = item.isEvolution ? '进化突破' : item.isRisk ? '风险契约' : `LV.${curRank} → ${curRank + 1}`;
       const actionLabel = state.banishMode ? '点击永久排除此卡' : '选择强化';
       const hints = Upgrades.getCardSynergyHints ? Upgrades.getCardSynergyHints(item, state.build, heroCfg().element, state.heroId) : [];
