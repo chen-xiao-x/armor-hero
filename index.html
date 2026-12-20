@@ -7,9 +7,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>铠甲勇士 · 影界突围 | 3D 五行动作肉鸽</title>
+  <title>铠甲勇士 · 影界突围 | 3D 乾坤转轮动作肉鸽</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23d9262e'/%3E%3Cpolygon points='5,10 16,14 27,10 23,20 16,24 9,20' fill='%231e80ff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/qiankun.css">
   <script src="vendor/three.js" defer></script>
   <script src="src/audio.js" defer></script>
   <script src="src/vfx.js" defer></script>
@@ -19,6 +20,7 @@
   <script src="src/world.js" defer></script>
   <script src="src/armor-roster.js" defer></script>
   <script src="src/armor-extra.js" defer></script>
+  <script src="src/armor-emperor.js" defer></script>
   <script src="src/sprites.js" defer></script>
   <script src="src/upgrades.js" defer></script>
   <script src="src/events.js" defer></script>
@@ -43,6 +45,8 @@
             <div class="meter meter-thin"><div id="xp-fill" class="meter-fill xp"></div></div>
             <div class="bar-row energy-row"><span>必杀帖能量</span><span id="energy-text">35%</span></div>
             <div class="meter energy-meter"><div id="energy-fill" class="meter-fill energy"></div></div>
+            <div class="bar-row solar-row"><span id="solar-label">太阳光影</span><span id="solar-text">50%</span></div>
+            <div class="meter solar-meter"><div id="solar-fill" class="meter-fill solar"></div></div>
           </div>
         </div>
         <button id="btn-control-mode" class="control-switch" type="button" title="按 Tab 实时切换自动与手动挥刀">
@@ -50,8 +54,7 @@
           <span id="control-mode-label">操控：自动挥刀</span>
           <kbd>Tab</kbd>
         </button>
-        <button id="wuxing-bar" class="wuxing-bar" type="button" title="点击查看五行相生共鸣配方与进度" aria-label="五行光影计数（点击查看共鸣配方）"></button>
-        <div id="build-strip" class="build-strip" aria-label="本局武装构筑"></div>
+        <div id="fusion-bar" class="fusion-bar" aria-label="双轨技能连携状态"></div>
       </div>
 
       <div class="center-stack">
@@ -59,7 +62,12 @@
           <strong id="clock-time">00:00</strong>
           <span id="clock-meta">波次 1 · 150s 黑魔兽 · 杀 0</span>
         </div>
-        <!-- Boss HP Bar (visible when Black Demon Beast descends) -->
+        <!-- ERP Top Short Comm Strip (美真 / 神山老人 剧情短通讯，不挡操作) -->
+        <div id="erp-comm-bar" class="erp-comm-bar" hidden aria-live="polite">
+          <span id="erp-comm-speaker" class="erp-comm-speaker">美真 · ERP</span>
+          <span id="erp-comm-text" class="erp-comm-text"></span>
+        </div>
+        <!-- Boss HP Bar (visible when Boss descends) -->
         <div id="boss-hud" class="boss-hud" hidden>
           <div class="boss-row"><strong id="boss-name">黑魔兽 · 终极异能兽</strong><span id="boss-state-tag">降临战场</span></div>
           <div class="boss-meter"><div id="boss-hp-fill" class="boss-hp-fill"></div></div>
@@ -100,7 +108,7 @@
         <strong id="erp-m-title">ERP 指令 · 坚守光影信标</strong>
         <span id="erp-m-timer">25s</span>
       </div>
-      <div id="erp-m-desc" class="erp-m-desc">进入青色光圈坚守 10 秒 · 奖：满能量 + 黄金强化</div>
+      <div id="erp-m-desc" class="erp-m-desc">进入青色光圈坚守 10 秒 · 奖：满能量 + 额外修炼</div>
       <div class="erp-m-bar">
         <div class="erp-m-track"><div id="erp-m-fill" class="erp-m-fill"></div></div>
         <small id="erp-m-prog">0 / 10</small>
@@ -126,6 +134,16 @@
         </div>
       </div>
     </div>
+
+    <!-- Bottom Qiankun Belt Wheel HUD (0-popup real-time 1/2/3 upgrade dock!) -->
+    <section id="qiankun-wheel" class="qiankun-wheel" aria-label="乾坤腰带转轮实时升阶">
+      <div class="qk-head">
+        <span class="qk-title">乾坤转轮</span>
+        <div id="qk-charge-pips" class="qk-charge-pips" title="光影晶能（最多暂存 3 颗）"></div>
+        <span id="qk-charge-hint" class="qk-charge-hint">充能中</span>
+      </div>
+      <div id="qk-tracks" class="qk-tracks"></div>
+    </section>
 
     <!-- Bottom Skill Deck (Desktop: 4 Cards | Mobile/Tablet: Right-Side Arc Circular Skill Wheel!) -->
     <nav class="skill-deck" aria-label="技能栏">
@@ -174,7 +192,8 @@
             </div>
           </div>
           <div class="start-util-btns">
-            <button id="btn-start-base" class="hud-btn" type="button">光影基地</button>
+            <button id="btn-start-skills" class="hud-btn is-gold-btn" type="button">神山武学树 <b id="lobby-stone-badge" class="stone-inline-badge">3石</b></button>
+            <button id="btn-start-base" class="hud-btn" type="button">魔灵图鉴</button>
             <button id="btn-start-studio" class="hud-btn" type="button">角色检视台</button>
           </div>
         </header>
@@ -221,18 +240,22 @@
               </div>
             </div>
             <div class="start-group">
-              <div class="start-label" data-step="02">出击战场</div>
-              <div id="arena-select-strip" class="arena-select-strip" role="radiogroup" aria-label="选择特摄战场"></div>
+              <div class="start-label" data-step="02">选择出击地图</div>
+              <div id="arena-select-strip" class="arena-select-strip arena-grid-4" role="radiogroup" aria-label="选择出击地图"></div>
             </div>
-            <div class="start-group">
+            <div class="start-group" id="mode-select-group">
               <div class="start-label" data-step="03">战斗模式</div>
               <div id="mode-select-row" class="mode-select-row" role="radiogroup" aria-label="选择战斗模式">
-                <button class="mode-pill is-selected" type="button" data-run-mode="standard"><strong>章节战役</strong><span>150s 封印章节首领</span></button>
-                <button class="mode-pill" type="button" data-run-mode="bossrush"><strong>Boss 车轮战</strong><span>3 连战 · 极速成型</span></button>
+                <button class="mode-pill is-selected" type="button" data-run-mode="standard"><strong>章节战役</strong><span>150s 封印首领</span></button>
+                <button class="mode-pill" type="button" data-run-mode="bossrush"><strong>Boss 车轮战</strong><span>3 晶开局连战</span></button>
                 <button class="mode-pill" type="button" data-run-mode="endless"><strong>无尽影潮</strong><span>首领轮换刷石</span></button>
               </div>
             </div>
-            <div class="start-group">
+            <div class="start-group" id="trial-tier-group" hidden>
+              <div class="start-label" data-step="03">神山试炼境界（独立特训地图）</div>
+              <div id="trial-tier-row" class="diff-select-row" role="radiogroup" aria-label="选择神山试炼境界"></div>
+            </div>
+            <div class="start-group" id="diff-select-group">
               <div class="start-label" data-step="04">难度档位</div>
               <div id="diff-select-row" class="diff-select-row" role="radiogroup" aria-label="选择难度档位"></div>
             </div>
@@ -242,6 +265,7 @@
 
         <div class="start-key-strip" aria-label="键鼠快捷键">
           <span><kbd>WASD</kbd> 移动</span>
+          <span><kbd>1 / 2 / 3</kbd> 拧乾坤转轮</span>
           <span><kbd>Space</kbd> 瞬步</span>
           <span><kbd>E / 右键</kbd> 副武装</span>
           <span><kbd>Q</kbd> 破招</span>
@@ -252,36 +276,12 @@
       </div>
     </section>
 
-    <!-- Level-Up / Chest 3-Choice Upgrade Overlay (PokéBonk-style Evolution Cards) -->
-    <section id="upgrade-overlay" class="overlay-backdrop" hidden aria-labelledby="upgrade-title">
-      <div class="upgrade-modal">
-        <div class="upgrade-head">
-          <div>
-            <h2 id="upgrade-title">光影觉醒 · 选择武装强化</h2>
-            <p id="upgrade-sub" class="modal-lead">战斗已暂停，按 1 / 2 / 3 或点击卡片获取强化，凑齐前置可触发「武装进化」与「五行相生共鸣」！</p>
-          </div>
-          <div class="upgrade-head-right">
-            <button id="btn-upgrade-recipes" class="hud-btn" type="button">五行配方</button>
-            <span id="upgrade-level-badge" class="level-badge">LV.2</span>
-          </div>
-        </div>
-        <div id="upgrade-cards" class="upgrade-cards"></div>
-        <div class="upgrade-foot">
-          <div class="upgrade-foot-left">
-            <button id="btn-banish-mode" class="btn-secondary btn-banish" type="button">封印滤卡（剩 2 次）</button>
-            <button id="btn-skip-upgrade" class="btn-secondary" type="button">跳过（+18血 / +25%能）</button>
-          </div>
-          <button id="btn-reroll" class="btn-secondary" type="button">重抽一次（剩 1 次）</button>
-        </div>
-      </div>
-    </section>
-
     <!-- Pause & Live Combat Stats Overlay -->
     <section id="pause-overlay" class="overlay-backdrop" hidden aria-labelledby="pause-title">
       <div class="modal-box pause-modal">
         <div class="pause-head">
           <div>
-            <h2 id="pause-title">战斗暂停 · 实时战力面板</h2>
+            <h2 id="pause-title">战斗暂停 · 实时战力与乾坤连携</h2>
             <p id="pause-meta" class="modal-lead"></p>
           </div>
           <button id="btn-pause-resume-x" class="hud-btn" type="button">继续 (Esc)</button>
@@ -290,12 +290,12 @@
         <div id="pause-stats-grid" class="pause-stats-grid" aria-label="实时战力属性"></div>
 
         <div class="pause-section">
-          <h3>五行相生共鸣进度</h3>
+          <h3>乾坤转轮 · 双轨技能连携融合</h3>
           <div id="pause-recipes-grid" class="recipe-grid"></div>
         </div>
 
         <div class="pause-section">
-          <h3>本局已装备武装</h3>
+          <h3>本命轨道与实战指引</h3>
           <div id="pause-build-list" class="pause-build-list"></div>
         </div>
 
@@ -309,65 +309,6 @@
           <button id="btn-pause-resume" class="btn-primary" type="button">继续突围</button>
           <button id="btn-pause-restart" class="btn-secondary" type="button">重新开局</button>
           <button id="btn-pause-menu" class="btn-secondary" type="button">返回选人界面</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- WuXing Resonance & Evolution Recipe Reference Modal -->
-    <section id="recipe-overlay" class="overlay-backdrop" hidden aria-labelledby="recipe-title">
-      <div class="modal-box recipe-modal">
-        <div class="pause-head">
-          <div>
-            <h2 id="recipe-title">五行相生共鸣与超进化配方</h2>
-            <p class="modal-lead">每张非进化五行帖都会增加对应元素层数；凑齐相生配方或本命武装 Lv.2 后，下次升级即高概率刷出金色进化/共鸣卡！</p>
-          </div>
-          <button id="btn-recipe-close" class="hud-btn" type="button">关闭</button>
-        </div>
-        <div id="recipe-wuxing-summary" class="recipe-wuxing-summary"></div>
-        <div class="pause-section">
-          <h3>五大五行相生共鸣</h3>
-          <div id="recipe-modal-grid" class="recipe-grid"></div>
-        </div>
-        <div class="pause-section">
-          <h3 id="recipe-evo-title">当前铠甲武装超进化</h3>
-          <div id="recipe-evo-grid" class="recipe-grid"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 神山老人「光影试炼碑」二选一弹窗 -->
-    <section id="shrine-overlay" class="overlay-backdrop" hidden aria-labelledby="shrine-title">
-      <div class="modal-box shrine-modal">
-        <div class="shrine-head">
-          <span class="shrine-emblem" aria-hidden="true">太极</span>
-          <div>
-            <h2 id="shrine-title">神山老人 · 光影试炼碑</h2>
-            <p class="modal-lead">先祖光影基因浮现于眼前——你可迎战高危武学试炼以换取双倍强卡，或领受洗礼重整状态。</p>
-          </div>
-        </div>
-        <div class="shrine-choices">
-          <button id="btn-shrine-trial" class="shrine-card is-trial" type="button">
-            <span class="shrine-tag">⚔️ 高风险高回报</span>
-            <h3>接受神山武学试炼</h3>
-            <p>立即召唤一队强化试炼异能兽，26 秒内全歼即获胜！</p>
-            <div class="u-pills">
-              <span class="u-pill tone-gold">★ 2 连黄金三选一</span>
-              <span class="u-pill tone-pos">+1 魔灵石</span>
-              <span class="u-pill tone-neg">强敌围攻</span>
-            </div>
-            <div class="u-pick"><span>开启试炼</span><kbd>1</kbd></div>
-          </button>
-          <button id="btn-shrine-bless" class="shrine-card is-bless" type="button">
-            <span class="shrine-tag">✨ 稳健续航</span>
-            <h3>领受神山光影洗礼</h3>
-            <p>汲取太极石碑柔和光能，瞬间重整铠甲状态继续突围。</p>
-            <div class="u-pills">
-              <span class="u-pill tone-pos">恢复 60% 强度</span>
-              <span class="u-pill tone-el">+50% 必杀能量</span>
-              <span class="u-pill tone-gold">重抽次数 +1</span>
-            </div>
-            <div class="u-pick"><span>接受洗礼</span><kbd>2</kbd></div>
-          </button>
         </div>
       </div>
     </section>
@@ -393,27 +334,27 @@
       </div>
     </section>
 
-    <!-- Light-Shadow Base & Shadow Stone Bestiary Modal -->
+    <!-- Light-Shadow Base & Shenshan Visual Martial Skill Tree Modal (Single Currency: 魔灵石) -->
     <section id="base-overlay" class="overlay-backdrop" hidden aria-labelledby="base-title">
-      <div class="base-modal">
+      <div class="base-modal base-modal-wide">
         <div class="base-head">
           <div>
-            <h2 id="base-title">ERP 光影基地 · 魔灵石图鉴与天赋</h2>
-            <p class="modal-lead">每局封印精英异能兽、黑魔兽或达成清怪里程碑都会入库「魔灵石」，用于永久强化全铠甲与解锁新特摄战场。</p>
+            <h2 id="base-title">ERP 光影基地 · 神山武学树</h2>
+            <p class="modal-lead">全游戏统一消耗「魔灵石」点亮武学脉络，随时免费一键洗点全额退石；通关神山云海练武台解锁高阶境界。</p>
           </div>
           <div class="base-right">
-            <span class="stone-pill">魔灵石 <strong id="base-stones">2</strong></span>
+            <span class="stone-pill">魔灵石 <strong id="base-stones">3</strong></span>
             <button id="btn-base-close" class="hud-btn" type="button">返回</button>
           </div>
         </div>
         <div class="base-tabs" role="tablist">
-          <button class="tab-pill is-active" type="button" data-base-tab="bestiary">魔灵石图鉴</button>
-          <button class="tab-pill" type="button" data-base-tab="talents">光影天赋强化</button>
-          <button class="tab-pill" type="button" data-base-tab="arenas">特摄战场切换</button>
+          <button class="tab-pill is-active" type="button" data-base-tab="talents">神山武学树</button>
+          <button class="tab-pill" type="button" data-base-tab="bestiary">魔灵石图鉴</button>
+          <button class="tab-pill" type="button" data-base-tab="arenas">出击地图</button>
         </div>
         <div id="base-records-bar" class="base-records-bar"></div>
-        <div id="base-panel-bestiary" class="base-grid bestiary-grid"></div>
-        <div id="base-panel-talents" class="base-grid talents-grid" hidden></div>
+        <div id="base-panel-talents" class="skill-tree-panel"></div>
+        <div id="base-panel-bestiary" class="base-grid bestiary-grid" hidden></div>
         <div id="base-panel-arenas" class="base-grid arenas-grid" hidden></div>
       </div>
     </section>
@@ -422,7 +363,7 @@
     <aside id="studio-drawer" class="studio-drawer" hidden aria-label="角色检视与换图台">
       <div>
         <h2>角色检视与换图台</h2>
-        <p class="studio-desc">在真实 48° 战斗镜头下核对 Q 版炎龙与影界领主比例。以后用 AI 画出的透明背景 Q 版 PNG 也能直接拖进来实时上镜。</p>
+        <p class="studio-desc">在真实 48° 战斗镜头下核对 HD-2D 立体阴影、背光描边与六铠甲比例；也可拖入透明 PNG 实时替换姿势立绘。</p>
         <a class="btn-secondary studio-reference-link" href="refs/armor-hero-1/index.html" target="_blank" rel="noopener">原作多视角图库 · 地虎 / 雪獒 / 异能兽 ↗</a>
       </div>
 
@@ -434,6 +375,7 @@
           <button class="chip-btn" type="button" data-studio-hero="heixi">黑犀侠</button>
           <button class="chip-btn" type="button" data-studio-hero="dihu">地虎侠</button>
           <button class="chip-btn" type="button" data-studio-hero="xueao">雪獒侠</button>
+          <button class="chip-btn" type="button" data-studio-hero="emperor">帝皇侠</button>
         </div>
       </div>
 

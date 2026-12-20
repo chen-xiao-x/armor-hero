@@ -5,17 +5,17 @@
 
   // ---- 1. Hard Balance Caps (transparently surfaced in Pause Live Stats Panel) ----
   const CAPS = {
-    power: 3.2,
-    hasteFloor: 0.58,
-    area: 1.75,
-    damageReduction: 0.70,
-    shieldCdFloor: 6.0,
+    power: 3.4,
+    hasteFloor: 0.54,
+    area: 1.85,
+    damageReduction: 0.72,
+    shieldCdFloor: 5.5,
     shieldAbsorbBase: 45,
     shieldAbsorbPerRank: 15
   };
 
-  // ---- 2. Five-Hero Innate 3-Tier Elemental Passives (Inspired by poke-survivors PassiveSystem) ----
-  // Auto-awakens at LV.1 (Tier 1) -> LV.5 (Tier 2) -> LV.9 (Tier 3)!
+  // ---- 2. Five-Hero + Emperor Innate 3-Tier Elemental Passives ----
+  // Auto-awakens at LV.1 (Tier 1) -> LV.4 (Tier 2) -> LV.7 (Tier 3)!
   const HERO_PASSIVES = {
     yanlong: {
       name: '灼魂 · 烈焰',
@@ -76,65 +76,102 @@
         '2阶：重击【感电】敌人必引爆 2 敌连锁金雷',
         '3阶：击杀【感电】敌人劈落九霄天雷'
       ]
+    },
+    emperor: {
+      name: '五行归一 · 帝皇光域',
+      element: 'light',
+      color: '#fff08a',
+      statusKey: 'burn',
+      statusLabel: '极光',
+      tiers: [
+        '终极：三段五行极光剑气、常驻 35% 霸体减伤、五圣必杀时停裁决',
+        '终极：三段五行极光剑气、常驻 35% 霸体减伤、五圣必杀时停裁决',
+        '终极：三段五行极光剑气、常驻 35% 霸体减伤、五圣必杀时停裁决'
+      ]
     }
   };
 
   function getPassiveTier(level) {
-    if (level >= 9) return 3;
-    if (level >= 5) return 2;
+    if (level >= 7) return 3;
+    if (level >= 4) return 2;
     return 1;
   }
 
   function getHeroPassive(heroId, level = 1) {
     const def = HERO_PASSIVES[heroId] || HERO_PASSIVES.yanlong;
-    const tier = getPassiveTier(level);
+    const tier = heroId === 'emperor' ? 3 : getPassiveTier(level);
     return { ...def, tier, activeDesc: def.tiers[tier - 1] };
   }
 
-  // ---- 3. Unified CombatStats Calculator (Single Source of Truth for ALL Weapons & Skills!) ----
+  // ---- 3. Unified CombatStats Calculator (Wheel + Solar Overclock + Shenshan Skill Tree + Smooth Auto-Level!) ----
   function computeStats(heroCfg, build, state, talentBonuses, comboTier) {
     const b = build;
     const p = state.player;
-    const hid = state.heroId;
+    const tb = talentBonuses || {};
+    const hid = state.emperorActive ? 'emperor' : state.heroId;
     const tier = getPassiveTier(state.level);
-    const passiveDr = (hid === 'heixi' && tier >= 2) ? 0.08 : 0;
+    const passiveDr = (hid === 'heixi' && tier >= 2) ? 0.08 : (hid === 'emperor' ? 0.35 : 0);
 
-    // 1) Power multiplier (scales basic, E, Q, R, passive weapons & status explosions!)
-    const rawPower = (b.powerMult || 1.0) * (talentBonuses.damageMult || 1.0) * (b.riskDmgMult || 1.0);
+    // Smooth auto-level baseline scaling (no stat cards needed!)
+    const levelPower = 1 + Math.max(0, (state.level || 1) - 1) * 0.055;
+
+    // Solar Overclock (晨曦超频: positive reward when Solar >= threshold, never forces de-transform!)
+    const ocThreshold = tb.overclockThreshold || 70;
+    const isOverclocked = state.emperorActive || ((state.solar || 0) >= ocThreshold);
+    const ocPower = state.emperorActive ? 1.42 : (isOverclocked ? 1.18 : 1.0);
+    const ocHaste = state.emperorActive ? 0.80 : (isOverclocked ? 0.87 : 1.0);
+
+    // 1) Power multiplier (scales basic, E, Q, R, passive weapons & fusions!)
+    const rawPower =
+      (b.powerMult || 1.0) *
+      levelPower *
+      ocPower *
+      (tb.damageMult || 1.0) *
+      (b.riskDmgMult || 1.0);
     const power = Math.min(CAPS.power, rawPower);
 
     // 2) Basic slash mastery multiplier
-    const slashPower = Math.min(2.4, b.slashDamage || 1.0);
+    const slashPower = Math.min(2.6, (b.slashDamage || 1.0) * (state.emperorActive ? 1.25 : 1.0));
 
     // 3) Global Haste / Cooldown multiplier (lower = faster)
     const rawHaste =
       (comboTier ? comboTier.hasteMult : 1.0) *
+      ocHaste *
       (b.hasteMult || 1.0) *
       (b.bladeArc >= 3 ? 0.86 : 1.0) *
       (b.woodWind >= 2 ? 0.88 : 1.0) *
-      (b.resWoodFire ? 0.84 : 1.0) *
-      (b.resWaterWood ? 0.85 : 1.0) *
       (b.riskHasteMult || 1.0);
     const haste = Math.max(CAPS.hasteFloor, rawHaste);
 
     // 4) Skill Cooldown multiplier
-    const cdMult = Math.max(0.52, (b.hasteMult || 1.0) * (b.riskCdMult || 1.0));
+    const cdMult = Math.max(0.50, (b.hasteMult || 1.0) * (b.riskCdMult || 1.0) * (b.skillCdMult || 1.0));
 
-    // 5) Area / Range multiplier (scales slashes, pillars, rings, fissures, whirlwinds!)
-    const rawArea = (b.areaMult || 1.0);
+    // 5) Area / Range multiplier
+    const rawArea = (b.areaMult || 1.0) * (tb.areaMult || 1.0) * (state.emperorActive ? 1.28 : 1.0);
     const area = Math.min(CAPS.area, rawArea);
 
     // 6) Move speed
     const windBonus = hid === 'fengying' ? (p.windStacks || 0) * 0.04 : 0;
-    const moveSpeed = heroCfg.speed * (1 + (b.woodWind || 0) * 0.1 + (b.resWaterWood ? 0.18 : 0) + windBonus) * (b.riskMoveMult || 1.0);
+    const moveSpeed =
+      heroCfg.speed *
+      (1 + (b.woodWind || 0) * 0.1 + windBonus) *
+      (b.riskMoveMult || 1.0) *
+      (b.moveMult || 1.0) *
+      (tb.moveMult || 1.0) *
+      (state.emperorActive ? 1.15 : 1.0);
 
-    // 7) Crit chance
+    // 7) Crit chance (with Zen Crit Burst & Grandmaster Xueao!)
     const windCrit = hid === 'fengying' ? (p.windStacks || 0) * 0.04 : 0;
+    const zenGuaranteedCrit = (tb.zenCritBurst && (state.zenTimer > 0 || (state.zenSlowTimer || 0) > 0)) ? 1.0 : 0;
+    const gmXueaoCrit = tb.gmXueao ? 0.20 : 0;
     const critChance = clamp(
-      (b.metalThunder >= 2 ? 0.35 : b.metalThunder >= 1 ? 0.2 : 0) +
+      (b.metalThunder >= 2 ? 0.35 : b.metalThunder >= 1 ? 0.20 : 0) +
       (b.riskCritBonus || 0) +
       (b.bonusCrit || 0) +
-      windCrit,
+      windCrit +
+      gmXueaoCrit +
+      zenGuaranteedCrit +
+      (state.emperorActive ? 0.35 : 0),
       0, 1
     );
 
@@ -143,14 +180,18 @@
     const damageReduction = clamp(rawDr, 0, CAPS.damageReduction);
 
     // 9) Energy gain & Magnet
+    const ocEnergy = isOverclocked ? (tb.gmYanlong ? 1.35 : 1.12) : 1.0;
+    const gmXueaoEnergy = tb.gmXueao ? 1.25 : 1.0;
     const energyMult =
       (heroCfg.energyGainMult || 1.0) *
-      (talentBonuses.energyMult || 1.0) *
+      (tb.energyMult || 1.0) *
       (comboTier ? comboTier.energyMult : 1.0) *
       (b.riskEnergyMult || 1.0) *
-      (1 + (b.metalThunder >= 3 ? 0.2 : 0) + (b.resFireEarth ? 0.15 : 0));
+      ocEnergy *
+      gmXueaoEnergy *
+      (1 + (b.metalThunder >= 3 ? 0.2 : 0));
 
-    const magnetR = 5.4 + (b.woodWind || 0) * 1.1 + (talentBonuses.bonusMagnet || 0);
+    const magnetR = 5.6 + (b.woodWind || 0) * 1.1 + (tb.bonusMagnet || 0);
 
     return {
       power,
@@ -169,7 +210,10 @@
       drCapped: rawDr >= CAPS.damageReduction - 0.001,
       energyMult,
       magnetR,
-      passiveTier: tier
+      passiveTier: tier,
+      isOverclocked,
+      overclockThreshold: ocThreshold,
+      fusionMult: tb.fusionMult || 1.0
     };
   }
 
@@ -180,23 +224,16 @@
       this.cells = new Map();
     }
 
-    clear() {
-      this.cells.clear();
-    }
+    clear() { this.cells.clear(); }
 
-    _key(cx, cz) {
-      return ((cx + 512) << 11) | (cz + 512);
-    }
+    _key(cx, cz) { return ((cx + 512) << 11) | (cz + 512); }
 
     insert(entity) {
       const cx = Math.floor(entity.x / this.cellSize);
       const cz = Math.floor(entity.z / this.cellSize);
       const k = this._key(cx, cz);
       let bucket = this.cells.get(k);
-      if (!bucket) {
-        bucket = [];
-        this.cells.set(k, bucket);
-      }
+      if (!bucket) { bucket = []; this.cells.set(k, bucket); }
       bucket.push(entity);
     }
 
@@ -222,15 +259,13 @@
     skillQ:    { label: 'Q 封印重技', color: '#fbbf24' },
     skillR:    { label: 'R 必杀光帖', color: '#f43f5e' },
     passive:   { label: '被动/副武',  color: '#34d399' },
-    element:   { label: '五行/异常',  color: '#c084fc' }
+    element:   { label: '连携/异常',  color: '#c084fc' }
   };
 
   function createDamageTracker() {
     const totals = { basic: 0, skillE: 0, skillQ: 0, skillR: 0, passive: 0, element: 0 };
     return {
-      reset() {
-        for (const k of Object.keys(totals)) totals[k] = 0;
-      },
+      reset() { for (const k of Object.keys(totals)) totals[k] = 0; },
       record(source, amount) {
         if (!amount || amount <= 0) return;
         const key = totals[source] !== undefined ? source : 'basic';

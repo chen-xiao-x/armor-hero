@@ -9,6 +9,7 @@ $requiredFiles = @(
     'index.html',
     'vendor\three.js',
     'src\style.css',
+    'src\qiankun.css',
     'src\audio.js',
     'src\vfx.js',
     'src\combat-system.js',
@@ -17,6 +18,7 @@ $requiredFiles = @(
     'src\world.js',
     'src\armor-roster.js',
     'src\armor-extra.js',
+    'src\armor-emperor.js',
     'src\sprites.js',
     'src\upgrades.js',
     'src\events.js',
@@ -39,7 +41,7 @@ if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force 
 New-Item -ItemType Directory -Path (Join-Path $outDir 'src') -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $outDir 'vendor') -Force | Out-Null
 
-# Copy the 9 runtime files
+# Copy the runtime files
 $totalBytes = 0
 foreach ($rel in $requiredFiles) {
     $srcPath = Join-Path $root $rel

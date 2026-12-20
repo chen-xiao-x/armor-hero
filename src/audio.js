@@ -327,7 +327,14 @@
   // ---- Layered Hero-Differentiated Tokusatsu Action SFX ----
   const sfx = {
     slash(stage = 0, heroId = 'yanlong') {
-      if (heroId === 'fengying') {
+      if (heroId === 'emperor') {
+        playNoise(0.1, 2200 + stage * 420, 0.058);
+        playTone(460 + stage * 130, 210, 0.11, 'triangle', 0.062);
+        playTone(920 + stage * 220, 1480 + stage * 180, 0.095, 'sine', 0.042, 0.012);
+        if (stage === 2) {
+          playTone(784, 1568, 0.16, 'triangle', 0.052, 0.025);
+        }
+      } else if (heroId === 'fengying') {
         playNoise(0.075, 2400 + stage * 420, 0.05);
         playTone(540 + stage * 110, 220, 0.075, 'sine', 0.042);
       } else if (heroId === 'heixi') {
@@ -346,7 +353,11 @@
       }
     },
     hit(heavy = false, heroId = 'yanlong') {
-      if (heroId === 'xueao') {
+      if (heroId === 'emperor') {
+        playTone(heavy ? 180 : 240, heavy ? 54 : 82, heavy ? 0.13 : 0.085, 'triangle', heavy ? 0.11 : 0.072);
+        playTone(heavy ? 1320 : 980, 520, 0.08, 'sine', 0.04);
+        playNoise(0.055, heavy ? 1100 : 1850, heavy ? 0.07 : 0.045);
+      } else if (heroId === 'xueao') {
         playTone(heavy ? 155 : 205, heavy ? 44 : 66, heavy ? 0.13 : 0.085, 'sawtooth', heavy ? 0.1 : 0.068);
         playTone(heavy ? 1120 : 880, 420, 0.06, 'triangle', 0.032);
         playNoise(0.055, heavy ? 920 : 1600, heavy ? 0.07 : 0.045);
@@ -359,7 +370,11 @@
       }
     },
     dash(heroId = 'yanlong') {
-      if (heroId === 'fengying') {
+      if (heroId === 'emperor') {
+        playNoise(0.13, 3200, 0.068);
+        playTone(580, 1680, 0.11, 'sine', 0.058);
+        playTone(1120, 420, 0.14, 'triangle', 0.055, 0.03);
+      } else if (heroId === 'fengying') {
         playNoise(0.11, 2900, 0.058);
         playTone(760, 290, 0.1, 'sine', 0.045);
       } else if (heroId === 'dihu') {
@@ -372,6 +387,36 @@
         playNoise(0.14, 2100, 0.065);
         playTone(460, 180, 0.12, 'sine', 0.04);
       }
+    },
+    emperorShield() {
+      [523, 659, 784, 1046].forEach((f, i) => playTone(f, f * 1.06, 0.24, 'sine', 0.052, i * 0.035));
+      playNoise(0.16, 2600, 0.05);
+    },
+    emperorLaser() {
+      playTone(1420, 420, 0.14, 'sawtooth', 0.05);
+      playTone(1880, 960, 0.12, 'sine', 0.048, 0.01);
+      playNoise(0.08, 3200, 0.045);
+    },
+    emperorSpear(idx = 0) {
+      const notes = [523, 587, 659, 784, 880];
+      const f = notes[idx % notes.length];
+      playTone(f * 2, f * 0.5, 0.2, 'sawtooth', 0.062);
+      playTone(145 + idx * 14, 42, 0.24, 'triangle', 0.105, 0.04);
+      playNoise(0.16, 1100 + idx * 240, 0.075, 0.03);
+    },
+    emperorFiveSaints(idx = 0) {
+      const notes = [523, 587, 659, 784, 1046];
+      const f = notes[idx % notes.length];
+      playTone(f, f * 1.25, 0.22, 'triangle', 0.068);
+      playTone(f * 1.5, f * 2.0, 0.18, 'sine', 0.052, 0.03);
+      playTone(170, 52, 0.22, 'sawtooth', 0.085, 0.02);
+      playNoise(0.15, 1400 + idx * 280, 0.068, 0.02);
+    },
+    emperorFinalSlash() {
+      playTone(180, 32, 0.62, 'sawtooth', 0.14);
+      playTone(1046, 523, 0.48, 'triangle', 0.085, 0.03);
+      [523, 659, 784, 1046, 1568].forEach((f, i) => playTone(f, f * 1.03, 0.42, 'sine', 0.046, 0.04 + i * 0.028));
+      playNoise(0.46, 980, 0.12);
     },
     perfectEvade() {
       playTone(680, 1180, 0.14, 'sine', 0.07);

@@ -28,10 +28,11 @@
 
   function getStats() {
     const s = Combat
-      ? Combat.computeStats(heroCfg(), state.build, state, Base.getTalentBonuses(save), getComboTier())
+      ? Combat.computeStats(heroCfg(), state.build, state, Base.getTalentBonuses(save, state.heroId), getComboTier())
       : {
           power: 1, slashPower: 1, haste: 1, cdMult: 1, area: 1, moveSpeed: heroCfg().speed,
-          critChance: 0, critMult: 1.75, damageReduction: 0, energyMult: 1, magnetR: 5.4, passiveTier: 1
+          critChance: 0, critMult: 1.75, damageReduction: 0, energyMult: 1, magnetR: 5.4, passiveTier: 1,
+          isOverclocked: false, overclockThreshold: 70, fusionMult: 1.0
         };
     if (fieldEvents) {
       const fb = fieldEvents.getBuffs();
@@ -39,6 +40,7 @@
       if (fb.moveMult !== 1) s.moveSpeed *= fb.moveMult;
       if (fb.hasteMult !== 1) s.haste = Math.max(0.45, s.haste * fb.hasteMult);
     }
+    if (s.cdMult !== undefined) s.cdMult *= state.build.skillCdMult || 1;
     return s;
   }
 
@@ -87,7 +89,12 @@
     bossSpawn() { if (Audio) Audio.sfx.bossSpawn(); },
     hurt() { if (Audio) Audio.sfx.hurt(); },
     slam() { if (Audio) Audio.sfx.slam(); },
-    victory() { if (Audio) Audio.sfx.victory(); }
+    victory() { if (Audio) Audio.sfx.victory(); },
+    emperorShield() { if (Audio && Audio.sfx.emperorShield) Audio.sfx.emperorShield(); },
+    emperorLaser() { if (Audio && Audio.sfx.emperorLaser) Audio.sfx.emperorLaser(); },
+    emperorSpear(idx = 0) { if (Audio && Audio.sfx.emperorSpear) Audio.sfx.emperorSpear(idx); },
+    emperorFiveSaints(idx = 0) { if (Audio && Audio.sfx.emperorFiveSaints) Audio.sfx.emperorFiveSaints(idx); },
+    emperorFinalSlash() { if (Audio && Audio.sfx.emperorFinalSlash) Audio.sfx.emperorFinalSlash(); }
   };
 
   function syncAudioButtons() {
@@ -136,14 +143,25 @@
 
   const sprites = Sprites.buildAll();
 
-  // ---- Dynamic 3-Theme Open-World 3D Arena Builder (via src/world.js!) ----
+  // ---- Dynamic 4-Theme Open-World 3D Arena Builder (3 Story Chapters + Standalone Shenshan Cloud-Sea Arena!) ----
   let arena = null;
-  function switchArena(arenaId) {
-    const cfg = Base.ARENAS.find(a => a.id === arenaId) || Base.ARENAS[0];
+  let currentArenaThemeId = null;
+  let shenshanNpcRig = null;
+  let shenshanNpcHalo = null;
+  function switchArena(arenaId, persist = true) {
+    const targetId = arenaId === 'virtual_room'
+      ? 'virtual_room'
+      : ((Base.ARENAS.find(a => a.id === arenaId) || Base.ARENAS[0]).id);
     if (arena && arena.dispose) arena.dispose();
-    arena = World.buildWorld(scene, renderer, hemiLight, moonLight, cfg.id);
-    save.selectedArena = cfg.id;
-    Base.writeSave(save);
+    arena = World.buildWorld(scene, renderer, hemiLight, moonLight, targetId);
+    currentArenaThemeId = targetId;
+    if (persist) {
+      save.selectedArena = targetId;
+      Base.writeSave(save);
+    }
+    if (shenshanNpcRig) {
+      shenshanNpcRig.root.visible = targetId === 'virtual_room' && state.trialStage !== 3;
+    }
   }
 
   switchArena(save.selectedArena || 'plaza');
@@ -157,16 +175,82 @@
     depthWrite: false
   });
 
-  function createBillboardRig(tex, height = 2.55, shadowRadius = 0.8) {
+  // ---- HD-2D Standee Rig (Real Pose-Silhouette Cast Shadow + 2.5D Edge Depth + Backlight Rim) ----
+  const ARENA_HD2D_LIGHT = {
+    plaza:        { sunX: 0.22, sunZ: -0.28, castOpacity: 0.30, tint: '#ffffff' },
+    harbor:       { sunX: -0.32, sunZ: 0.24, castOpacity: 0.34, tint: '#fff5e6' },
+    ruin:         { sunX: 0.24, sunZ: -0.22, castOpacity: 0.36, tint: '#f2ebff' },
+    virtual_room: { sunX: 0.08, sunZ: -0.26, castOpacity: 0.26, tint: '#f3fcff' }
+  };
+  function getArenaLightCfg() {
+    return ARENA_HD2D_LIGHT[currentArenaThemeId] || ARENA_HD2D_LIGHT.plaza;
+  }
+
+  function createBillboardRig(tex, height = 2.55, shadowRadius = 0.8, opts = {}) {
     const root = new T.Group();
     const shadow = new T.Mesh(shadowGeo, shadowMatBase.clone());
     shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = 0.025;
-    shadow.scale.set(shadowRadius, shadowRadius * 0.65, 1);
+    shadow.position.y = 0.024;
+    shadow.scale.set(shadowRadius, shadowRadius * 0.62, 1);
     root.add(shadow);
 
     const geo = new T.PlaneGeometry(height, height);
     geo.translate(0, height * 0.44, 0);
+
+    // 1. Real Projected Pose-Silhouette Cast Shadow on the 3D Arena Floor!
+    const castShadowMat = new T.MeshBasicMaterial({
+      map: tex,
+      color: '#070b16',
+      transparent: true,
+      alphaTest: 0.36,
+      opacity: 0.30,
+      side: T.DoubleSide,
+      depthWrite: false
+    });
+    const castShadow = new T.Mesh(geo, castShadowMat);
+    castShadow.rotation.x = -Math.PI / 2;
+    castShadow.position.set(0.18, 0.032, -0.22);
+    castShadow.scale.set(1, 0.56, 1);
+    root.add(castShadow);
+
+    // 2. Subtle 2.5D Sculpted Standee Depth Edge (eliminates paper-thin look during leans/turns)
+    let depthMesh = null;
+    let depthMat = null;
+    if (opts.standeeDepth) {
+      depthMat = new T.MeshBasicMaterial({
+        map: tex,
+        color: '#0a0f1c',
+        transparent: true,
+        alphaTest: 0.42,
+        opacity: 0.84,
+        side: T.DoubleSide
+      });
+      depthMesh = new T.Mesh(geo, depthMat);
+      depthMesh.rotation.x = -0.36;
+      depthMesh.position.set(-0.026, -0.012, -0.038);
+      root.add(depthMesh);
+    }
+
+    // 3. Dynamic Tokusatsu Backlight Rim Aura (pops cleanly against busy 3D arenas & VFX)
+    let rimMesh = null;
+    let rimMat = null;
+    if (opts.rimColor) {
+      rimMat = new T.MeshBasicMaterial({
+        map: tex,
+        color: opts.rimColor,
+        transparent: true,
+        alphaTest: 0.32,
+        opacity: opts.rimOpacity ?? 0.22,
+        blending: T.AdditiveBlending,
+        side: T.DoubleSide,
+        depthWrite: false
+      });
+      rimMesh = new T.Mesh(geo, rimMat);
+      rimMesh.rotation.x = -0.36;
+      rimMesh.position.set(0, 0.012, -0.056);
+      root.add(rimMesh);
+    }
+
     const mat = new T.MeshBasicMaterial({
       map: tex,
       transparent: true,
@@ -189,24 +273,71 @@
     });
     const flashMesh = new T.Mesh(geo, flashMat);
     flashMesh.rotation.x = -0.36;
-    flashMesh.position.z = 0.015;
+    flashMesh.position.z = 0.016;
     root.add(flashMesh);
 
     return {
-      root, sprite, flashMesh, shadow, mat, flashMat, geo, baseHeight: height,
+      root, sprite, flashMesh, depthMesh, rimMesh, castShadow, shadow,
+      mat, flashMat, depthMat, rimMat, castShadowMat, geo, baseHeight: height,
       setTexture(newTex) {
         if (mat.map !== newTex) {
           mat.map = newTex; mat.needsUpdate = true;
           flashMat.map = newTex; flashMat.needsUpdate = true;
+          castShadowMat.map = newTex; castShadowMat.needsUpdate = true;
+          if (depthMat) { depthMat.map = newTex; depthMat.needsUpdate = true; }
+          if (rimMat) { rimMat.map = newTex; rimMat.needsUpdate = true; }
         }
       },
+      setRimColor(hex) {
+        if (rimMat) rimMat.color.set(hex);
+      },
+      syncPose({ x = 0, y = 0, z = 0, sx = 1, sy = 1, rotX = -0.36, rotY = 0, rotZ = 0, flash = 0, rimOpacity = 0.2, jumpY = 0 }) {
+        const lcfg = getArenaLightCfg();
+        const airShrink = 1 / (1 + jumpY * 0.30);
+        mat.color.set(lcfg.tint);
+
+        sprite.position.set(x, y, z);
+        sprite.scale.set(sx, sy, 1);
+        sprite.rotation.set(rotX, rotY, rotZ);
+
+        flashMesh.position.set(x, y, z + 0.016);
+        flashMesh.scale.set(sx, sy, 1);
+        flashMesh.rotation.set(rotX, rotY, rotZ);
+        flashMat.opacity = flash;
+
+        if (depthMesh) {
+          depthMesh.position.set(x - 0.026 * (sx >= 0 ? 1 : -1), y - 0.012, z - 0.038);
+          depthMesh.scale.set(sx * 1.012, sy * 1.008, 1);
+          depthMesh.rotation.set(rotX, rotY, rotZ);
+        }
+        if (rimMesh && rimMat) {
+          rimMesh.position.set(x, y + 0.014, z - 0.056);
+          rimMesh.scale.set(sx * 1.052, sy * 1.042, 1);
+          rimMesh.rotation.set(rotX, rotY, rotZ);
+          rimMat.opacity = rimOpacity;
+        }
+
+        // Project real pose silhouette flat on the ground along arena sun vector!
+        const lift = 1 + jumpY * 0.55;
+        castShadow.position.set(x + lcfg.sunX * lift, 0.032, z + lcfg.sunZ * lift);
+        castShadow.scale.set(sx * airShrink, Math.abs(sy) * 0.56 * airShrink, 1);
+        castShadow.rotation.set(-Math.PI / 2, 0, -rotZ * 0.55 - lcfg.sunX * 0.35);
+        castShadowMat.opacity = lcfg.castOpacity * airShrink;
+      },
       dispose() {
-        geo.dispose(); mat.dispose(); flashMat.dispose(); shadow.material.dispose();
+        geo.dispose(); mat.dispose(); flashMat.dispose(); castShadowMat.dispose();
+        if (depthMat) depthMat.dispose();
+        if (rimMat) rimMat.dispose();
+        shadow.material.dispose();
       }
     };
   }
 
-  const heroRig = createBillboardRig(sprites.hero.idle, 2.55, 0.8);
+  const heroRig = createBillboardRig(sprites.hero.idle, 2.55, 0.8, {
+    standeeDepth: true,
+    rimColor: '#ff7b33',
+    rimOpacity: 0.24
+  });
   scene.add(heroRig.root);
 
   // Persistent 3D Rotating Fire Aura Ring (焚影护体火环 - visible when fire_aura unlocked)
@@ -229,6 +360,26 @@
   auraGroup.position.y = 0.09;
   auraGroup.visible = false;
   scene.add(auraGroup);
+
+  // Standalone Master Shenshan 3D NPC sitting on the North Cloud-Sea Jade Dais in virtual_room!
+  if (sprites.enemies && sprites.enemies.shenshan_master) {
+    shenshanNpcRig = createBillboardRig(sprites.enemies.shenshan_master.idle, 3.45, 1.25, {
+      standeeDepth: true,
+      rimColor: '#fde047',
+      rimOpacity: 0.24
+    });
+    shenshanNpcRig.root.position.set(0, 1.22, -23.5);
+    const haloGeo = new T.RingGeometry(1.5, 1.85, 36);
+    const haloMat = new T.MeshBasicMaterial({
+      color: '#fde047', transparent: true, opacity: 0.72, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    });
+    shenshanNpcHalo = new T.Mesh(haloGeo, haloMat);
+    shenshanNpcHalo.rotation.x = -Math.PI / 2;
+    shenshanNpcHalo.position.y = 0.08;
+    shenshanNpcRig.root.add(shenshanNpcHalo);
+    shenshanNpcRig.root.visible = currentArenaThemeId === 'virtual_room';
+    scene.add(shenshanNpcRig.root);
+  }
 
   // Dash-Cleave Ready Golden Halo
   const cleaveHalo = new T.Mesh(
@@ -352,6 +503,10 @@
   xueaoWhirlMesh.visible = false;
   scene.add(xueaoWhirlMesh);
 
+  // 3D Rotating Emperor Five-Element Taiji Aurora Shield Dome (帝皇 E · 五行太极极光护盾穹顶!)
+  const emperorDome = (Vfx && Vfx.createEmperorTaijiDome) ? Vfx.createEmperorTaijiDome() : null;
+  if (emperorDome) scene.add(emperorDome.group);
+
   // Manual-mode directional aim indicator
   const aimGroup = new T.Group();
   const aimArc = new T.Mesh(
@@ -372,7 +527,11 @@
   scene.add(aimGroup);
 
   // Studio comparison dummy (Boss or Brute!)
-  const studioDummy = createBillboardRig(sprites.enemies.boss.idle, 4.1, 1.4);
+  const studioDummy = createBillboardRig(sprites.enemies.boss.idle, 4.1, 1.4, {
+    standeeDepth: true,
+    rimColor: '#ff3b6b',
+    rimOpacity: 0.22
+  });
   studioDummy.root.position.set(2.8, 0, -1.1);
   studioDummy.sprite.scale.x = -1;
   studioDummy.flashMesh.scale.x = -1;
@@ -399,10 +558,48 @@
   const tidalWaves = [];   // 黑犀狂瀑扎推进巨浪
   const enemyBoomerangs = []; // 黑暗炎龙投出的往返暗影烈焰镖
   const enemyHazards = [];    // 界王兽喷吐的持续剧毒腐蚀地带
+  const fallingSpears = [];   // 帝皇 Q/R 从天贯地的 3D 五行圣枪（实战与检视台通用！）
+  const emperorSealFlights = []; // R 必杀帖由铠甲人向五行星位飞出（3D GLSL 全息符门）
+  const emperorDragonEffects = []; // 五行合一后的 3D 帝皇光龙虚影俯冲演出
+  const shaderVfxPool = []; // 托管 3D GLSL Shader 特效池（战戟虚影 / FBM 斩击弧 / 马赫锥 / SDF 符文环）
   const delayedEvents = []; // 帧同步定时事件队列（重开自动清空，杜绝泄露）
+  const studioDelayedEvents = []; // 角色检视台专属多段技能演出队列
 
-  function scheduleEvent(delay, fn) {
-    delayedEvents.push({ timer: delay, fn });
+  function addShaderVfx({ obj, geos = [], mats = [], life = 0.5, update = null }) {
+    scene.add(obj);
+    shaderVfxPool.push({ obj, geos, mats, age: 0, life, update });
+  }
+
+  function spawnEmperorRunicRing(x, z, startRadius, endRadius, color = '#f5b82e', life = 0.45, order = 5.0, y = 0.10, normalBlend = true) {
+    if (!Vfx || !Vfx.createRunicRingMaterial) {
+      spawnRingVfx(x, z, endRadius * 0.5, color, life);
+      return;
+    }
+    const geo = new T.PlaneGeometry(2.0, 2.0);
+    const mat = Vfx.createRunicRingMaterial(color, order, normalBlend);
+    const mesh = new T.Mesh(geo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, y, z);
+    mesh.scale.setScalar(startRadius);
+    addShaderVfx({
+      obj: mesh, geos: [geo], mats: [mat], life,
+      update(dt, age, t) {
+        const ease = 1 - Math.pow(1 - t, 3);
+        mesh.scale.setScalar(startRadius + (endRadius - startRadius) * ease);
+        mat.uniforms.uTime.value += dt * 2.4;
+        mat.uniforms.uFlash.value = Math.max(0, 1 - t * 2.4);
+        mat.uniforms.uOpacity.value = (t < 0.22 ? t / 0.22 : 1 - (t - 0.22) / 0.78) * 0.94;
+      }
+    });
+  }
+
+  function scheduleEvent(delay, fn, realTime = false) {
+    delayedEvents.push({ timer: delay, fn, realTime });
+  }
+
+  function scheduleCinematic(delay, fn, isStudioPreview = false) {
+    if (isStudioPreview) studioDelayedEvents.push({ timer: delay, fn });
+    else delayedEvents.push({ timer: delay, fn, realTime: true });
   }
 
   const crystalGeo = new T.OctahedronGeometry(0.24, 0);
@@ -417,6 +614,7 @@
   // ---- High-Craft Stylized VFX Builders (Powered by Procedural CanvasTextures in src/vfx.js) ----
   function spawnSlashVfx(x, z, angle, radius = 3.2, arc = 2.0, heavy = false, colorOverride = null, coreOverride = null) {
     const cfg = heroCfg();
+    const emperorSlash = state.heroId === 'emperor';
     const group = new T.Group();
     group.position.set(x, 0.78, z);
     const swingDir = (state.comboStage % 2 === 0) ? 1 : -1;
@@ -427,7 +625,8 @@
     const outerMat = new T.MeshBasicMaterial({
       map: vfxTex ? vfxTex.slashArc : null,
       color: colorOverride || (heavy ? cfg.accentColor : cfg.slashColor),
-      transparent: true, opacity: 0.96, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      transparent: true, opacity: 0.96, side: T.DoubleSide,
+      blending: emperorSlash ? T.NormalBlending : T.AdditiveBlending, depthWrite: false
     });
     const outer = new T.Mesh(outerGeo, outerMat);
     outer.rotation.x = -Math.PI / 2;
@@ -438,7 +637,8 @@
     const innerMat = new T.MeshBasicMaterial({
       map: vfxTex ? vfxTex.slashArc : null,
       color: coreOverride || cfg.slashCore,
-      transparent: true, opacity: heavy ? 0.98 : 0.84, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      transparent: true, opacity: heavy ? 0.98 : 0.84, side: T.DoubleSide,
+      blending: emperorSlash ? T.NormalBlending : T.AdditiveBlending, depthWrite: false
     });
     const inner = new T.Mesh(innerGeo, innerMat);
     inner.rotation.x = -Math.PI / 2;
@@ -451,15 +651,18 @@
     vfxList.push({
       mesh: group, life: heavy ? 0.25 : 0.18, maxLife: heavy ? 0.25 : 0.18,
       spinSpeed: swingDir * (heavy ? 6.2 : 5.2), scaleStart: 0.72, scaleEnd: 1.16,
+      fadeOpacities: emperorSlash ? [0.8, 0.5] : undefined,
       mats: [outerMat, innerMat], geos: [outerGeo, innerGeo]
     });
   }
 
   function spawnRingVfx(x, z, radius, color, life = 0.34, y = 0.08) {
+    const emperorRing = state.heroId === 'emperor';
     const geo = new T.PlaneGeometry(radius * 2.15, radius * 2.15);
     const mat = new T.MeshBasicMaterial({
       map: vfxTex ? vfxTex.shockRing : null,
-      color, transparent: true, opacity: 0.92, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      color, transparent: true, opacity: emperorRing ? 0.68 : 0.8, side: T.DoubleSide,
+      blending: emperorRing ? T.NormalBlending : T.AdditiveBlending, depthWrite: false
     });
     const mesh = new T.Mesh(geo, mat);
     mesh.rotation.x = -Math.PI / 2;
@@ -468,26 +671,74 @@
     scene.add(mesh);
     vfxList.push({
       mesh, life, maxLife: life, spinSpeed: 0, spinZ: 1.8, scaleStart: 0.3, scaleEnd: 1.08,
-      mats: [mat], geos: [geo]
+      fadeOpacity: emperorRing ? 0.68 : 0.8, mats: [mat], geos: [geo]
     });
   }
 
   function spawnSealCardVfx(x, z, facingSign, isCapture = false) {
-    const geo = new T.PlaneGeometry(isCapture ? 1.55 : 1.85, isCapture ? 2.3 : 2.75);
+    const isEmpCard = !isCapture && state.heroId === 'emperor';
+    const geo = new T.PlaneGeometry(isCapture ? 1.55 : isEmpCard ? 2.45 : 1.85, isCapture ? 2.3 : isEmpCard ? 3.65 : 2.75);
     const cardTex = isCapture ? sprites.sealCaptureCard : (sprites.heroSealCards[state.heroId] || sprites.sealCard);
     const mat = new T.MeshBasicMaterial({
       map: cardTex,
-      transparent: true, opacity: 0.98, side: T.DoubleSide, depthWrite: false
+      transparent: true, opacity: isEmpCard ? 0.82 : 0.98, side: T.DoubleSide, depthWrite: false
     });
     const mesh = new T.Mesh(geo, mat);
-    mesh.position.set(x + (isCapture ? 0 : facingSign * 1.45), isCapture ? 1.85 : 1.62, z + 0.55);
-    mesh.rotation.set(-0.24, isCapture ? 0 : -facingSign * 0.22, 0);
+    mesh.position.set(x + (isCapture ? 0 : isEmpCard ? -facingSign * 0.45 : facingSign * 1.45), isCapture ? 1.85 : isEmpCard ? 2.45 : 1.62, z + (isEmpCard ? -0.95 : 0.55));
+    mesh.rotation.set(-0.22, isCapture ? 0 : isEmpCard ? 0 : -facingSign * 0.22, 0);
     scene.add(mesh);
     vfxList.push({
-      mesh, life: isCapture ? 0.62 : 0.72, maxLife: isCapture ? 0.62 : 0.72,
-      spinSpeed: 0, scaleStart: 0.45, scaleEnd: 1.28,
-      isSealCard: true, mats: [mat], geos: [geo]
+      mesh, life: isCapture ? 0.62 : isEmpCard ? 1.25 : 0.72, maxLife: isCapture ? 0.62 : isEmpCard ? 1.25 : 0.72,
+      spinSpeed: 0, scaleStart: 0.45, scaleEnd: isEmpCard ? 1.36 : 1.28,
+      isSealCard: true, sealOpacity: isEmpCard ? 0.82 : 0.96, mats: [mat], geos: [geo]
     });
+  }
+
+  function spawnEmperorSaintSealFlight(index, startX, startZ, targetX, targetZ, isStudioPreview = false, corridorAngle = 0) {
+    if (Vfx && Vfx.createEmperorSealGate) {
+      const gate = Vfx.createEmperorSealGate(index, isStudioPreview ? 0.92 : 1.12);
+      gate.group.position.set(startX, 1.38, startZ);
+      // Slight tilt toward the elevated isometric camera so sacred calligraphy & SDF runic ring stay crisp
+      gate.group.rotation.set(-0.22, 0, 0);
+      gate.group.scale.setScalar(0.58);
+      gate.update(0, 0.08, 0.55, 0.0, 0.96);
+      scene.add(gate.group);
+      emperorSealFlights.push({
+        group: gate.group, geos: gate.geos, mats: gate.mats, gate,
+        index, color: gate.color, corridorAngle,
+        startX, startZ, targetX, targetZ,
+        startY: 1.38, targetY: isStudioPreview ? 2.02 : 2.18,
+        age: 0, flight: 0.30, hold: 1.12, life: 1.82,
+        flash: 0.55, dissolve: 0.0, pierced: false, pierceAge: 0
+      });
+      return;
+    }
+    const texture = vfxTex && vfxTex.emperorSaintSeals ? vfxTex.emperorSaintSeals[index % 5] : null;
+    const geo = new T.PlaneGeometry(isStudioPreview ? 0.82 : 1.02, isStudioPreview ? 1.25 : 1.55);
+    const mat = new T.MeshBasicMaterial({
+      map: texture, color: '#ffffff', transparent: true, opacity: 0.92,
+      side: T.DoubleSide, depthWrite: false
+    });
+    const mesh = new T.Mesh(geo, mat);
+    mesh.position.set(startX, 1.85, startZ);
+    mesh.rotation.set(-0.18, 0, 0);
+    mesh.scale.setScalar(0.52);
+    scene.add(mesh);
+    emperorSealFlights.push({
+      mesh, geo, mat, index, startX, startZ, targetX, targetZ,
+      startY: 1.45, targetY: 2.05,
+      age: 0, flight: 0.34, hold: 1.02, life: 1.68
+    });
+  }
+
+  function igniteEmperorSealGate(index, boost = 1.0) {
+    for (let i = emperorSealFlights.length - 1; i >= 0; i--) {
+      const seal = emperorSealFlights[i];
+      if (seal.index === index && !seal.pierced) {
+        seal.flash = Math.max(seal.flash || 0, boost);
+        break;
+      }
+    }
   }
 
   function spawnWindBlade(x, z, angle, dmg, fiery = false) {
@@ -856,24 +1107,28 @@
 
   function spawnFirePillarVfx(x, z, radius = 1.9, outerColor = null, innerColor = null) {
     const cfg = heroCfg();
+    const emperorPillar = state.heroId === 'emperor';
+    const height = emperorPillar ? 3.8 : 5.8;
     const group = new T.Group();
     group.position.set(x, 0, z);
     const mats = [], geos = [];
 
-    const colGeo = new T.CylinderGeometry(radius * 0.56, radius * 0.88, 5.8, 20, 1, true);
-    colGeo.translate(0, 2.9, 0);
+    const colGeo = new T.CylinderGeometry(radius * 0.56, radius * 0.88, height, 20, 1, true);
+    colGeo.translate(0, height * 0.5, 0);
     const colMat = new T.MeshBasicMaterial({
       map: vfxTex ? vfxTex.pillarFlow : null,
-      color: outerColor || cfg.slashColor, transparent: true, opacity: 0.88, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      color: outerColor || cfg.slashColor, transparent: true, opacity: emperorPillar ? 0.54 : 0.88,
+      side: T.DoubleSide, blending: emperorPillar ? T.NormalBlending : T.AdditiveBlending, depthWrite: false
     });
     group.add(new T.Mesh(colGeo, colMat));
     mats.push(colMat); geos.push(colGeo);
 
-    const innerGeo = new T.CylinderGeometry(radius * 0.24, radius * 0.42, 5.4, 14, 1, true);
-    innerGeo.translate(0, 2.7, 0);
+    const innerGeo = new T.CylinderGeometry(radius * 0.24, radius * 0.42, height * 0.9, 14, 1, true);
+    innerGeo.translate(0, height * 0.46, 0);
     const innerMat = new T.MeshBasicMaterial({
       map: vfxTex ? vfxTex.pillarFlow : null,
-      color: innerColor || cfg.slashCore, transparent: true, opacity: 0.95, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      color: innerColor || cfg.slashCore, transparent: true, opacity: emperorPillar ? 0.62 : 0.95,
+      side: T.DoubleSide, blending: emperorPillar ? T.NormalBlending : T.AdditiveBlending, depthWrite: false
     });
     group.add(new T.Mesh(innerGeo, innerMat));
     mats.push(innerMat); geos.push(innerGeo);
@@ -881,6 +1136,7 @@
     scene.add(group);
     vfxList.push({
       mesh: group, life: 0.42, maxLife: 0.42, spinSpeed: 5.5, scaleStart: 0.65, scaleEnd: 1.15,
+      fadeOpacities: emperorPillar ? [0.54, 0.62] : undefined,
       mats, geos
     });
     spawnRingVfx(x, z, radius * 1.35, outerColor || cfg.glowColor, 0.36);
@@ -1069,6 +1325,1013 @@
     });
   }
 
+  // ---- Bespoke Emperor Armor Five-Element Cinematic VFX Suite (帝皇侠专属电影级特效组!) ----
+  const EMPEROR_FIVE_SAINTS = [
+    { key: 'metal', char: '金', seal: '金 · 震雷圣印', color: '#ffe066', core: '#ffffff' },
+    { key: 'wood',  char: '木', seal: '木 · 穿风圣印', color: '#36dfa0', core: '#e8fff5' },
+    { key: 'water', char: '水', seal: '水 · 狂瀑圣印', color: '#42b8ff', core: '#e8faff' },
+    { key: 'fire',  char: '火', seal: '火 · 封魔圣印', color: '#ff5238', core: '#fff2cc' },
+    { key: 'earth', char: '土', seal: '土 · 裂地圣印', color: '#f5a623', core: '#fff8d6' }
+  ];
+
+  // Thick 3D dual-plane Aurora Laser / Gold-Lightning Warp Beam
+  function spawnEmperorAuroraBeam(x1, z1, x2, z2, color = '#ffe066', width = 1.15, life = 0.42, yH = 1.02) {
+    const dx = x2 - x1, dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.15) return;
+    const ang = Math.atan2(dz, dx);
+    const group = new T.Group();
+    group.position.set((x1 + x2) * 0.5, yH, (z1 + z2) * 0.5);
+    group.rotation.y = -ang;
+    const geos = [], mats = [];
+
+    const beamTex = vfxTex ? vfxTex.emperorBeam : null;
+    const outerGeo = new T.PlaneGeometry(len + 0.3, width * 1.05);
+    const outerMat = new T.MeshBasicMaterial({
+      map: beamTex, color, transparent: true, opacity: 0.72, side: T.DoubleSide, blending: T.NormalBlending, depthWrite: false
+    });
+    const mHoriz = new T.Mesh(outerGeo, outerMat);
+    mHoriz.rotation.x = -Math.PI / 2;
+    group.add(mHoriz);
+    const mVert = new T.Mesh(outerGeo, outerMat);
+    group.add(mVert);
+    geos.push(outerGeo); mats.push(outerMat);
+
+    const coreGeo = new T.PlaneGeometry(len + 0.24, width * 0.2);
+    const coreMat = new T.MeshBasicMaterial({
+      color: '#fff3ce', transparent: true, opacity: 0.84, side: T.DoubleSide, blending: T.NormalBlending, depthWrite: false
+    });
+    const cHoriz = new T.Mesh(coreGeo, coreMat);
+    cHoriz.rotation.x = -Math.PI / 2;
+    cHoriz.position.y = 0.04;
+    group.add(cHoriz);
+    const cVert = new T.Mesh(coreGeo, coreMat);
+    group.add(cVert);
+    geos.push(coreGeo); mats.push(coreMat);
+
+    // Impact starburst flare at destination endpoint
+    const flareGeo = new T.PlaneGeometry(width * 1.28, width * 1.28);
+    const flareMat = new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.sparkStar : null,
+      color: '#fff0bd', transparent: true, opacity: 0.7, side: T.DoubleSide, blending: T.NormalBlending, depthWrite: false
+    });
+    const flare = new T.Mesh(flareGeo, flareMat);
+    flare.position.set(len * 0.5, 0.05, 0);
+    flare.rotation.x = -Math.PI * 0.35;
+    group.add(flare);
+    geos.push(flareGeo); mats.push(flareMat);
+
+    scene.add(group);
+    vfxList.push({
+      mesh: group, life, maxLife: life, spinSpeed: 0, scaleStart: 0.96, scaleEnd: 1.06,
+      fadeOpacities: [0.56, 0.78, 0.62], mats, geos
+    });
+  }
+
+  function spawnEmperorGoldenDragon(x, z, angle, distance, isStudioPreview = false) {
+    if (Vfx && Vfx.createEmperorDragonPhantom) {
+      const baseScale = isStudioPreview ? 0.84 : 1.08;
+      const phantom = Vfx.createEmperorDragonPhantom(1.0);
+      phantom.group.position.set(x, 2.08, z);
+      phantom.group.rotation.y = -angle;
+      phantom.group.scale.setScalar(baseScale * 0.28);
+      phantom.update(0, 0.98);
+      scene.add(phantom.group);
+      emperorDragonEffects.push({
+        group: phantom.group, geos: phantom.geos, mats: phantom.mats, phantom,
+        x, z, angle, distance, elapsed: 0, growTime: 0.20, travelTime: 0.82, life: 1.18,
+        isStudioPreview, baseScale, wakeTimer: 0
+      });
+      return { x: x + Math.cos(angle) * distance, z: z + Math.sin(angle) * distance };
+    }
+    const tex = vfxTex && vfxTex.emperorDragonSilhouette;
+    const length = isStudioPreview ? 9.2 : 12.8;
+    const height = isStudioPreview ? 2.25 : 3.1;
+    if (!tex) return null;
+
+    const group = new T.Group();
+    const haloGeo = new T.PlaneGeometry(length, height * 1.5);
+    const haloMat = new T.MeshBasicMaterial({
+      map: tex, color: '#f6bd3c', transparent: true, opacity: 0.32,
+      side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    });
+    const halo = new T.Mesh(haloGeo, haloMat);
+    halo.position.z = -0.035;
+    group.add(halo);
+
+    const bodyGeo = new T.PlaneGeometry(length, height);
+    const bodyMat = new T.MeshBasicMaterial({
+      map: tex, color: '#ffffff', transparent: true, opacity: 0.98,
+      side: T.DoubleSide, depthWrite: false
+    });
+    const body = new T.Mesh(bodyGeo, bodyMat);
+    body.position.z = 0.015;
+    group.add(body);
+
+    const edgeGeo = new T.PlaneGeometry(length * 0.99, height * 0.8);
+    const edgeMat = new T.MeshBasicMaterial({
+      map: tex, color: '#ffe8a0', transparent: true, opacity: 0.32,
+      side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    });
+    const edge = new T.Mesh(edgeGeo, edgeMat);
+    edge.position.z = 0.045;
+    group.add(edge);
+
+    group.position.set(x, 2.05, z);
+    group.rotation.y = -angle;
+    group.scale.set(0.14, 0.14, 0.14);
+    scene.add(group);
+    emperorDragonEffects.push({
+      group, geos: [haloGeo, bodyGeo, edgeGeo], mats: [haloMat, bodyMat, edgeMat],
+      x, z, angle, distance, elapsed: 0, growTime: 0.22, travelTime: 0.82, life: 1.12,
+      isStudioPreview, baseScale: isStudioPreview ? 0.72 : 0.95
+    });
+    return { x: x + Math.cos(angle) * distance, z: z + Math.sin(angle) * distance };
+  }
+
+  // Upgraded E Counter: Razor-Sharp High-Contrast Five-Element Aurora Sword-Wave (月牙极光剑气 — 深墨描边 + 饱和元素刃 + 弯弧追踪!)
+  function spawnEmperorShieldShard(x1, z1, x2, z2, color = '#f5b82e') {
+    const group = new T.Group();
+    group.position.set(x1, 1.18, z1);
+    const waveTex = vfxTex ? vfxTex.emperorSwordWave : null;
+    const geos = [], mats = [];
+
+    const mainGeo = new T.PlaneGeometry(1.95, 2.25);
+    const mainMat = new T.MeshBasicMaterial({
+      map: waveTex, color, transparent: true, opacity: 0.98,
+      side: T.DoubleSide, blending: T.NormalBlending, depthWrite: false
+    });
+    const mainBlade = new T.Mesh(mainGeo, mainMat);
+    mainBlade.rotation.x = -Math.PI * 0.42;
+    group.add(mainBlade);
+    geos.push(mainGeo); mats.push(mainMat);
+
+    // Crisp angled vertical fin so the crescent sword-wave reads volumetrically from 48° camera
+    const coreGeo = new T.PlaneGeometry(1.65, 1.45);
+    const coreMat = new T.MeshBasicMaterial({
+      map: waveTex, color: '#fff8d6', transparent: true, opacity: 0.88,
+      side: T.DoubleSide, blending: T.NormalBlending, depthWrite: false
+    });
+    const coreBlade = new T.Mesh(coreGeo, coreMat);
+    coreBlade.rotation.x = -0.28;
+    coreBlade.position.set(0.14, 0.10, 0);
+    group.add(coreBlade);
+    geos.push(coreGeo); mats.push(coreMat);
+
+    const dx = x2 - x1, dz = z2 - z1;
+    const dist = Math.max(0.5, Math.hypot(dx, dz));
+    const nx = -dz / dist, nz = dx / dist;
+    const side = ((state.player.emperorShieldAbsorbed || 0) + Math.round(x1 * 10 + z1 * 10)) % 2 === 0 ? 1 : -1;
+    const curveAmp = Math.min(1.65, dist * 0.22) * side;
+
+    let prevX = x1, prevZ = z1;
+    scene.add(group);
+    vfxList.push({
+      mesh: group, life: 0.30, maxLife: 0.30, scaleStart: 0.72, scaleEnd: 1.16,
+      fadeOpacities: [0.98, 0.88], mats, geos,
+      animate(t) {
+        const ease = 1 - Math.pow(1 - t, 2.2);
+        const arc = Math.sin(ease * Math.PI) * curveAmp;
+        const cx = x1 + dx * ease + nx * arc;
+        const cz = z1 + dz * ease + nz * arc;
+        const cy = 1.12 + Math.sin(ease * Math.PI) * 0.42;
+        group.position.set(cx, cy, cz);
+        const vx = cx - prevX, vz = cz - prevZ;
+        if (Math.hypot(vx, vz) > 0.005) {
+          group.rotation.y = -Math.atan2(vz, vx);
+        } else {
+          group.rotation.y = -Math.atan2(dz, dx);
+        }
+        prevX = cx; prevZ = cz;
+      }
+    });
+  }
+
+  function spawnEmperorWarpTrail(x1, z1, x2, z2, facingSign = 1) {
+    for (let i = 0; i < 3; i++) {
+      const t = (i + 1) / 4;
+      spawnAfterimage(x1 + (x2 - x1) * t, z1 + (z2 - z1) * t, facingSign, heroTex('run'));
+    }
+    spawnRingVfx(x1, z1, 1.5, '#c99735', 0.3);
+    spawnRingVfx(x2, z2, 2.1, '#dfbb64', 0.32);
+    spawnSparks(x2, z2, '#e9bf61', 7);
+  }
+
+  // Rotating 3D Five-Element Taiji Bagua Star Domain on Ground
+  function spawnEmperorBaguaDomain(x, z, radius = 13.5, life = 1.55) {
+    const group = new T.Group();
+    group.position.set(x, 0.075, z);
+    const geos = [], mats = [];
+
+    const baguaGeo = new T.PlaneGeometry(radius * 2, radius * 2);
+    const baguaMat = new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.emperorBagua : (sprites.heroFloorSeals.emperor || sprites.sealFloor),
+      color: '#d7ad55', transparent: true, opacity: 0.68, side: T.DoubleSide, blending: T.NormalBlending, depthWrite: false
+    });
+    const baguaM = new T.Mesh(baguaGeo, baguaMat);
+    baguaM.rotation.x = -Math.PI / 2;
+    group.add(baguaM);
+    geos.push(baguaGeo); mats.push(baguaMat);
+
+    const rimGeo = new T.PlaneGeometry(radius * 2.24, radius * 2.24);
+    const rimMat = new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.shockRing : null,
+      color: '#b98732', transparent: true, opacity: 0.32, side: T.DoubleSide, blending: T.NormalBlending, depthWrite: false
+    });
+    const rimM = new T.Mesh(rimGeo, rimMat);
+    rimM.rotation.x = -Math.PI / 2;
+    rimM.position.y = 0.02;
+    group.add(rimM);
+    geos.push(rimGeo); mats.push(rimMat);
+
+    scene.add(group);
+    vfxList.push({
+      mesh: group, life, maxLife: life, spinSpeed: 0.65, scaleStart: 0.25, scaleEnd: 1.05,
+      isSealCard: true, sealOpacities: [0.68, 0.34], mats, geos
+    });
+  }
+
+  // Falling 3D Sculpted Five-Element Holy Spear (drops from y=14.5 -> y=0, embeds & triggers impact!)
+  function spawnEmperorFallingSpear(tx, tz, color = '#ffe066', scale = 1.05, onImpact = null) {
+    if (!Vfx || !Vfx.createEmperorHolySpear) {
+      if (onImpact) onImpact();
+      return;
+    }
+    const spear = Vfx.createEmperorHolySpear(color, scale);
+    const tiltX = (Math.random() - 0.5) * 0.22;
+    const tiltZ = (Math.random() - 0.5) * 0.22;
+    spear.group.rotation.set(tiltX, Math.random() * Math.PI * 2, tiltZ);
+    spear.group.position.set(tx, 11.5, tz);
+    scene.add(spear.group);
+
+    // Ground targeting rune circle so player tracks the incoming skyfall spear
+    spawnRingVfx(tx, tz, 2.5 * scale, color, 0.26);
+
+    fallingSpears.push({
+      group: spear.group,
+      geos: spear.geos,
+      mats: spear.mats,
+      tx, tz, color, scale,
+      startY: 11.5,
+      fallTime: 0.22,
+      holdTime: 0.42,
+      elapsed: 0,
+      impacted: false,
+      onImpact
+    });
+  }
+
+  // Grand Finale: Super White-Gold Taiji Cross Cleave + Sky-Piercing Central Aurora Pillar!
+  function spawnEmperorCrossExecution(x, z, radius = 15.0) {
+    const group = new T.Group();
+    group.position.set(x, 0.28, z);
+    const geos = [], mats = [];
+
+    // Two dark-core red-gold space cuts cross over a narrow central pillar.
+    const angles = [Math.PI / 4, -Math.PI / 4];
+    for (let i = 0; i < angles.length; i++) {
+      const rot = angles[i];
+      const len = radius * 1.55;
+      const wOuter = radius * 0.17;
+      const wCore = radius * 0.018;
+
+      const oGeo = new T.PlaneGeometry(len, wOuter);
+      const oMat = new T.MeshBasicMaterial({
+        map: vfxTex ? vfxTex.emperorRiftSlash : null,
+        color: '#ffffff',
+        transparent: true, opacity: 0.88, side: T.DoubleSide, blending: T.NormalBlending, depthWrite: false
+      });
+      const oMesh = new T.Mesh(oGeo, oMat);
+      oMesh.rotation.set(-Math.PI / 2, 0, rot);
+      group.add(oMesh);
+      geos.push(oGeo); mats.push(oMat);
+
+      const cGeo = new T.PlaneGeometry(len * 0.98, wCore);
+      const cMat = new T.MeshBasicMaterial({
+        color: '#fff0b4', transparent: true, opacity: 0.78, side: T.DoubleSide, blending: T.NormalBlending, depthWrite: false
+      });
+      const cMesh = new T.Mesh(cGeo, cMat);
+      cMesh.rotation.set(-Math.PI / 2, 0, rot);
+      cMesh.position.y = 0.06;
+      group.add(cMesh);
+      geos.push(cGeo); mats.push(cMat);
+    }
+
+    // A compact colored pillar keeps the finisher readable around the hero.
+    const skyOuterGeo = new T.CylinderGeometry(radius * 0.085, radius * 0.12, 6.5, 20, 1, true);
+    skyOuterGeo.translate(0, 3.2, 0);
+    const skyOuterMat = new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.pillarFlow : null,
+      color: '#d99c28', transparent: true, opacity: 0.38, side: T.DoubleSide, blending: T.NormalBlending, depthWrite: false
+    });
+    group.add(new T.Mesh(skyOuterGeo, skyOuterMat));
+    geos.push(skyOuterGeo); mats.push(skyOuterMat);
+
+    const skyCoreGeo = new T.CylinderGeometry(radius * 0.018, radius * 0.03, 6.7, 16, 1, true);
+    skyCoreGeo.translate(0, 3.3, 0);
+    const skyCoreMat = new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.pillarFlow : null,
+      color: '#fff0b4', transparent: true, opacity: 0.52, side: T.DoubleSide, blending: T.NormalBlending, depthWrite: false
+    });
+    group.add(new T.Mesh(skyCoreGeo, skyCoreMat));
+    geos.push(skyCoreGeo); mats.push(skyCoreMat);
+
+    // Radiant central starburst flash
+    const starGeo = new T.PlaneGeometry(radius * 0.48, radius * 0.48);
+    const starMat = new T.MeshBasicMaterial({
+      map: vfxTex ? vfxTex.sparkStar : null,
+      color: '#ffe08a', transparent: true, opacity: 0.58, side: T.DoubleSide, blending: T.NormalBlending, depthWrite: false
+    });
+    const star = new T.Mesh(starGeo, starMat);
+    star.rotation.x = -Math.PI / 2;
+    star.position.y = 0.12;
+    group.add(star);
+    geos.push(starGeo); mats.push(starMat);
+
+    scene.add(group);
+    vfxList.push({
+      mesh: group, life: 0.72, maxLife: 0.72, spinSpeed: 1.4, scaleStart: 0.36, scaleEnd: 1.12, fadeOpacity: 0.76,
+      mats, geos
+    });
+    spawnRingVfx(x, z, radius * 1.08, '#ffd94a', 0.76);
+    spawnRingVfx(x, z, radius * 0.72, '#fff0b4', 0.44);
+    spawnSparks(x, z, '#fff7c2', 16);
+    spawnSparks(x, z, '#ffd84a', 8);
+  }
+
+  function activateEmperorDomainOverlay(duration = 1.35) {
+    state.emperorDomainTimer = Math.max(state.emperorDomainTimer || 0, duration);
+    const overlay = $('zen-overlay');
+    if (overlay) {
+      overlay.classList.add('is-emperor-domain');
+      const sp = overlay.querySelector('span');
+      if (sp) sp.textContent = '五 行 必 杀 帖 · 帝 皇 战 龙';
+      overlay.hidden = false;
+    }
+  }
+
+  // Emperor E Shield Finale / Counter Volley: Taiji Repulse SDF Ring + 5 High-Contrast Five-Element Aurora Sword-Waves!
+  function fireEmperorShieldVolley(ox, oz, isStudioPreview = false, absorbedCount = 0) {
+    const rad = (isStudioPreview ? 6.2 : 8.2 * getStats().area);
+    spawnEmperorBaguaDomain(ox, oz, rad * 0.58, 0.68);
+    spawnEmperorRunicRing(ox, oz, 1.4, rad * 0.92, '#f5b82e', 0.46, 5.0, 0.12, true);
+    spawnRingVfx(ox, oz, rad * 0.78, '#d7ad55', 0.38);
+    spawnSparks(ox, oz, '#ffd84a', 12);
+    sfx.emperorLaser();
+    state.shake = Math.max(state.shake, 0.36);
+
+    if (isStudioPreview) {
+      // Studio: fire all 5 Five-Element Aurora Sword-Waves into the Studio Dummy (or fan out around hero if hidden)
+      const hasDummy = studioDummy.root.visible;
+      for (let i = 0; i < 5; i++) {
+        const st = EMPEROR_FIVE_SAINTS[i];
+        const a = -Math.PI / 2 + (i / 5) * Math.PI * 2;
+        const sx = ox + Math.cos(a) * 2.35;
+        const sz = oz + Math.sin(a) * 2.35;
+        const tx = hasDummy ? studioDummy.root.position.x + (i - 2) * 0.32 : ox + Math.cos(a) * 6.8;
+        const tz = hasDummy ? studioDummy.root.position.z + ((i % 2) ? 0.32 : -0.32) : oz + Math.sin(a) * 6.8;
+        scheduleCinematic(i * 0.048, () => {
+          spawnEmperorShieldShard(sx, sz, tx, tz, st.color);
+          spawnEmperorRunicRing(tx, tz, 0.45, 1.85, st.color, 0.32, 5.0, 0.11, true);
+          spawnSparks(tx, tz, st.color, 6);
+          sfx.emperorLaser();
+        }, true);
+      }
+      return;
+    }
+
+    // Combat: clear bullets + Taiji shockwave damage + 5 Five-Element homing sword-waves!
+    for (let j = projectiles.length - 1; j >= 0; j--) {
+      if (Math.hypot(projectiles[j].x - ox, projectiles[j].z - oz) <= rad + 1.8) projectiles[j].life = 0;
+    }
+    for (const e of enemies) {
+      if (e.hp > 0 && Math.hypot(e.x - ox, e.z - oz) <= rad + e.radius) {
+        damageEnemy(e, 78 + absorbedCount * 8, 10.5, true, false, false, 'skillE');
+      }
+    }
+    const alive = enemies.filter(e => e.hp > 0).sort((a, b2) => {
+      const da = Math.hypot(a.x - ox, a.z - oz) - (a.isBoss ? 8 : 0);
+      const db = Math.hypot(b2.x - ox, b2.z - oz) - (b2.isBoss ? 8 : 0);
+      return da - db;
+    });
+    for (let i = 0; i < 5; i++) {
+      const st = EMPEROR_FIVE_SAINTS[i];
+      const a = -Math.PI / 2 + (i / 5) * Math.PI * 2;
+      const sx = ox + Math.cos(a) * 2.35;
+      const sz = oz + Math.sin(a) * 2.35;
+      const target = alive.length > 0 ? alive[i % alive.length] : null;
+      scheduleCinematic(i * 0.048, () => {
+        const tx = (target && target.hp > 0) ? target.x : ox + Math.cos(a) * 8.5;
+        const tz = (target && target.hp > 0) ? target.z : oz + Math.sin(a) * 8.5;
+        spawnEmperorShieldShard(sx, sz, tx, tz, st.color);
+        spawnEmperorRunicRing(tx, tz, 0.5, 2.05, st.color, 0.34, 5.0, 0.11, true);
+        spawnSparks(tx, tz, st.color, 6);
+        if (target && target.hp > 0) {
+          damageEnemy(target, 54 + absorbedCount * 5, 5.5, true, false, false, 'skillE');
+        }
+        sfx.emperorLaser();
+      }, false);
+    }
+    addEnergy(18 + Math.min(12, absorbedCount * 2));
+    spawnFloatText(ox, 2.75, oz, absorbedCount > 0 ? `太极剑气反震 ×${absorbedCount + 5}!` : '极光盾·五行剑气反击!', 'is-crit');
+  }
+
+  // Emperor Q: 帝皇·五铠必杀轮换 (100% 电视剧原作复现五铠招牌招式 — 零卡片门，彻底与 R 五圣必杀帖区分!)
+  // Cycle: 0 火·帝皇封魔斩 → 1 木·帝皇穿风刺 → 2 水·帝皇狂瀑扎 → 3 土·帝皇裂地劈 → 4 金·帝皇震雷削
+  function executeEmperorHalberdSkyfall(ox, oz, angle, isStudioPreview = false) {
+    const holder = isStudioPreview ? state.studio : state.player;
+    const styleIdx = (holder.emperorQCycle || 0) % 5;
+    holder.emperorQCycle = (styleIdx + 1) % 5;
+
+    const dx = Math.cos(angle), dz = Math.sin(angle);
+    const rx = -dz, rz = dx; // Right perpendicular vector
+    const areaMult = isStudioPreview ? 1.0 : getStats().area;
+    const clampArena = (vx, vz) => isStudioPreview
+      ? { x: vx, z: vz }
+      : { x: clamp(vx, -ARENA_RADIUS + 1.2, ARENA_RADIUS - 1.2), z: clamp(vz, -ARENA_RADIUS + 1.2, ARENA_RADIUS - 1.2) };
+
+    const spawnCelCrescent = ({
+      cx = ox, cz = oz, ang = angle, reverse = false, tiltZ = 0,
+      inkColor = '#180c05', shadowColor, midColor, highColor, radius, width, y = 1.18, life = 0.34
+    }) => {
+      if (Vfx && Vfx.createShaderSlashRibbon) {
+        const rib = Vfx.createShaderSlashRibbon({
+          radius, width, arcRad: Math.PI * 1.42, inkColor, shadowColor, midColor, highColor, normalBlend: true
+        });
+        rib.mesh.position.set(cx, y, cz);
+        rib.mesh.rotation.order = 'YXZ';
+        rib.mesh.rotation.set(0, -ang, tiltZ);
+        if (reverse) rib.mesh.scale.z = -1;
+        addShaderVfx({
+          obj: rib.mesh, geos: [rib.geo], mats: [rib.mat], life,
+          update(dt, age, t) {
+            rib.mat.uniforms.uTime.value += dt * 1.9;
+            rib.mat.uniforms.uProgress.value = clamp(t * 1.24, 0, 1);
+            rib.mat.uniforms.uOpacity.value = (t < 0.72 ? 1.0 : 1 - (t - 0.72) / 0.28) * 0.98;
+          }
+        });
+      } else {
+        spawnSlashVfx(cx, cz, ang, radius, width, true, midColor, highColor);
+      }
+    };
+
+    const damageArc = (reach, dmg, kb, breakLabel, cx = ox, cz = oz) => {
+      if (isStudioPreview) return;
+      for (const e of enemies) {
+        if (e.hp <= 0) continue;
+        const ex = e.x - cx, ez = e.z - cz;
+        const dist = Math.hypot(ex, ez);
+        if (dist > reach + e.radius) continue;
+        const dot = dist > 0.01 ? (ex * dx + ez * dz) / dist : 1;
+        if (dist <= 2.4 + e.radius || dot >= -0.28) {
+          if (e.state === 'windup') {
+            if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
+            e.state = 'recover'; e.stateTimer = 1.4;
+            spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, breakLabel, 'is-heal');
+            onQBreakWindup(e);
+          }
+          damageEnemy(e, dmg, kb, true, false, false, 'skillQ');
+        }
+      }
+      for (const r of rifts) {
+        if (r.hp > 0 && Math.hypot(r.x - (cx + dx * 2.5), r.z - (cz + dz * 2.5)) <= reach) damageRift(r, dmg);
+      }
+    };
+
+    const damageCorridor = (len, halfW, dmg, kb, breakLabel, x0 = ox, z0 = oz, dirX = dx, dirZ = dz) => {
+      if (isStudioPreview) return;
+      for (const e of enemies) {
+        if (e.hp <= 0) continue;
+        const ex = e.x - x0, ez = e.z - z0;
+        const along = ex * dirX + ez * dirZ;
+        const side = Math.abs(-ex * dirZ + ez * dirX);
+        if (along >= -0.6 && along <= len + 0.8 + e.radius && side <= halfW + e.radius) {
+          if (e.state === 'windup') {
+            if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
+            e.state = 'recover'; e.stateTimer = 1.4;
+            spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, breakLabel, 'is-heal');
+            onQBreakWindup(e);
+          }
+          damageEnemy(e, dmg, kb, true, false, false, 'skillQ');
+        }
+      }
+      for (const r of rifts) {
+        if (r.hp <= 0) continue;
+        const rx2 = r.x - x0, rz2 = r.z - z0;
+        const along = rx2 * dirX + rz2 * dirZ;
+        const side = Math.abs(-rx2 * dirZ + rz2 * dirX);
+        if (along >= -0.6 && along <= len + 1.0 && side <= halfW + 0.8) damageRift(r, dmg);
+      }
+    };
+
+    // -------------------------------------------------------------------------
+    // 0. 火 · 帝皇封魔斩 (炎龙必杀强化: 巨型黑金烈焰斩弧 + 烈焰地裂 + 三连焚天火柱!)
+    // -------------------------------------------------------------------------
+    if (styleIdx === 0) {
+      const reach = isStudioPreview ? 5.2 : 6.8 * areaMult;
+      const len = isStudioPreview ? 8.2 : 11.8 * areaMult;
+      spawnFloatText(ox, 2.75, oz, '火 · 帝皇封魔斩!', 'is-crit');
+      spawnCelCrescent({
+        cx: ox + dx * 0.4, cz: oz + dz * 0.4, tiltZ: -0.15,
+        inkColor: '#1b0704', shadowColor: '#b91c1c', midColor: '#f59e0b', highColor: '#fff7cc',
+        radius: reach, width: isStudioPreview ? 2.1 : 2.6, y: 1.20, life: 0.38
+      });
+      spawnEmperorRunicRing(ox, oz, 1.1, isStudioPreview ? 3.8 : 4.8 * areaMult, '#ff4d24', 0.42, 5.0, 0.10, true);
+      spawnSparks(ox + dx * 2.8, oz + dz * 2.8, '#ff5d2e', isStudioPreview ? 10 : 14);
+      state.shake = Math.max(state.shake, 0.46);
+      heroGlow.intensity = 10.2;
+      sfx.flamePunch();
+      damageArc(reach + 0.5, 135, 9.5, '封魔破招!');
+
+      scheduleCinematic(0.14, () => {
+        if (Vfx && Vfx.createEmperorRiftBlade) {
+          const rift = Vfx.createEmperorRiftBlade(len, isStudioPreview ? 2.25 : 2.9);
+          rift.group.position.set(ox + dx * 0.9, 0, oz + dz * 0.9);
+          rift.group.rotation.y = -angle;
+          addShaderVfx({
+            obj: rift.group, geos: rift.geos, mats: rift.mats, life: 0.54,
+            update(dt, age, t) {
+              const prog = clamp(t / 0.24, 0, 1);
+              const dissolve = t > 0.56 ? clamp((t - 0.56) / 0.44, 0, 1) : 0;
+              rift.update(dt, prog, dissolve, t > 0.72 ? 1 - (t - 0.72) / 0.28 : 1.0);
+            }
+          });
+        }
+        for (let k = 0; k < 3; k++) {
+          scheduleCinematic(k * 0.075, () => {
+            const pPt = clampArena(ox + dx * (2.6 + k * (len * 0.28)), oz + dz * (2.6 + k * (len * 0.28)));
+            spawnFirePillarVfx(pPt.x, pPt.z, isStudioPreview ? 1.55 : 2.1 * areaMult, '#ff3b1f', '#ffe885');
+            spawnEmperorRunicRing(pPt.x, pPt.z, 0.65, isStudioPreview ? 2.35 : 3.2 * areaMult, '#f59e0b', 0.36, 5.0, 0.11, true);
+            spawnSparks(pPt.x, pPt.z, '#ff6b2c', 8);
+            state.shake = Math.max(state.shake, 0.38);
+            sfx.emperorSpear(3);
+            if (!isStudioPreview) {
+              for (const e of enemies) {
+                if (e.hp > 0 && Math.hypot(e.x - pPt.x, e.z - pPt.z) <= 3.4 * areaMult + e.radius) {
+                  damageEnemy(e, 75, 8.5, true, false, false, 'skillQ');
+                }
+              }
+              for (const r of rifts) {
+                if (r.hp > 0 && Math.hypot(r.x - pPt.x, r.z - pPt.z) <= 3.6 * areaMult) damageRift(r, 75);
+              }
+            }
+          }, isStudioPreview);
+        }
+        damageCorridor(len, 2.5, 95, 11.0, '封魔破招!');
+        if (!isStudioPreview) {
+          state.hitstop = Math.max(state.hitstop, 0.045);
+          triggerPostQFusion(ox, oz, angle);
+        }
+      }, isStudioPreview);
+      return;
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. 木 · 帝皇穿风刺 (风鹰必杀强化: 三段青金残影 Z 字极速折线穿刺 + 翡翠旋风十字斩!)
+    // -------------------------------------------------------------------------
+    if (styleIdx === 1) {
+      const len = isStudioPreview ? 7.6 : 11.4 * areaMult;
+      const lat = isStudioPreview ? 2.35 : 3.2;
+      const p0 = { x: ox, z: oz };
+      const p1 = clampArena(ox + dx * (len * 0.42) + rx * lat, oz + dz * (len * 0.42) + rz * lat);
+      const p2 = clampArena(ox + dx * (len * 0.74) - rx * lat, oz + dz * (len * 0.74) - rz * lat);
+      const p3 = clampArena(ox + dx * len, oz + dz * len);
+      const segs = [[p0, p1], [p1, p2], [p2, p3]];
+
+      spawnFloatText(ox, 2.75, oz, '木 · 帝皇穿风刺!', 'is-heal');
+      spawnEmperorRunicRing(ox, oz, 0.9, isStudioPreview ? 3.0 : 3.8 * areaMult, '#00d97e', 0.34, 5.0, 0.10, true);
+
+      segs.forEach(([a, bPt], idx) => {
+        scheduleCinematic(idx * 0.095, () => {
+          const sdx = bPt.x - a.x, sdz = bPt.z - a.z;
+          const slen = Math.max(0.5, Math.hypot(sdx, sdz));
+          const sang = Math.atan2(sdz, sdx);
+          spawnAfterimage(a.x, a.z, sdx >= 0 ? 1 : -1, heroTex('attack'));
+          spawnEmperorAuroraBeam(a.x, a.z, bPt.x, bPt.z, '#00e676', isStudioPreview ? 1.15 : 1.48, 0.38, 1.05);
+          spawnPhantomDashLine(a.x, a.z, bPt.x, bPt.z, '#34d399');
+          spawnEmperorRunicRing(bPt.x, bPt.z, 0.55, isStudioPreview ? 2.1 : 2.8, '#00e676', 0.34, 5.0, 0.11, true);
+          spawnSparks(bPt.x, bPt.z, '#52ffb8', 8);
+          state.shake = Math.max(state.shake, 0.34);
+          heroGlow.intensity = 9.6;
+          sfx.dash();
+          damageCorridor(slen, 2.4, 82, 6.5, '穿风破招!', a.x, a.z, sdx / slen, sdz / slen);
+        }, isStudioPreview);
+      });
+
+      // Terminal Emerald-Gold Twin Cross Wind Cleave at p3
+      scheduleCinematic(0.30, () => {
+        spawnCelCrescent({
+          cx: p3.x - dx * 1.4, cz: p3.z - dz * 1.4, tiltZ: -0.22,
+          inkColor: '#052014', shadowColor: '#059669', midColor: '#34d399', highColor: '#fff9d6',
+          radius: isStudioPreview ? 3.8 : 4.8 * areaMult, width: 1.75, y: 1.22, life: 0.34
+        });
+        spawnCelCrescent({
+          cx: p3.x - dx * 1.4, cz: p3.z - dz * 1.4, reverse: true, tiltZ: 0.26,
+          inkColor: '#052014', shadowColor: '#10b981', midColor: '#f5b82e', highColor: '#ffffff',
+          radius: isStudioPreview ? 4.0 : 5.0 * areaMult, width: 1.75, y: 1.26, life: 0.34
+        });
+        spawnEmperorRunicRing(p3.x, p3.z, 0.9, isStudioPreview ? 3.6 : 4.8 * areaMult, '#00e676', 0.44, 5.0, 0.12, true);
+        sfx.emperorFinalSlash();
+        if (!isStudioPreview) {
+          damageArc(5.2 * areaMult, 110, 9.5, '穿风破招!', p3.x - dx * 1.2, p3.z - dz * 1.2);
+          state.hitstop = Math.max(state.hitstop, 0.045);
+          triggerPostQFusion(ox, oz, angle);
+        }
+      }, isStudioPreview);
+      return;
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. 水 · 帝皇狂瀑扎 (黑犀必杀强化: 苍蓝金涛狂瀑怒浪推进清弹 + 末端三连水金巨柱!)
+    // -------------------------------------------------------------------------
+    if (styleIdx === 2) {
+      const waveLen = isStudioPreview ? 7.8 : 12.2 * areaMult;
+      const waveW = isStudioPreview ? 4.4 : 5.8 * areaMult;
+      const endPt = clampArena(ox + dx * waveLen, oz + dz * waveLen);
+      spawnFloatText(ox, 2.75, oz, '水 · 帝皇狂瀑扎!', 'is-crit');
+      spawnEmperorRunicRing(ox, oz, 1.0, isStudioPreview ? 3.4 : 4.2 * areaMult, '#00a8ff', 0.38, 5.0, 0.10, true);
+      state.shake = Math.max(state.shake, 0.44);
+      heroGlow.intensity = 9.8;
+      sfx.emperorLaser();
+
+      // High-Contrast NormalBlending 3D Royal-Azure & Gold Surging Wave Wall
+      const waveGroup = new T.Group();
+      waveGroup.position.set(ox + dx * 0.9, 0.0, oz + dz * 0.9);
+      waveGroup.rotation.y = -angle;
+      const wGeos = [], wMats = [];
+
+      // Curved ocean-ink + azure outer surging wave wall
+      const wallGeo = new T.CylinderGeometry(waveW * 0.48, waveW * 0.56, 2.35, 22, 1, true, -Math.PI * 0.46, Math.PI * 0.92);
+      const wallMat = new T.MeshBasicMaterial({
+        map: vfxTex ? vfxTex.tidalCrest : null,
+        color: '#0284c7', transparent: true, opacity: 0.92,
+        side: T.DoubleSide, blending: T.NormalBlending, depthWrite: false
+      });
+      const wallMesh = new T.Mesh(wallGeo, wallMat);
+      wallMesh.position.y = 1.12;
+      waveGroup.add(wallMesh);
+      wGeos.push(wallGeo); wMats.push(wallMat);
+
+      // Leading dark-bordered golden-white surf crest on ground
+      const crestGeo = new T.PlaneGeometry(3.4, waveW * 1.18);
+      const crestMat = new T.MeshBasicMaterial({
+        map: vfxTex ? vfxTex.emperorSwordWave : (vfxTex ? vfxTex.tidalCrest : null),
+        color: '#38bdf8', transparent: true, opacity: 0.95,
+        side: T.DoubleSide, blending: T.NormalBlending, depthWrite: false
+      });
+      const crestMesh = new T.Mesh(crestGeo, crestMat);
+      crestMesh.rotation.x = -Math.PI / 2;
+      crestMesh.position.set(0.65, 0.16, 0);
+      waveGroup.add(crestMesh);
+      wGeos.push(crestGeo); wMats.push(crestMat);
+
+      // Royal gold leading trim arc crowning the wave crest
+      const goldTrimGeo = new T.PlaneGeometry(2.4, waveW * 1.05);
+      const goldTrimMat = new T.MeshBasicMaterial({
+        map: vfxTex ? vfxTex.emperorSwordWave : null,
+        color: '#ffd84a', transparent: true, opacity: 0.88,
+        side: T.DoubleSide, blending: T.NormalBlending, depthWrite: false
+      });
+      const goldTrim = new T.Mesh(goldTrimGeo, goldTrimMat);
+      goldTrim.rotation.x = -Math.PI * 0.36;
+      goldTrim.position.set(0.95, 1.35, 0);
+      waveGroup.add(goldTrim);
+      wGeos.push(goldTrimGeo); wMats.push(goldTrimMat);
+
+      const waveHit = new Set();
+      let wakeT = 0;
+      addShaderVfx({
+        obj: waveGroup, geos: wGeos, mats: wMats, life: 0.46,
+        update(dt, age, t) {
+          const ease = 1 - Math.pow(1 - t, 2.2);
+          const curDist = 0.9 + (waveLen - 1.2) * ease;
+          const cx = ox + dx * curDist, cz = oz + dz * curDist;
+          waveGroup.position.set(cx, 0, cz);
+          const s = 0.72 + ease * 0.45;
+          waveGroup.scale.set(0.9 + ease * 0.25, 0.85 + Math.sin(t * Math.PI) * 0.35, s);
+          const alpha = t < 0.72 ? 1.0 : 1 - (t - 0.72) / 0.28;
+          wallMat.opacity = alpha * 0.92;
+          crestMat.opacity = alpha * 0.95;
+          goldTrimMat.opacity = alpha * 0.86;
+          wakeT += dt;
+          if (wakeT >= 0.08 && t < 0.92) {
+            wakeT = 0;
+            spawnSparks(cx, cz, '#38bdf8', 4);
+          }
+          if (!isStudioPreview) {
+            // Wipe enemy projectiles & surge enemies back!
+            for (let j = projectiles.length - 1; j >= 0; j--) {
+              if (Math.hypot(projectiles[j].x - cx, projectiles[j].z - cz) <= waveW * 0.62) {
+                projectiles[j].life = 0;
+              }
+            }
+            for (const e of enemies) {
+              if (e.hp <= 0 || waveHit.has(e)) continue;
+              if (Math.hypot(e.x - cx, e.z - cz) <= waveW * 0.58 + e.radius) {
+                waveHit.add(e);
+                if (e.state === 'windup') {
+                  if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
+                  e.state = 'recover'; e.stateTimer = 1.45;
+                  spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '狂瀑破招!', 'is-heal');
+                  onQBreakWindup(e);
+                }
+                damageEnemy(e, 135, 14.5, true, false, false, 'skillQ');
+              }
+            }
+          }
+        }
+      });
+
+      // Terminal Water-Gold Geyser Climax
+      scheduleCinematic(0.32, () => {
+        spawnFirePillarVfx(endPt.x, endPt.z, isStudioPreview ? 1.9 : 2.6 * areaMult, '#0095ff', '#e8fbff');
+        spawnEmperorRunicRing(endPt.x, endPt.z, 1.0, isStudioPreview ? 4.0 : 5.4 * areaMult, '#00a8ff', 0.48, 5.0, 0.12, true);
+        spawnSparks(endPt.x, endPt.z, '#7dd3fc', 12);
+        state.shake = Math.max(state.shake, 0.54);
+        sfx.emperorFinalSlash();
+        if (!isStudioPreview) {
+          for (const e of enemies) {
+            if (e.hp > 0 && Math.hypot(e.x - endPt.x, e.z - endPt.z) <= 4.4 * areaMult + e.radius) {
+              damageEnemy(e, 110, 12.0, true, false, false, 'skillQ');
+            }
+          }
+          for (const r of rifts) {
+            if (r.hp > 0 && Math.hypot(r.x - endPt.x, r.z - endPt.z) <= 4.6 * areaMult) damageRift(r, 145);
+          }
+          state.hitstop = Math.max(state.hitstop, 0.05);
+          triggerPostQFusion(ox, oz, angle);
+        }
+      }, isStudioPreview);
+      return;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. 土 · 帝皇裂地劈 (地虎必杀强化: 极光重劈黑金裂谷 + 5 簇 3D 金曜玄岩尖刺连环破土!)
+    // -------------------------------------------------------------------------
+    if (styleIdx === 3) {
+      const len = isStudioPreview ? 8.2 : 12.2 * areaMult;
+      const endPt = clampArena(ox + dx * len, oz + dz * len);
+      spawnFloatText(ox, 2.75, oz, '土 · 帝皇裂地劈!', 'is-crit');
+      spawnCelCrescent({
+        cx: ox + dx * 0.5, cz: oz + dz * 0.5, tiltZ: 0.35,
+        inkColor: '#1a0f05', shadowColor: '#b45309', midColor: '#f59e0b', highColor: '#fff7cc',
+        radius: isStudioPreview ? 4.6 : 5.8 * areaMult, width: 1.95, y: 1.32, life: 0.32
+      });
+      spawnFissureCanyonVfx(ox + dx * 0.7, oz + dz * 0.7, angle, len * 0.96, isStudioPreview ? 3.2 : 4.2);
+      if (Vfx && Vfx.createEmperorRiftBlade) {
+        const rift = Vfx.createEmperorRiftBlade(len * 0.96, isStudioPreview ? 2.15 : 2.75);
+        rift.group.position.set(ox + dx * 0.7, 0.02, oz + dz * 0.7);
+        rift.group.rotation.y = -angle;
+        addShaderVfx({
+          obj: rift.group, geos: rift.geos, mats: rift.mats, life: 0.62,
+          update(dt, age, t) {
+            const prog = clamp(t / 0.24, 0, 1);
+            const dissolve = t > 0.58 ? clamp((t - 0.58) / 0.42, 0, 1) : 0;
+            rift.update(dt, prog, dissolve, t > 0.74 ? 1 - (t - 0.74) / 0.26 : 1.0);
+          }
+        });
+      }
+      state.shake = Math.max(state.shake, 0.56);
+      heroGlow.intensity = 10.0;
+      sfx.flamePunch();
+      damageCorridor(len, 2.6, 115, 11.5, '裂地破招!');
+
+      // 5 Sequential 3D Erupting Obsidian-Gold Earth Spike Clusters bursting along the fissure!
+      for (let k = 0; k < 5; k++) {
+        scheduleCinematic(0.06 + k * 0.06, () => {
+          const dist = 1.9 + k * ((len - 2.0) / 4);
+          const spPt = clampArena(ox + dx * dist, oz + dz * dist);
+          spawnEarthSpikeVfx(spPt.x, spPt.z, (isStudioPreview ? 0.92 : 1.15) + k * 0.08);
+          spawnEmperorRunicRing(spPt.x, spPt.z, 0.55, isStudioPreview ? 2.0 : 2.7 * areaMult, '#f59e0b', 0.36, 5.0, 0.11, true);
+          spawnSparks(spPt.x, spPt.z, '#ffb838', 7);
+          state.shake = Math.max(state.shake, 0.36);
+          sfx.emperorSpear(4);
+          if (!isStudioPreview) {
+            for (const e of enemies) {
+              if (e.hp > 0 && Math.hypot(e.x - spPt.x, e.z - spPt.z) <= 3.2 * areaMult + e.radius) {
+                damageEnemy(e, 58, 9.5, true, false, false, 'skillQ');
+              }
+            }
+          }
+        }, isStudioPreview);
+      }
+      scheduleCinematic(0.36, () => {
+        spawnEmperorRunicRing(endPt.x, endPt.z, 1.0, isStudioPreview ? 3.8 : 5.2 * areaMult, '#ff9500', 0.48, 5.0, 0.12, true);
+        sfx.emperorFinalSlash();
+        if (!isStudioPreview) {
+          state.hitstop = Math.max(state.hitstop, 0.055);
+          triggerPostQFusion(ox, oz, angle);
+        }
+      }, isStudioPreview);
+      return;
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. 金 · 帝皇震雷削 (雪獒必杀强化: 耀金紫电 X 十字雷刃斩 + 5 道连锁高压落雷轰炸!)
+    // -------------------------------------------------------------------------
+    const thunderR = isStudioPreview ? 5.2 : 6.8 * areaMult;
+    spawnFloatText(ox, 2.75, oz, '金 · 帝皇震雷削!', 'is-crit');
+    spawnCelCrescent({
+      cx: ox + dx * 0.35, cz: oz + dz * 0.35, tiltZ: -0.22,
+      inkColor: '#1b0e36', shadowColor: '#7c3aed', midColor: '#ffd84a', highColor: '#ffffff',
+      radius: thunderR, width: isStudioPreview ? 2.0 : 2.45, y: 1.22, life: 0.36
+    });
+    spawnEmperorRunicRing(ox, oz, 1.1, isStudioPreview ? 4.0 : 5.2 * areaMult, '#ffe14d', 0.44, 5.0, 0.10, true);
+    state.shake = Math.max(state.shake, 0.48);
+    heroGlow.intensity = 10.8;
+    sfx.flamePunch();
+    damageArc(thunderR + 0.5, 115, 8.5, '震雷破招!');
+
+    scheduleCinematic(0.14, () => {
+      spawnCelCrescent({
+        cx: ox + dx * 0.35, cz: oz + dz * 0.35, reverse: true, tiltZ: 0.26,
+        inkColor: '#1b0e36', shadowColor: '#9333ea', midColor: '#ffe14d', highColor: '#ffffff',
+        radius: thunderR * 1.06, width: isStudioPreview ? 2.05 : 2.5, y: 1.28, life: 0.36
+      });
+      damageArc(thunderR + 0.9, 105, 9.5, '震雷破招!');
+
+      // Pick 5 lightning strike nodes (auto-target enemies in combat, or surround dummy in Studio)
+      const nodes = [];
+      if (isStudioPreview) {
+        const cx = studioDummy.root.visible ? studioDummy.root.position.x : ox + dx * 4.2;
+        const cz = studioDummy.root.visible ? studioDummy.root.position.z : oz + dz * 4.2;
+        for (let k = 0; k < 5; k++) {
+          const a = -Math.PI / 2 + (k / 5) * Math.PI * 2;
+          nodes.push({ x: cx + Math.cos(a) * 1.85, z: cz + Math.sin(a) * 1.85 });
+        }
+      } else {
+        const alive = enemies.filter(e => e.hp > 0).sort((a, b2) => Math.hypot(a.x - ox, a.z - oz) - Math.hypot(b2.x - ox, b2.z - oz));
+        for (let k = 0; k < 5; k++) {
+          if (alive.length > 0) {
+            const tgt = alive[k % alive.length];
+            nodes.push(clampArena(tgt.x + (k >= alive.length ? Math.cos(k * 2.0) * 1.2 : 0), tgt.z + (k >= alive.length ? Math.sin(k * 2.0) * 1.2 : 0)));
+          } else {
+            const a = angle + (k - 2) * 0.32;
+            const d = 3.5 + (k % 2) * 2.4;
+            nodes.push(clampArena(ox + Math.cos(a) * d, oz + Math.sin(a) * d));
+          }
+        }
+      }
+
+      nodes.forEach((pt, k) => {
+        scheduleCinematic(k * 0.055, () => {
+          spawnLightningBolt(k === 0 ? ox : nodes[k - 1].x, k === 0 ? oz : nodes[k - 1].z, pt.x, pt.z, '#ffe14d', 0.34);
+          if (k === 4) spawnLightningBolt(pt.x, pt.z, nodes[0].x, nodes[0].z, '#c084fc', 0.30);
+          spawnFirePillarVfx(pt.x, pt.z, isStudioPreview ? 1.2 : 1.65, '#ffe14d', '#ffffff');
+          spawnEmperorRunicRing(pt.x, pt.z, 0.5, isStudioPreview ? 2.1 : 2.9 * areaMult, '#ffe14d', 0.36, 5.0, 0.11, true);
+          spawnSparks(pt.x, pt.z, '#ffe875', 8);
+          state.shake = Math.max(state.shake, 0.40);
+          sfx.emperorSpear(0);
+          if (!isStudioPreview) {
+            for (const e of enemies) {
+              if (e.hp > 0 && Math.hypot(e.x - pt.x, e.z - pt.z) <= 3.2 * areaMult + e.radius) {
+                damageEnemy(e, 65, 7.5, true, false, false, 'skillQ');
+              }
+            }
+            for (const r of rifts) {
+              if (r.hp > 0 && Math.hypot(r.x - pt.x, r.z - pt.z) <= 3.4 * areaMult) damageRift(r, 65);
+            }
+          }
+        }, isStudioPreview);
+      });
+
+      if (!isStudioPreview) {
+        state.hitstop = Math.max(state.hitstop, 0.05);
+        triggerPostQFusion(ox, oz, angle);
+      }
+    }, isStudioPreview);
+  }
+
+  // Emperor R: 五圣必杀 · 帝皇降魔歼灭斩 (1.35s Time-Stop Multi-Stage Cinematic!)
+  function executeEmperorFiveSaintsUlt(ox, oz, facingSign = 1, isStudioPreview = false) {
+    const domainR = isStudioPreview ? 8.2 : 14.2;
+    let targetX = ox + facingSign * (isStudioPreview ? 4.2 : 11.5);
+    let targetZ = oz;
+    if (isStudioPreview && studioDummy.root.visible) {
+      targetX = studioDummy.root.position.x;
+      targetZ = studioDummy.root.position.z;
+    } else if (!isStudioPreview) {
+      const target = enemies.filter(e => e.hp > 0).sort((a, b2) => {
+        if (a.isBoss !== b2.isBoss) return a.isBoss ? -1 : 1;
+        return Math.hypot(a.x - ox, a.z - oz) - Math.hypot(b2.x - ox, b2.z - oz);
+      })[0];
+      if (target) { targetX = target.x; targetZ = target.z; }
+    }
+    const targetDistance = Math.hypot(targetX - ox, targetZ - oz);
+    const angle = targetDistance > 0.1 ? Math.atan2(targetZ - oz, targetX - ox) : (facingSign > 0 ? 0 : Math.PI);
+    const flightDistance = isStudioPreview ? Math.max(3.6, targetDistance) : clamp(targetDistance, 8.0, 13.5);
+    const anchors = EMPEROR_FIVE_SAINTS.map((saint, k) => {
+      const along = flightDistance * (0.16 + k * 0.16);
+      const lateral = (k - 2) * 0.22;
+      return {
+        x: ox + Math.cos(angle) * along - Math.sin(angle) * lateral,
+        z: oz + Math.sin(angle) * along + Math.cos(angle) * lateral,
+        saint
+      };
+    });
+
+    // Stage 1 (0.00s): freeze the field and send five upright talisman seals down the dragon's path.
+    activateEmperorDomainOverlay(1.86);
+    spawnEmperorBaguaDomain(ox, oz, domainR, 1.72);
+    spawnRingVfx(ox, oz, domainR * 0.86, '#d7ad55', 0.52);
+    for (let k = 0; k < 5; k++) {
+      const anchor = anchors[k];
+      const lateral = (k - 2) * 0.42;
+      const startX = ox - Math.sin(angle) * lateral;
+      const startZ = oz + Math.cos(angle) * lateral;
+      scheduleCinematic(0.06 + k * 0.07, () => {
+        spawnEmperorSaintSealFlight(k, startX, startZ, anchor.x, anchor.z, isStudioPreview, angle);
+      }, isStudioPreview);
+    }
+    heroGlow.intensity = 8.0;
+    state.shake = Math.max(state.shake, 0.45);
+    sfx.ultCharge();
+
+    if (!isStudioPreview) {
+      state.player.ultFreezeTimer = Math.max(state.player.ultFreezeTimer || 0, 1.76);
+      state.player.invuln = Math.max(state.player.invuln, 2.05);
+      state.player.pose = 'ult';
+      state.player.poseTimer = 1.76;
+      for (const pr of projectiles) scene.remove(pr.mesh);
+      projectiles.length = 0;
+    }
+
+    // Stage 2: the five seals light up in order; each hit is a short colored crescent.
+    for (let k = 0; k < 5; k++) {
+      const cur = anchors[k];
+      scheduleCinematic(0.16 + k * 0.12, () => {
+        const st = cur.saint;
+        heroGlow.intensity = 7.2;
+        state.shake = Math.max(state.shake, 0.22);
+        sfx.emperorFiveSaints(k);
+
+        igniteEmperorSealGate(k, 1.0);
+        spawnEmperorRunicRing(cur.x, cur.z, 0.7, isStudioPreview ? 2.1 : 2.9, st.color, 0.36, 5.0);
+        spawnRingVfx(cur.x, cur.z, isStudioPreview ? 0.92 : 1.25, st.color, 0.32);
+        spawnSparks(cur.x, cur.z, st.color, 5);
+
+        if (isStudioPreview) {
+          const tgtX = studioDummy.root.visible ? studioDummy.root.position.x : cur.x;
+          const tgtZ = studioDummy.root.visible ? studioDummy.root.position.z : cur.z;
+          spawnSlashVfx(tgtX, tgtZ, angle, 1.25, 2.0, true, st.color, '#fff0b4');
+        } else {
+          const alive = enemies.filter(e => e.hp > 0);
+          alive.sort((a, b2) => (b2.isBoss ? 99999 : b2.hp) - (a.isBoss ? 99999 : a.hp));
+          if (alive.length > 0) {
+            const tgt = alive[k % Math.min(alive.length, 3)];
+            const hitAngle = Math.atan2(tgt.z - cur.z, tgt.x - cur.x);
+            spawnSlashVfx(tgt.x, tgt.z, hitAngle, 1.5, 2.1, true, st.color, '#fff0b4');
+            spawnRingVfx(tgt.x, tgt.z, 1.25, st.color, 0.26);
+            spawnSparks(tgt.x, tgt.z, st.color, 5);
+            damageEnemy(tgt, 52, 3.0, true, true, false, 'skillR');
+          }
+          // Domain pulse tick hitting enemies inside the Five-Element star array
+          for (const e of enemies) {
+            if (e.hp > 0 && Math.hypot(e.x - ox, e.z - oz) <= domainR + e.radius) {
+              damageEnemy(e, 24, 1.5, false, true, false, 'skillR');
+            }
+          }
+        }
+      }, isStudioPreview);
+    }
+
+    // Stage 3 (0.88s): the golden Emperor Battle Dragon flies straight through all five seals.
+    scheduleCinematic(0.88, () => {
+      spawnRingVfx(ox, oz, isStudioPreview ? 2.5 : 3.8, '#d8aa38', 0.38);
+      spawnSparks(ox, oz, '#f4cc63', 14);
+      const impact = spawnEmperorGoldenDragon(ox, oz, angle, flightDistance, isStudioPreview) || { x: targetX, z: targetZ };
+      heroGlow.intensity = 7.2;
+      state.shake = 0.62;
+      sfx.emperorLaser();
+
+      scheduleCinematic(0.82, () => {
+        spawnRingVfx(impact.x, impact.z, isStudioPreview ? 4.4 : 6.2, '#d7ad55', 0.56);
+        spawnSparks(impact.x, impact.z, '#f8d575', 22);
+        state.shake = Math.max(state.shake, 0.72);
+        sfx.emperorFinalSlash();
+        sfx.ultBoom();
+
+        if (isStudioPreview) {
+          spawnFloatText(impact.x, 3.0, impact.z, '帝皇战龙 · 五行归一!', 'is-crit');
+        } else {
+          state.hitstop = Math.max(state.hitstop, 0.095);
+          for (const pr of projectiles) scene.remove(pr.mesh);
+          projectiles.length = 0;
+          const empFinalDmg = 340;
+          for (const e of enemies) {
+            if (e.hp <= 0) continue;
+            if (e.weakened || Math.hypot(e.x - ox, e.z - oz) <= 16.5 + e.radius) {
+              damageEnemy(e, empFinalDmg, 17.5, true, true, false, 'skillR');
+            }
+          }
+          for (const r of rifts) {
+            if (r.hp > 0 && Math.hypot(r.x - ox, r.z - oz) <= 16.5) damageRift(r, empFinalDmg);
+          }
+        }
+      }, isStudioPreview);
+    }, isStudioPreview);
+  }
+
   function spawnTidalWave(x, z, angle, dmg, width = 5.6, range = 14.5) {
     const dx = Math.cos(angle), dz = Math.sin(angle);
     const group = new T.Group();
@@ -1126,7 +2389,7 @@
     burnZones.push({ x, z, radius, life: duration, maxLife: duration, tick: 0.25, mesh, geo, mat });
   }
 
-  function spawnSwordWave(x, z, angle, dmg, scale = 1.0, golden = false) {
+  function spawnSwordWave(x, z, angle, dmg, scale = 1.0, golden = false, colorOverride = null) {
     const cfg = heroCfg();
     const group = new T.Group();
     group.position.set(x + Math.cos(angle) * 0.9, 0.78, z + Math.sin(angle) * 0.9);
@@ -1134,7 +2397,7 @@
     const arcGeo = new T.PlaneGeometry(3.2 * scale, 3.2 * scale);
     const arcMat = new T.MeshBasicMaterial({
       map: vfxTex ? vfxTex.slashArc : null,
-      color: golden ? cfg.slashCore : cfg.slashColor, transparent: true, opacity: 0.96, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      color: colorOverride || (golden ? cfg.slashCore : cfg.slashColor), transparent: true, opacity: 0.96, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const m = new T.Mesh(arcGeo, arcMat);
     m.rotation.x = -Math.PI / 2;
@@ -1346,6 +2609,28 @@
     if (lowHpVignette) lowHpVignette.hidden = true;
   }
 
+  function spawnFootstepDust(x, z, color = '#ffbe42') {
+    if (vfxList.length >= MAX_ACTIVE_VFX - 6) return;
+    for (let i = 0; i < 2; i++) {
+      const mat = new T.MeshBasicMaterial({
+        map: vfxTex ? vfxTex.sparkStar : null,
+        color, transparent: true, opacity: 0.58, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      });
+      const mesh = new T.Mesh(sharedSparkGeo, mat);
+      const offX = (Math.random() - 0.5) * 0.45;
+      const offZ = (Math.random() - 0.5) * 0.28;
+      mesh.position.set(x + offX, 0.14 + Math.random() * 0.12, z + offZ);
+      mesh.rotation.set(-0.6, 0, Math.random() * Math.PI);
+      mesh.scale.setScalar(0.38 + Math.random() * 0.34);
+      scene.add(mesh);
+      vfxList.push({
+        mesh, vx: offX * 2.1, vy: 1.15 + Math.random() * 1.1, vz: offZ * 2.1,
+        gravity: 4.5, life: 0.24 + Math.random() * 0.1, maxLife: 0.34, isStarSpark: true,
+        mats: [mat], geos: []
+      });
+    }
+  }
+
   function spawnSparks(x, z, color = '#ffbe42', count = 6) {
     if (vfxList.length >= MAX_ACTIVE_VFX) return;
     const allowed = Math.min(count, Math.max(1, MAX_ACTIVE_VFX - vfxList.length));
@@ -1486,20 +2771,34 @@
   const rayHit = new T.Vector3();
 
   const state = {
-    mode: 'menu', // 'menu' | 'playing' | 'upgrade' | 'paused' | 'recipe' | 'ended' | 'studio' | 'base'
+    mode: 'menu', // 'menu' | 'playing' | 'paused' | 'ended' | 'studio' | 'base'
     runSeq: 0,
-    runMode: 'standard', // 'standard' | 'endless'
+    runMode: save.selectedArena === 'virtual_room' ? 'trial' : 'standard', // 'standard' | 'trial' | 'bossrush' | 'endless'
+    lastNonTrialMode: 'standard',
+    selectedSkillNodeId: 'qk_t1',
     difficultyId: save.selectedDifficulty || 'standard',
+    trialTier: save.selectedTrialTier || 1,
+    trialStage: 0,
+    trialStageTimer: 0,
+    trialStageGoal: 0,
+    trialStageProgress: 0,
+    trialNextWaveTimer: 0,
+    trialRewardNote: '',
     heroId: 'yanlong',
+    baseHeroId: 'yanlong',
+    emperorActive: false,
     controlMode: 'auto',
     elapsed: 0,
     hp: 110,
     maxHp: 110,
     level: 1,
     xp: 0,
-    xpNeed: 10,
+    xpNeed: 18,
     energy: 35,
     maxEnergy: 100,
+    solar: 50,
+    solarDecayDelay: 0,
+    erpCommTimer: 0,
     kills: 0,
     sealedStones: 0,
     evades: 0,
@@ -1508,6 +2807,7 @@
     comboTimer: 0,
     maxCombo: 0,
     zenTimer: 0,
+    zenSlowTimer: 0,
     vacuumTimer: 0,
     fieldItemTimer: 26,
     endlessTier: 0,
@@ -1536,35 +2836,33 @@
     eclipseTimer: 0,
     radarJamTimer: 0,
     bossRushIdx: 0,
-    pendingUpgrades: 0,
-    pendingUpgradeTitle: null,
-    pendingUpgradeCallback: null,
     passiveTier: 1,
     fyHitCounter: 0,
     bossSpawned: false,
     bossRef: null,
     bossSealMode: false,
-    upgradeOffers: [],
-    rerollsLeft: 1,
-    banishesLeft: 2,
-    banishedIds: new Set(),
-    banishMode: false,
     heroScale: 1.0,
+    emperorDomainTimer: 0,
     camFocus: { x: 0, z: 0, softTimer: 0 },
     build: Upgrades.createEmptyBuild(),
     player: {
       x: 0, z: 0, vx: 0, vz: 0, facingSign: 1, visualFlip: 1, aimAngle: 0,
       pose: 'idle', poseTimer: 0, jumpY: 0,
       attackCd: 0, dashCd: 0, dashTimer: 0, dashDx: 1, dashDz: 0, dashGhostTimer: 0,
+      dashCharges: 1, dashMaxCharges: 1,
       dashCleaveTimer: 0, boomCd: 0, punchCd: 0, invuln: 0, flashTimer: 0,
       shieldReady: false, shieldCd: 0,
       guardTimer: 0, guardTriggered: false,
+      emperorShieldTimer: 0, emperorShieldBeamCd: 0, emperorShieldAbsorbed: 0,
+      heixiIceBoost: 0,
       whirlTimer: 0, whirlTick: 0, whirlLightningTick: 0, whirlArrowTick: 0,
       blink: null, leap: null, ramCharge: null, chargePunch: null, kickChain: null,
-      windStacks: 0, windStackTimer: 0, ultFreezeTimer: 0
+      windStacks: 0, windStackTimer: 0, ultFreezeTimer: 0,
+      sealChainTimer: 0, qSealBoost: 1, qSealEnergyGranted: false
     },
     studio: {
-      pose: 'idle', closeup: false, showDummy: true, dummyKindIdx: 0, facingSign: 1
+      pose: 'idle', closeup: false, showDummy: true, dummyKindIdx: 0, facingSign: 1,
+      emperorShieldTimer: 0, slashStage: 0
     }
   };
 
@@ -1582,7 +2880,61 @@
   }
 
   function isBossKind(kind) {
-    return kind === 'boss' || kind === 'jiewang' || kind === 'dark_yanlong';
+    return kind === 'boss' || kind === 'jiewang' || kind === 'dark_yanlong' || kind === 'shenshan_master';
+  }
+
+  function trialTierCfg(tier = state.trialTier) {
+    const list = Base.TRIAL_TIERS || [];
+    return list.find(t => t.tier === tier) || list[0] || {
+      tier: 1, name: '初境 · 禅定身法', tag: '推荐新手', firstInsight: 2, repeatInsight: 1, repeatStones: 0, enemyScale: 0.85, unlockNote: '', desc: ''
+    };
+  }
+
+  function renderTrialTierStrip() {
+    const host = $('trial-tier-row');
+    if (!host) return;
+    host.replaceChildren();
+    for (const tr of (Base.TRIAL_TIERS || [])) {
+      const cleared = (save.trialClearedTier || 0) >= tr.tier;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'diff-pill' + (state.trialTier === tr.tier ? ' is-selected' : '');
+      btn.title = tr.desc;
+      btn.innerHTML = `<strong>${tr.name}</strong><span>${cleared ? '已通关 · 可重复刷悟性' : tr.tag}</span>`;
+      btn.addEventListener('click', () => {
+        ensureAudio();
+        state.trialTier = tr.tier;
+        save.selectedTrialTier = tr.tier;
+        Base.writeSave(save);
+        renderTrialTierStrip();
+        syncLobbyStartCta();
+        sfx.crystal(3);
+      });
+      host.appendChild(btn);
+    }
+  }
+
+  function syncLobbyStartCta() {
+    const isTrial = save.selectedArena === 'virtual_room' || state.runMode === 'trial';
+    if (isTrial) state.runMode = 'trial';
+    else if (state.runMode === 'trial') state.runMode = state.lastNonTrialMode || 'standard';
+    if ($('mode-select-group')) $('mode-select-group').hidden = isTrial;
+    if ($('diff-select-group')) $('diff-select-group').hidden = isTrial;
+    if ($('trial-tier-group')) $('trial-tier-group').hidden = !isTrial;
+    document.querySelectorAll('[data-run-mode]').forEach(b => b.classList.toggle('is-selected', b.dataset.runMode === state.runMode));
+    const cfg = heroCfg();
+    const btn = $('btn-start-play');
+    if (btn) {
+      if (isTrial) {
+        btn.textContent = `${cfg.name} · 登神山练武台（${trialTierCfg().name}）`;
+      } else if (state.runMode === 'bossrush') {
+        btn.textContent = `${cfg.shortTitle} · 3 晶开局 Boss 车轮战`;
+      } else if (state.runMode === 'endless') {
+        btn.textContent = `${cfg.shortTitle} · 无尽影潮突围`;
+      } else {
+        btn.textContent = `${cfg.shortTitle} · 合体突围`;
+      }
+    }
   }
 
   function renderDifficultyStrip() {
@@ -1620,15 +2972,17 @@
   function selectHero(id) {
     if (!Roster.HEROES[id]) return;
     state.heroId = id;
+    if (id !== 'emperor') state.baseHeroId = id;
     const cfg = heroCfg();
     heroRig.setTexture(heroTex(state.mode === 'studio' ? state.studio.pose : 'idle'));
+    heroRig.setRimColor(cfg.glowColor);
     heroGlow.color.set(cfg.glowColor);
 
     $('hud-emblem').textContent = cfg.emblem;
     $('hud-emblem').style.background = `linear-gradient(135deg, ${cfg.accentColor}, #141a26)`;
     $('hud-hero-name').textContent = cfg.name;
     $('hero-hud-card').style.borderLeftColor = cfg.accentColor;
-    $('btn-start-play').textContent = `${cfg.shortTitle} · 合体突围`;
+    syncLobbyStartCta();
     $('start-overlay').style.setProperty('--h-accent', cfg.accentColor);
     $('start-overlay').style.setProperty('--h-glow', cfg.glowColor);
 
@@ -1643,7 +2997,15 @@
 
     document.querySelectorAll('[data-hero]').forEach(b => b.classList.toggle('is-selected', b.dataset.hero === id));
     document.querySelectorAll('[data-studio-hero]').forEach(b => b.classList.toggle('is-active', b.dataset.studioHero === id));
-    const bonuses = Base.getTalentBonuses(save);
+    if ($('studio-bow-fire')) {
+      $('studio-bow-fire').textContent = id === 'emperor' ? '预览 Space 光影折跃' : '预览换手拉弓';
+    }
+    if (state.mode === 'studio') {
+      studioDelayedEvents.length = 0;
+      state.studio.emperorShieldTimer = 0;
+      if (emperorDome) emperorDome.group.visible = false;
+    }
+    const bonuses = Base.getTalentBonuses(save, id);
     state.maxHp = cfg.maxHp + bonuses.bonusHp;
     state.hp = state.maxHp;
     renderHeroPreview(cfg);
@@ -1717,6 +3079,7 @@
   function syncStoneDisplays() {
     if ($('hud-stones')) $('hud-stones').textContent = `${save.stones}石`;
     if ($('base-stones')) $('base-stones').textContent = String(save.stones);
+    if ($('lobby-stone-badge')) $('lobby-stone-badge').textContent = `${save.stones}石`;
   }
 
   function renderArenaStrip() {
@@ -1725,9 +3088,11 @@
     host.replaceChildren();
     for (const a of Base.ARENAS) {
       const unlocked = save.unlockedArenas.includes(a.id);
+      const selected = save.selectedArena === a.id;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'arena-pill' + (save.selectedArena === a.id ? ' is-selected' : '') + (unlocked ? '' : ' is-locked');
+      btn.dataset.arena = a.id;
+      btn.className = 'arena-pill' + (selected ? ' is-selected' : '') + (unlocked ? '' : ' is-locked') + (a.isTrialMap ? ' is-shenshan-map' : '');
       btn.innerHTML = `<strong>${a.name}</strong><span>${unlocked ? a.tag : `需 ${a.unlockCost} 魔灵石解锁`}</span>`;
       btn.addEventListener('click', () => {
         ensureAudio();
@@ -1736,8 +3101,11 @@
             save.stones -= a.unlockCost;
             save.unlockedArenas.push(a.id);
             switchArena(a.id);
+            state.runMode = a.isTrialMap ? 'trial' : (state.lastNonTrialMode || 'standard');
             syncStoneDisplays();
             renderArenaStrip();
+            renderTrialTierStrip();
+            syncLobbyStartCta();
             renderBasePanels();
             showToast(`已消耗 ${a.unlockCost} 魔灵石解锁新战场：${a.name}！`, 2.6);
             sfx.evolution();
@@ -1747,12 +3115,29 @@
           return;
         }
         switchArena(a.id);
+        state.runMode = a.isTrialMap ? 'trial' : (state.lastNonTrialMode || 'standard');
         renderArenaStrip();
+        renderTrialTierStrip();
+        syncLobbyStartCta();
         renderBasePanels();
         sfx.crystal(3);
       });
       host.appendChild(btn);
     }
+  }
+
+  function launchTrialFromUi(tier = state.trialTier) {
+    save.selectedArena = 'virtual_room';
+    state.runMode = 'trial';
+    state.trialTier = tier;
+    save.selectedTrialTier = tier;
+    Base.writeSave(save);
+    switchArena('virtual_room');
+    renderArenaStrip();
+    renderTrialTierStrip();
+    syncLobbyStartCta();
+    $('base-overlay').hidden = true;
+    resetRun('playing');
   }
 
   function renderBasePanels() {
@@ -1764,97 +3149,266 @@
       const tStr = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
       const brSec = save.bestBossRushSec || 0;
       const brStr = brSec > 0 ? `${String(Math.floor(brSec / 60)).padStart(2, '0')}:${String(brSec % 60).padStart(2, '0')}` : '--:--';
-      rb.innerHTML = `<span>出战 <b>${save.runsPlayed || 0}</b> 局</span><span>通关 <b>${save.runsWon || 0}</b> 次</span><span>累计封印 <b>${save.totalSealed || 0}</b> 石</span><span>最高连击 <b>${save.bestCombo || 0} HIT</b></span><span>无尽最长 <b>${tStr}</b></span><span>车轮最快 <b>${brStr}</b></span>`;
+      const tierLabel = save.trialClearedTier >= 3 ? '宗师圆满' : save.trialClearedTier === 2 ? '精进已破' : save.trialClearedTier === 1 ? '初境已破' : '未闯神山';
+      rb.innerHTML = `<span>神山境界 <b>${tierLabel}</b></span><span>武学已投 <b>${save.skillTreeSpent || 0} 石</b></span><span>累计封印 <b>${save.totalSealed || 0} 石</b></span><span>最高连击 <b>${save.bestCombo || 0} HIT</b></span><span>车轮最快 <b>${brStr}</b></span><span>无尽最长 <b>${tStr}</b></span>`;
     }
 
-    // 1. Bestiary (魔灵石图鉴)
-    const bHost = $('base-panel-bestiary');
-    bHost.replaceChildren();
-    for (const item of Base.BESTIARY) {
-      const rec = save.bestiary[item.id] || { seen: 0, sealed: 0 };
-      const lit = rec.seen > 0 || rec.sealed > 0;
-      const card = document.createElement('div');
-      card.className = 'b-card ' + (lit ? 'is-lit' : 'is-unseen');
-      card.innerHTML = `
-        <img class="b-thumb" src="${sprites.enemyThumbs[item.spriteKey]}" alt="${item.name}">
-        <div class="b-card-head"><h3>${item.name}</h3><span class="b-tier">${item.tier}</span></div>
-        <p>${item.desc}</p>
-        <div class="b-meta">${lit ? `击败 ${rec.seen} 次 · 封印 ${rec.sealed} 颗` : '尚未遭遇 · 进入战场封印点亮'}</div>
-      `;
-      bHost.appendChild(card);
-    }
-
-    // 2. Permanent Talents (光影天赋强化)
+    // 1. Visual Constellation Martial Skill Tree (Left Node Graph + Right Inspector Panel — 1 Screen, 1 Currency: 魔灵石!)
     const tHost = $('base-panel-talents');
-    tHost.replaceChildren();
-    for (const tl of Base.TALENTS) {
-      const lv = save.talents[tl.id] || 0;
-      const maxed = lv >= tl.maxLevel;
-      const cost = maxed ? 0 : tl.costs[lv];
-      const card = document.createElement('div');
-      card.className = 'b-card' + (lv > 0 ? ' is-lit' : '');
-      card.innerHTML = `
-        <div class="b-card-head"><h3>[${tl.icon}] ${tl.name}</h3><span class="b-tier">LV.${lv} / ${tl.maxLevel}</span></div>
-        <p>${tl.desc(lv)}</p>
-      `;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = maxed ? 'btn-secondary' : 'btn-primary';
-      btn.disabled = maxed || save.stones < cost;
-      btn.textContent = maxed ? '已升至满级' : `消耗 ${cost} 魔灵石强化`;
-      btn.addEventListener('click', () => {
-        if (maxed || save.stones < cost) return;
-        save.stones -= cost;
-        save.talents[tl.id] = lv + 1;
-        Base.writeSave(save);
-        selectHero(state.heroId);
-        renderBasePanels();
-        sfx.evolution();
-      });
-      card.appendChild(btn);
-      tHost.appendChild(card);
+    if (tHost) {
+      tHost.replaceChildren();
+      const allNodes = Base.SKILL_TREE || [];
+      if (!allNodes.some(n => n.id === state.selectedSkillNodeId)) {
+        state.selectedSkillNodeId = (allNodes[0] && allNodes[0].id) || 'qk_t1';
+      }
+      const layout = document.createElement('div');
+      layout.className = 'st-split';
+
+      // LEFT: Visual Connected Skill Tree Board (zero verbose text walls!)
+      const board = document.createElement('div');
+      board.className = 'st-graph-board';
+
+      const brWrap = document.createElement('div');
+      brWrap.className = 'st-graph-branches';
+      for (const br of (Base.SKILL_BRANCHES || [])) {
+        const col = document.createElement('div');
+        col.className = 'st-col';
+        col.style.setProperty('--br-color', br.color);
+        col.innerHTML = `<div class="st-col-head"><strong>${br.name}</strong><small>${br.subtitle}</small></div>`;
+        const nodes = allNodes.filter(n => n.branch === br.id).sort((a, b2) => a.tier - b2.tier);
+        const chain = document.createElement('div');
+        chain.className = 'st-chain';
+        nodes.forEach((node, idx) => {
+          const lv = (save.skillTree && save.skillTree[node.id]) || 0;
+          if (idx > 0) {
+            const parentLv = (save.skillTree && save.skillTree[nodes[idx - 1].id]) || 0;
+            const line = document.createElement('div');
+            line.className = 'st-link' + (parentLv > 0 ? ' is-lit' : '');
+            chain.appendChild(line);
+          }
+          const check = Base.canUnlockSkillNode(save, node.id);
+          const maxed = lv >= node.maxLevel;
+          const selected = state.selectedSkillNodeId === node.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.skillNode = node.id;
+          btn.className = 'st-orb-node'
+            + (lv > 0 ? ' is-owned' : '')
+            + (!maxed && check.ok ? ' is-available' : '')
+            + (!maxed && !check.ok && lv === 0 ? ' is-locked' : '')
+            + (selected ? ' is-selected' : '');
+          btn.innerHTML = `
+            <span class="st-orb-glyph">${node.icon}</span>
+            <span class="st-orb-meta">
+              <b>${node.name}</b>
+              <small>T${node.tier} · ${lv}/${node.maxLevel}</small>
+            </span>
+          `;
+          btn.addEventListener('click', () => {
+            ensureAudio();
+            state.selectedSkillNodeId = node.id;
+            renderBasePanels();
+            sfx.crystal(3);
+          });
+          chain.appendChild(btn);
+        });
+        col.appendChild(chain);
+        brWrap.appendChild(col);
+      }
+      board.appendChild(brWrap);
+
+      // Bottom compact Grandmaster Capstone Medallions (5 crisp circular emblems!)
+      const gmStrip = document.createElement('div');
+      gmStrip.className = 'st-gm-strip';
+      const gmUnlocked = (save.trialClearedTier || 0) >= 3;
+      gmStrip.innerHTML = `<div class="st-gm-label"><strong>五铠宗师奥义</strong><small>${gmUnlocked ? '点击徽记查看并点亮' : '通关神山第3境解锁'}</small></div>`;
+      const gmRow = document.createElement('div');
+      gmRow.className = 'st-gm-row';
+      for (const node of allNodes.filter(n => n.branch === 'master')) {
+        const lv = (save.skillTree && save.skillTree[node.id]) || 0;
+        const check = Base.canUnlockSkillNode(save, node.id);
+        const maxed = lv >= node.maxLevel;
+        const selected = state.selectedSkillNodeId === node.id;
+        const isCurHero = node.heroOnly === (state.baseHeroId || state.heroId);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.skillNode = node.id;
+        btn.className = 'st-gm-coin'
+          + (lv > 0 ? ' is-owned' : '')
+          + (!maxed && check.ok ? ' is-available' : '')
+          + (!maxed && !check.ok && lv === 0 ? ' is-locked' : '')
+          + (selected ? ' is-selected' : '')
+          + (isCurHero ? ' is-current-hero' : '');
+        btn.innerHTML = `<em>${node.icon}</em><span>${node.name.replace('宗师 · ', '')}</span>`;
+        btn.addEventListener('click', () => {
+          ensureAudio();
+          state.selectedSkillNodeId = node.id;
+          renderBasePanels();
+          sfx.crystal(3);
+        });
+        gmRow.appendChild(btn);
+      }
+      gmStrip.appendChild(gmRow);
+      board.appendChild(gmStrip);
+
+      // RIGHT: Dedicated Clean Detail & Upgrade Inspector Panel
+      const inspector = document.createElement('aside');
+      inspector.className = 'st-inspector';
+      const curNode = allNodes.find(n => n.id === state.selectedSkillNodeId) || allNodes[0];
+      if (curNode) {
+        const curLv = (save.skillTree && save.skillTree[curNode.id]) || 0;
+        const maxed = curLv >= curNode.maxLevel;
+        const check = Base.canUnlockSkillNode(save, curNode.id);
+        const brObj = (Base.SKILL_BRANCHES || []).find(x => x.id === curNode.branch);
+        const accent = brObj ? brObj.color : '#f5c542';
+        inspector.style.setProperty('--ins-color', accent);
+
+        const tierTitle = curNode.tier === 4 ? 'T4 · 本命宗师奥义' : curNode.tier === 3 ? 'T3 · 高阶绝学' : curNode.tier === 2 ? 'T2 · 机制质变' : 'T1 · 武学根基';
+        const reqText = curNode.reqTrialTier > 0
+          ? ((save.trialClearedTier || 0) >= curNode.reqTrialTier ? `已通过神山第 ${curNode.reqTrialTier} 境 ✓` : `需先通过神山第 ${curNode.reqTrialTier} 境`)
+          : '无境界门槛 · 随时可点亮';
+
+        inspector.innerHTML = `
+          <div class="st-ins-head">
+            <span class="st-ins-badge">${curNode.icon}</span>
+            <div>
+              <small>${brObj ? brObj.name : '五铠宗师'} · ${tierTitle}</small>
+              <h3>${curNode.name}</h3>
+            </div>
+            <span class="st-ins-lv">LV.${curLv}/${curNode.maxLevel}</span>
+          </div>
+          <p class="st-ins-desc">${curNode.desc(curLv)}</p>
+          <div class="st-ins-req ${check.ok || maxed ? 'is-ok' : ''}">${maxed ? '此武学已臻圆满境界' : reqText}</div>
+        `;
+
+        const actBtn = document.createElement('button');
+        actBtn.type = 'button';
+        actBtn.id = 'btn-skill-unlock';
+        actBtn.className = maxed ? 'btn-secondary st-ins-cta' : 'btn-primary st-ins-cta';
+        actBtn.disabled = maxed || !check.ok;
+        actBtn.textContent = maxed ? '已满阶' : check.ok ? `消耗 ${curNode.cost} 颗魔灵石 · 点亮` : check.reason;
+        actBtn.addEventListener('click', () => {
+          ensureAudio();
+          const res = Base.upgradeSkillNode(save, curNode.id);
+          if (res.ok) {
+            selectHero(state.baseHeroId || state.heroId);
+            renderBasePanels();
+            showToast(`已消耗 ${curNode.cost} 魔灵石点亮【${curNode.name}】！`, 2.4);
+            sfx.evolution();
+          }
+        });
+        inspector.appendChild(actBtn);
+
+        const foot = document.createElement('div');
+        foot.className = 'st-ins-foot';
+
+        const respecBtn = document.createElement('button');
+        respecBtn.type = 'button';
+        respecBtn.id = 'btn-skill-respec';
+        respecBtn.className = 'hud-btn';
+        respecBtn.disabled = (save.skillTreeSpent || 0) <= 0;
+        respecBtn.textContent = (save.skillTreeSpent || 0) > 0
+          ? `免费洗点（全额退还 ${save.skillTreeSpent} 石）`
+          : '免费洗点（暂未加点）';
+        respecBtn.addEventListener('click', () => {
+          ensureAudio();
+          const refunded = Base.respecSkillTree(save);
+          if (refunded > 0) {
+            selectHero(state.baseHeroId || state.heroId);
+            renderBasePanels();
+            showToast(`已免费洗点，全额退还 ${refunded} 颗魔灵石！`, 2.4);
+            sfx.levelUp();
+          }
+        });
+
+        const goShenshan = document.createElement('button');
+        goShenshan.type = 'button';
+        goShenshan.className = 'hud-btn is-gold-btn';
+        goShenshan.textContent = '前往神山云海练武台 →';
+        goShenshan.addEventListener('click', () => {
+          ensureAudio();
+          const nextTier = Math.min(3, (save.trialClearedTier || 0) + 1);
+          launchTrialFromUi(nextTier);
+        });
+
+        foot.append(respecBtn, goShenshan);
+        inspector.appendChild(foot);
+      }
+
+      layout.append(board, inspector);
+      tHost.appendChild(layout);
     }
 
-    // 3. Arenas (三大特摄战场切换)
-    const aHost = $('base-panel-arenas');
-    aHost.replaceChildren();
-    for (const ar of Base.ARENAS) {
-      const unlocked = save.unlockedArenas.includes(ar.id);
-      const selected = save.selectedArena === ar.id;
-      const card = document.createElement('div');
-      card.className = 'b-card' + (selected ? ' is-lit' : '');
-      card.innerHTML = `
-        <div class="b-card-head"><h3>${ar.name}</h3><span class="b-tier">${ar.tag}</span></div>
-        <p>${ar.desc}</p>
-      `;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = selected ? 'btn-secondary' : 'btn-primary';
-      if (!unlocked) {
-        btn.disabled = save.stones < ar.unlockCost;
-        btn.textContent = `消耗 ${ar.unlockCost} 魔灵石解锁`;
-      } else {
-        btn.textContent = selected ? '当前出战场景' : '切换至此战场';
+    // 2. Bestiary (魔灵石图鉴)
+    const bHost = $('base-panel-bestiary');
+    if (bHost) {
+      bHost.replaceChildren();
+      for (const item of Base.BESTIARY) {
+        const rec = save.bestiary[item.id] || { seen: 0, sealed: 0 };
+        const lit = rec.seen > 0 || rec.sealed > 0;
+        const card = document.createElement('div');
+        card.className = 'b-card ' + (lit ? 'is-lit' : 'is-unseen');
+        card.innerHTML = `
+          <img class="b-thumb" src="${sprites.enemyThumbs[item.spriteKey] || ''}" alt="${item.name}">
+          <div class="b-card-head"><h3>${item.name}</h3><span class="b-tier">${item.tier}</span></div>
+          <p>${item.desc}</p>
+          <div class="b-meta">${lit ? `击败 ${rec.seen} 次 · 封印 ${rec.sealed} 颗` : '尚未遭遇 · 进入战场封印点亮'}</div>
+        `;
+        bHost.appendChild(card);
       }
-      btn.addEventListener('click', () => {
+    }
+
+    // 3. Arenas (4 张独立出击地图：三章影界战场 + 独立神山云海练武台)
+    const aHost = $('base-panel-arenas');
+    if (aHost) {
+      aHost.replaceChildren();
+      for (const ar of Base.ARENAS) {
+        const unlocked = save.unlockedArenas.includes(ar.id);
+        const selected = save.selectedArena === ar.id;
+        const card = document.createElement('div');
+        card.className = 'b-card' + (selected ? ' is-lit' : '') + (ar.isTrialMap ? ' is-shenshan-card' : '');
+        card.innerHTML = `
+          <div class="b-card-head"><h3>${ar.name}</h3><span class="b-tier">${ar.tag}</span></div>
+          <p>${ar.desc}</p>
+        `;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = selected ? 'btn-secondary' : 'btn-primary';
         if (!unlocked) {
-          if (save.stones < ar.unlockCost) return;
-          save.stones -= ar.unlockCost;
-          save.unlockedArenas.push(ar.id);
-          sfx.evolution();
+          btn.disabled = save.stones < ar.unlockCost;
+          btn.textContent = `消耗 ${ar.unlockCost} 魔灵石解锁`;
+        } else if (ar.isTrialMap) {
+          btn.textContent = '直接进入神山练武台';
         } else {
-          sfx.crystal(4);
+          btn.textContent = selected ? '当前出战地图' : '切换至此地图';
         }
-        switchArena(ar.id);
-        renderArenaStrip();
-        renderBasePanels();
-      });
-      card.appendChild(btn);
-      aHost.appendChild(card);
+        btn.addEventListener('click', () => {
+          ensureAudio();
+          if (ar.isTrialMap) {
+            launchTrialFromUi(Math.min(3, (save.trialClearedTier || 0) + 1));
+            return;
+          }
+          if (!unlocked) {
+            if (save.stones < ar.unlockCost) return;
+            save.stones -= ar.unlockCost;
+            save.unlockedArenas.push(ar.id);
+            sfx.evolution();
+          } else {
+            sfx.crystal(4);
+          }
+          switchArena(ar.id);
+          state.runMode = state.lastNonTrialMode || 'standard';
+          renderArenaStrip();
+          syncLobbyStartCta();
+          renderBasePanels();
+        });
+        card.appendChild(btn);
+        aHost.appendChild(card);
+      }
     }
   }
 
-  function openBaseModal(initialTab = 'bestiary') {
+  function openBaseModal(initialTab = 'talents') {
     if (state.mode !== 'base') modeBeforeBase = state.mode;
     state.mode = 'base';
     keys.clear(); mouse.down = false;
@@ -1873,14 +3427,12 @@
 
   function setBaseTab(tab) {
     document.querySelectorAll('[data-base-tab]').forEach(b => b.classList.toggle('is-active', b.dataset.baseTab === tab));
-    $('base-panel-bestiary').hidden = tab !== 'bestiary';
-    $('base-panel-talents').hidden = tab !== 'talents';
-    $('base-panel-arenas').hidden = tab !== 'arenas';
+    if ($('base-panel-talents')) $('base-panel-talents').hidden = tab !== 'talents';
+    if ($('base-panel-bestiary')) $('base-panel-bestiary').hidden = tab !== 'bestiary';
+    if ($('base-panel-arenas')) $('base-panel-arenas').hidden = tab !== 'arenas';
   }
 
-  // ---- Pause Menu, Live Combat Stats & WuXing Recipe Modal ----
-  let modeBeforeRecipe = 'playing';
-
+  // ---- Pause Menu & Live Combat Stats ----
   function computeLiveCombatStats() {
     const cfg = heroCfg();
     const s = getStats();
@@ -1889,12 +3441,12 @@
 
     return [
       { label: '铠甲强度', value: `${Math.ceil(state.hp)} / ${state.maxHp}`, capped: false },
-      { label: '全局力量', value: `${s.power.toFixed(2)}×`, capped: s.powerCapped, capNote: '上限3.2×' },
+      { label: '全局力量', value: `${s.power.toFixed(2)}×`, capped: s.powerCapped, capNote: '上限3.4×' },
       { label: '挥斩速率', value: `${(1 / effAttackCd).toFixed(2)} 次/秒`, capped: s.hasteCapped, capNote: '攻速已满' },
-      { label: '技能范围', value: `${Math.round(s.area * 100)}%`, capped: s.areaCapped, capNote: '上限175%' },
+      { label: '太阳光影', value: s.isOverclocked ? `${Math.round(state.solar)}% 超频` : `${Math.round(state.solar)}%`, capped: s.isOverclocked, capNote: '+18%伤' },
       { label: '移动速度', value: `${s.moveSpeed.toFixed(2)} m/s`, capped: false },
       { label: '暴击率', value: `${Math.round(s.critChance * 100)}%`, capped: s.critChance >= 1, capNote: '百暴' },
-      { label: '常驻减伤', value: `${Math.round(s.damageReduction * 100)}%`, capped: s.drCapped, capNote: '上限70%' },
+      { label: '连携倍率', value: `${Math.round((s.fusionMult || 1) * 100)}%`, capped: (s.fusionMult || 1) > 1.05, capNote: '神山增幅' },
       { label: passive ? `${passive.name}` : '必杀充能', value: passive ? `${passive.tier} 阶觉醒` : `${Math.round(s.energyMult * 100)}%`, capped: passive ? passive.tier >= 3 : false, capNote: '满阶' }
     ];
   }
@@ -1902,26 +3454,23 @@
   function renderRecipeCards(container) {
     if (!container) return;
     container.replaceChildren();
-    const list = Upgrades.getResonanceStatuses(state.build, heroCfg().element);
+    const wheelHero = state.emperorActive ? state.baseHeroId : state.heroId;
+    const list = Upgrades.getAllFusionStatuses(wheelHero, state.build);
     for (const rec of list) {
       const card = document.createElement('div');
       card.className = `recipe-card is-${rec.status}`;
       card.style.setProperty('--rec-color', rec.color);
-      const badge = rec.status === 'active'
-        ? '已激活'
-        : rec.status === 'ready'
-          ? '已就绪 · 下次升级可刷'
-          : `还差 ${rec.missing.join(' ')}`;
+      const badge = rec.active ? '已觉醒' : rec.status === 'ready' ? '差 1 阶' : `${rec.progress}/4`;
       card.innerHTML = `
         <div class="recipe-top">
           <span class="recipe-icon">${rec.icon}</span>
           <div class="recipe-titles">
             <strong>${rec.name}</strong>
-            <small>配方：${rec.reqLabel}</small>
+            <small>${rec.reqLabel}</small>
           </div>
           <span class="recipe-state">${badge}</span>
         </div>
-        <p>${rec.summary}</p>
+        <p>${rec.desc}</p>
       `;
       container.appendChild(card);
     }
@@ -1932,7 +3481,8 @@
     const secs = Math.floor(state.elapsed);
     const timeStr = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
     if ($('pause-meta')) {
-      $('pause-meta').textContent = `${cfg.shortTitle} · LV.${state.level} · ${diffCfg().name} · ${timeStr} · 杀 ${state.kills} · 最高连击 ${state.maxCombo}`;
+      const modeTag = state.runMode === 'trial' ? `神山试炼·${trialTierCfg().name}` : diffCfg().name;
+      $('pause-meta').textContent = `${cfg.shortTitle} · LV.${state.level} · ${modeTag} · ${timeStr} · 杀 ${state.kills} · 最高连击 ${state.maxCombo}`;
     }
 
     const statsHost = $('pause-stats-grid');
@@ -1951,22 +3501,23 @@
     const buildHost = $('pause-build-list');
     if (buildHost) {
       buildHost.replaceChildren();
-      let count = 0;
-      for (const item of Upgrades.CATALOG) {
-        const rank = state.build.ranks[item.id] || 0;
-        if (!rank) continue;
-        count++;
-        const chip = document.createElement('span');
-        chip.className = 'build-chip' + (item.isEvolution ? ' is-evo' : '') + (item.isRisk ? ' is-risk' : '');
-        chip.title = item.desc(Math.max(0, rank - 1));
-        chip.innerHTML = `<b>${item.icon}</b>${item.name}${item.maxRank > 1 ? ` Lv.${rank}` : ''}`;
-        buildHost.appendChild(chip);
+      const wheelHero = state.emperorActive ? state.baseHeroId : state.heroId;
+      const wheel = Upgrades.getHeroWheel(wheelHero);
+      const ht = Upgrades.HERO_TRAINING[state.heroId] || Upgrades.HERO_TRAINING[wheelHero];
+      if (ht && ht.play) {
+        const tip = document.createElement('div');
+        tip.className = 'pause-empty-note';
+        tip.style.width = '100%';
+        tip.textContent = `【实战打法】${ht.play}`;
+        buildHost.appendChild(tip);
       }
-      if (count === 0) {
-        const empty = document.createElement('span');
-        empty.className = 'pause-empty-note';
-        empty.textContent = '暂未选择武装强化，击杀异能兽收集晶石即可升级觉醒。';
-        buildHost.appendChild(empty);
+      for (const tr of wheel.tracks) {
+        const r = state.build.wheelRanks[tr.id] || 0;
+        const chip = document.createElement('span');
+        chip.className = 'build-chip' + (r >= 3 ? ' is-evo' : '');
+        chip.title = `${tr.input || ''}：${tr.useTip || ''}`;
+        chip.innerHTML = `<b>[${tr.key}] ${tr.icon}</b>${tr.name} Lv.${r}/3 · ${tr.useTip || ''}`;
+        buildHost.appendChild(chip);
       }
     }
 
@@ -1983,6 +3534,7 @@
     mouse.down = false;
     renderPauseModal();
     $('pause-overlay').hidden = false;
+    if ($('qiankun-wheel')) $('qiankun-wheel').hidden = true;
     syncBgmState();
   }
 
@@ -1990,68 +3542,9 @@
     if (state.mode !== 'paused') return;
     $('pause-overlay').hidden = true;
     state.mode = 'playing';
+    if ($('qiankun-wheel')) $('qiankun-wheel').hidden = false;
     syncBgmState();
     canvas.focus({ preventScroll: true });
-  }
-
-  function openRecipeModal() {
-    if (state.mode === 'recipe') { closeRecipeModal(); return; }
-    if (!['playing', 'paused', 'upgrade'].includes(state.mode)) return;
-    modeBeforeRecipe = state.mode;
-    state.mode = 'recipe';
-    keys.clear();
-    mouse.down = false;
-
-    const counts = Upgrades.getElementCounts(state.build, heroCfg().element);
-    const sumHost = $('recipe-wuxing-summary');
-    if (sumHost) {
-      sumHost.replaceChildren();
-      for (const [key, meta] of Object.entries(Upgrades.ELEMENTS)) {
-        const pip = document.createElement('span');
-        pip.className = 'wx-pip' + (counts[key] > 0 ? ' is-lit' : '');
-        pip.style.setProperty('--el-color', meta.color);
-        pip.textContent = `${meta.label}：${counts[key]} 层`;
-        sumHost.appendChild(pip);
-      }
-    }
-    renderRecipeCards($('recipe-modal-grid'));
-
-    const evoTitle = $('recipe-evo-title');
-    if (evoTitle) evoTitle.textContent = `${heroCfg().name} · 本命武装超进化条件`;
-    const evoHost = $('recipe-evo-grid');
-    if (evoHost) {
-      evoHost.replaceChildren();
-      const evos = Upgrades.CATALOG.filter(x => x.isEvolution && x.rarity === 'evolution' && x.heroOnly === state.heroId);
-      for (const evo of evos) {
-        const owned = (state.build.ranks[evo.id] || 0) > 0;
-        const ready = !owned && evo.prereq ? evo.prereq(state.build, counts) : false;
-        const st = owned ? 'active' : ready ? 'ready' : 'locked';
-        const card = document.createElement('div');
-        card.className = `recipe-card is-${st}`;
-        card.style.setProperty('--rec-color', heroCfg().glowColor);
-        const badge = owned ? '已进化' : ready ? '已就绪 · 下次升级可刷' : '前置本命武装达 Lv.2';
-        card.innerHTML = `
-          <div class="recipe-top">
-            <span class="recipe-icon">${evo.icon}</span>
-            <div class="recipe-titles"><strong>${evo.name}</strong><small>${evo.branchLabel}</small></div>
-            <span class="recipe-state">${badge}</span>
-          </div>
-          <p>${evo.desc(0)}</p>
-        `;
-        evoHost.appendChild(card);
-      }
-    }
-
-    $('recipe-overlay').hidden = false;
-    syncBgmState();
-  }
-
-  function closeRecipeModal() {
-    if (state.mode !== 'recipe') return;
-    $('recipe-overlay').hidden = true;
-    state.mode = modeBeforeRecipe;
-    syncBgmState();
-    if (state.mode === 'playing') canvas.focus({ preventScroll: true });
   }
 
   let toastTimer = 0;
@@ -2060,6 +3553,21 @@
     el.textContent = msg;
     el.classList.remove('is-hidden');
     toastTimer = duration;
+  }
+
+  function showErpComm(speaker, text, duration = 4.4, isShenshan = false) {
+    const bar = $('erp-comm-bar');
+    if (!bar) { showToast(`${speaker}：${text}`, duration); return; }
+    $('erp-comm-speaker').textContent = speaker;
+    $('erp-comm-text').textContent = text;
+    bar.classList.toggle('is-shenshan', !!isShenshan);
+    bar.hidden = false;
+    state.erpCommTimer = duration;
+  }
+
+  function addSolar(amount) {
+    state.solar = clamp((state.solar || 0) + amount, 0, 100);
+    if (amount > 0) state.solarDecayDelay = 2.8;
   }
 
   let bannerTimerId = null;
@@ -2074,211 +3582,228 @@
     }, duration * 1000);
   }
 
-  // ---- Upgrade Panel (五行光影帖 & 相生共鸣) ----
-  function renderBuildStrip() {
-    const wxBar = $('wuxing-bar');
-    if (wxBar) {
-      wxBar.replaceChildren();
-      const counts = Upgrades.getElementCounts(state.build, heroCfg().element);
-      for (const [key, meta] of Object.entries(Upgrades.ELEMENTS)) {
-        const pip = document.createElement('span');
-        pip.className = 'wx-pip' + (counts[key] > 0 ? ' is-lit' : '');
-        pip.style.setProperty('--el-color', meta.color);
-        pip.textContent = `${meta.short}${counts[key]}`;
-        pip.title = `${meta.label}：${counts[key]} 层`;
-        wxBar.appendChild(pip);
-      }
-    }
-
-    const strip = $('build-strip');
-    strip.replaceChildren();
-    for (const item of Upgrades.CATALOG) {
-      const rank = state.build.ranks[item.id] || 0;
-      if (!rank) continue;
-      const chip = document.createElement('span');
-      chip.className = 'build-chip' + (item.isEvolution ? ' is-evo' : '') + (item.isRisk ? ' is-risk' : '');
-      chip.innerHTML = `<b>${item.icon}</b>${item.name}${item.maxRank > 1 ? ` Lv.${rank}` : ''}`;
-      strip.appendChild(chip);
-    }
-  }
-
-  function openUpgradePanel(sourceLabel = null) {
-    const offers = Upgrades.rollChoices(state.build, 3, heroCfg().element, state.heroId, state.banishedIds);
-    if (offers.length === 0) {
-      state.hp = Math.min(state.maxHp, state.hp + 30);
-      addEnergy(25);
-      showToast('全部可用武装已满级！恢复 30 强度并 +25% 必杀能量。', 2.4);
+  // ---- Qiankun Belt Wheel (0-Popup 1/2/3 Real-Time Upgrade + Dual-Track Skill Fusions!) ----
+  function renderFusionBar() {
+    const host = $('fusion-bar');
+    if (!host) return;
+    host.replaceChildren();
+    if (state.mode === 'studio' || state.mode === 'menu') {
+      host.hidden = true;
       return;
     }
-    state.mode = 'upgrade';
-    state.upgradeOffers = offers;
-    state.rerollsLeft = 1;
-    state.banishMode = false;
-    keys.clear();
-    mouse.down = false;
-
-    const totalPicked = Object.values(state.build.ranks).reduce((s, v) => s + v, 0);
-    $('upgrade-title').textContent = sourceLabel || (totalPicked === 0 ? '武装召唤 · 解锁你的第一件招牌武装' : '光影觉醒 · 选择武装强化');
-    $('upgrade-level-badge').textContent = `LV.${state.level}`;
-    drawUpgradeCards();
-    $('upgrade-overlay').hidden = false;
-    syncBgmState();
-    sfx.levelUp();
+    const wheelHero = state.emperorActive ? state.baseHeroId : state.heroId;
+    const statuses = Upgrades.getAllFusionStatuses(wheelHero, state.build)
+      .filter(f => f.active || f.status === 'ready');
+    host.hidden = statuses.length === 0;
+    for (const f of statuses) {
+      const pill = document.createElement('span');
+      pill.className = 'fusion-pill' + (f.active ? ' is-active' : ' is-ready');
+      pill.style.setProperty('--f-color', f.color);
+      pill.title = `${f.name}（${f.reqLabel}）：${f.desc}`;
+      pill.innerHTML = `<em>${f.icon}</em><span>${f.active ? f.name : `${f.name} (差1阶)`}</span>`;
+      host.appendChild(pill);
+    }
   }
 
-  function drawUpgradeCards() {
-    const host = $('upgrade-cards');
-    const modal = document.querySelector('.upgrade-modal');
-    if (modal) modal.classList.toggle('is-banish-mode', state.banishMode);
-    host.replaceChildren();
-    state.upgradeOffers.forEach((item, idx) => {
-      const curRank = state.build.ranks[item.id] || 0;
-      const disp = Upgrades.getCardDisplay
-        ? Upgrades.getCardDisplay(item, curRank, state.build, heroCfg().element, state.heroId)
-        : { badgeKind: 'upgrade', badgeLabel: `LV.${curRank}→${curRank + 1}`, coreLine: item.desc(curRank), pills: [], hints: [], inPlan: false };
+  function renderQiankunWheel() {
+    const dock = $('qiankun-wheel');
+    if (!dock) return;
+    const wheelHero = state.emperorActive ? state.baseHeroId : state.heroId;
+    const wheel = Upgrades.getHeroWheel(wheelHero);
+    const charges = state.build.charges || 0;
+    const canAny = charges > 0 && Upgrades.hasAnyUpgradableTrack(state.build);
+    dock.classList.toggle('has-charge', canAny);
 
+    const pipsHost = $('qk-charge-pips');
+    if (pipsHost) {
+      pipsHost.replaceChildren();
+      for (let i = 0; i < (state.build.maxCharges || 3); i++) {
+        const pip = document.createElement('span');
+        pip.className = 'qk-pip' + (i < charges ? ' is-filled' : '');
+        pipsHost.appendChild(pip);
+      }
+    }
+    const hintEl = $('qk-charge-hint');
+    if (hintEl) {
+      if (!Upgrades.hasAnyUpgradableTrack(state.build)) hintEl.textContent = '全轨圆满';
+      else if (charges > 0) hintEl.textContent = `按 1/2/3 拧轮升阶 (${charges}晶)`;
+      else hintEl.textContent = '击杀/封印充能';
+    }
+
+    const tracksHost = $('qk-tracks');
+    if (!tracksHost) return;
+    tracksHost.replaceChildren();
+    wheel.tracks.forEach((tr, idx) => {
+      const rank = state.build.wheelRanks[tr.id] || 0;
+      const maxed = rank >= 3;
+      const ready = !maxed && charges > 0;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `u-card rarity-${item.rarity} kind-${disp.badgeKind}`;
-      btn.dataset.element = item.element || (item.isRisk ? 'risk' : 'neutral');
-
-      const actionLabel = state.banishMode
-        ? '点击永久排除此卡'
-        : disp.badgeKind.startsWith('unlock-')
-          ? '召唤解锁'
-          : '选择强化';
-
-      const pillsHtml = disp.pills && disp.pills.length > 0
-        ? `<div class="u-pills">${disp.pills.map(p => `<span class="u-pill tone-${p.tone}">${p.text}</span>`).join('')}</div>`
-        : '';
-      const hintsHtml = disp.hints && disp.hints.length > 0
-        ? `<div class="u-synergy-list">${disp.hints.map(h => `<span class="u-synergy is-${h.kind}">${h.text}</span>`).join('')}</div>`
-        : '';
-      const planBadge = disp.inPlan ? '<span class="u-plan-tag">★ 流派核心</span>' : '';
-
+      btn.className = 'qk-track-btn' + (maxed ? ' is-maxed' : ready ? ' is-ready' : '');
+      btn.style.setProperty('--t-color', tr.color);
+      btn.disabled = !ready;
+      btn.dataset.trackIndex = String(idx);
+      btn.dataset.trackId = tr.id;
+      const nextInfo = maxed ? `【满阶】${tr.ranks[2].label}` : `Lv.${rank + 1} ${tr.ranks[rank].label}`;
+      const nextBrief = maxed ? tr.ranks[2].brief : tr.ranks[rank].brief;
+      btn.title = `${tr.name} [${tr.input || ''}]：${nextBrief}\n用法：${tr.useTip || ''}`;
       btn.innerHTML = `
-        <div class="u-card-top">
-          <span class="u-icon">${item.icon}</span>
-          <div class="u-tags">
-            <span class="u-kind-badge is-${disp.badgeKind}">${disp.badgeLabel}</span>
-            ${planBadge || `<span class="u-branch">${item.branchLabel}</span>`}
-          </div>
+        <div class="qk-t-top">
+          <span class="qk-key">${tr.key}</span>
+          <span class="qk-icon">${tr.icon}</span>
+          <span class="qk-dots">${[0, 1, 2].map(d => `<i class="qk-dot${d < rank ? ' is-on' : ''}"></i>`).join('')}</span>
         </div>
-        <h3>${item.name}</h3>
-        <p>${disp.coreLine}</p>
-        ${pillsHtml}
-        ${hintsHtml}
-        <div class="u-pick"><span>${actionLabel}</span><kbd>${idx + 1}</kbd></div>
+        <div class="qk-name">${tr.short}</div>
+        <div class="qk-next">${nextInfo}</div>
       `;
-      btn.addEventListener('click', () => pickUpgrade(idx));
-      host.appendChild(btn);
+      btn.addEventListener('click', () => {
+        ensureAudio();
+        twistQiankunTrack(idx);
+      });
+      tracksHost.appendChild(btn);
     });
-    const rr = $('btn-reroll');
-    rr.disabled = state.rerollsLeft <= 0;
-    rr.textContent = state.rerollsLeft > 0 ? `重抽一次（剩 ${state.rerollsLeft} 次）` : '本次已重抽';
-
-    const bn = $('btn-banish-mode');
-    if (bn) {
-      bn.disabled = state.banishesLeft <= 0 && !state.banishMode;
-      bn.classList.toggle('is-active', state.banishMode);
-      bn.textContent = state.banishMode ? '取消滤卡（点击卡片排除）' : `封印滤卡（剩 ${state.banishesLeft} 次）`;
-    }
   }
 
-  function flushPendingUpgrades() {
-    if (state.pendingUpgrades > 0) {
-      state.pendingUpgrades--;
-      const title = state.pendingUpgradeTitle || '连续武装强化 · 选择下一张光影帖';
-      openUpgradePanel(title);
-      return true;
-    }
-    if (state.pendingUpgradeCallback) {
-      const cb = state.pendingUpgradeCallback;
-      state.pendingUpgradeCallback = null;
-      state.pendingUpgradeTitle = null;
-      cb();
-      return true;
-    }
-    return false;
+  function renderBuildStrip() {
+    renderFusionBar();
+    renderQiankunWheel();
   }
 
-  function skipUpgrade() {
-    if (state.mode !== 'upgrade') return;
-    state.upgradeOffers = [];
-    state.banishMode = false;
-    $('upgrade-overlay').hidden = true;
-    state.mode = 'playing';
-    syncBgmState();
-    state.hp = Math.min(state.maxHp, state.hp + 18);
-    addEnergy(25);
-    spawnRingVfx(state.player.x, state.player.z, 3.0, '#6ff5e8', 0.38);
-    showToast('已跳过强化：恢复 18 点铠甲强度并回复 25% 必杀能量！', 2.2);
-    sfx.crystal(6);
-    syncHud();
-    canvas.focus({ preventScroll: true });
-    if (!flushPendingUpgrades()) checkLevelUp();
-  }
-
-  function pickUpgrade(index) {
-    if (state.mode !== 'upgrade') return;
-    const item = state.upgradeOffers[index];
-    if (!item) return;
-
-    // Banish mode: permanently exclude this card for the rest of the run and deal a fresh replacement into its slot!
-    if (state.banishMode && state.banishesLeft > 0) {
-      state.banishedIds.add(item.id);
-      state.banishesLeft--;
-      state.banishMode = false;
-      const otherIds = new Set(state.upgradeOffers.filter((_, i) => i !== index).map(c => c.id));
-      const rep = Upgrades.rollChoices(state.build, 1, heroCfg().element, state.heroId, state.banishedIds, otherIds);
-      if (rep.length > 0) state.upgradeOffers[index] = rep[0];
-      else state.upgradeOffers.splice(index, 1);
-      showToast(`已封印排除「${item.name}」，本局不再出现！`, 2.2);
-      sfx.slash(2);
-      if (state.upgradeOffers.length === 0) {
-        skipUpgrade();
-        return;
-      }
-      drawUpgradeCards();
+  function grantWheelCharge(amount = 1, reason = '') {
+    if (amount <= 0) return;
+    const p = state.player;
+    if (!Upgrades.hasAnyUpgradableTrack(state.build)) {
+      state.hp = Math.min(state.maxHp, state.hp + 18 * amount);
+      addEnergy(25 * amount);
+      addSolar(25 * amount);
+      spawnFloatText(p.x, 2.6, p.z, '圆满超充! +能量', 'is-heal');
       return;
     }
+    const res = Upgrades.addWheelCharge(state.build, amount);
+    if (res.overflow > 0) {
+      state.hp = Math.min(state.maxHp, state.hp + 12 * res.overflow);
+      addEnergy(20 * res.overflow);
+    }
+    if (res.added > 0) {
+      spawnRingVfx(p.x, p.z, 3.2, '#fde047', 0.36);
+      spawnFloatText(p.x, 2.7, p.z, `+${res.added} 光影晶能 [按1/2/3]`, 'is-crit');
+      if (reason) showToast(`${reason}：获得 +${res.added} 颗光影晶能，随时按 1 / 2 / 3 拧转乾坤转轮！`, 3.2);
+      sfx.levelUp();
+    }
+    renderBuildStrip();
+  }
 
-    const wasRank = state.build.ranks[item.id] || 0;
-    Upgrades.applyUpgrade(item, state.build, state);
-    state.upgradeOffers = [];
-    state.banishMode = false;
-    $('upgrade-overlay').hidden = true;
-    state.mode = 'playing';
-    syncBgmState();
+  function twistQiankunTrack(indexOrId) {
+    if (state.mode !== 'playing') return;
+    const wheelHero = state.emperorActive ? state.baseHeroId : state.heroId;
+    const wheel = Upgrades.getHeroWheel(wheelHero);
+    const trackId = typeof indexOrId === 'number'
+      ? (wheel.tracks[indexOrId] && wheel.tracks[indexOrId].id)
+      : indexOrId;
+    if (!trackId) return;
+    const res = Upgrades.upgradeTrack(wheelHero, trackId, state.build, state);
+    if (!res.ok) return;
+
+    const p = state.player;
+    // 0-pause protective knockback halo so twisting mid-combat never gets punished!
+    p.invuln = Math.max(p.invuln, 0.28);
+    spawnRingVfx(p.x, p.z, 4.8, res.track.color, 0.44);
+    spawnSparks(p.x, p.z, '#fde047', 12);
+    for (const e of enemies) {
+      if (e.hp <= 0 || e.weakened) continue;
+      const dx = e.x - p.x, dz = e.z - p.z;
+      const d = Math.hypot(dx, dz) || 1;
+      if (d <= 4.8 + e.radius && !e.isBoss) {
+        e.vx += (dx / d) * 8.5;
+        e.vz += (dz / d) * 8.5;
+      }
+    }
+    for (let j = projectiles.length - 1; j >= 0; j--) {
+      if (Math.hypot(projectiles[j].x - p.x, projectiles[j].z - p.z) <= 4.4) projectiles[j].life = 0;
+    }
+
+    addSolar(14);
+    if (res.isEvolution) {
+      triggerBanner(`乾坤超进化 · ${res.rankInfo.label}！`, 1.4);
+      showToast(`【超进化】${res.track.name} Lv.3：${res.rankInfo.brief}`, 3.8);
+      sfx.evolution();
+    } else {
+      spawnFloatText(p.x, 2.75, p.z, `乾坤升阶 · ${res.track.short} Lv.${res.newRank}`, 'is-crit');
+      showToast(`${res.track.name} Lv.${res.newRank}「${res.rankInfo.label}」：${res.rankInfo.brief}`, 3.2);
+      sfx.levelUp();
+    }
+
+    for (const f of res.newlyUnlockedFusions) {
+      triggerBanner(`双轨连携觉醒 · ${f.name}！`, 1.55);
+      showErpComm('神山老人 · 武学共鸣', `双轨连携【${f.name}】已觉醒！${f.desc}`, 5.0, true);
+      spawnRingVfx(p.x, p.z, 6.4, f.color, 0.58);
+      sfx.evolution();
+    }
     renderBuildStrip();
     syncHud();
-    if (wasRank === 0 && (item.unlocksSlot === 'E' || item.unlocksSlot === 'Q')) {
-      const slotName = item.unlocksSlot === 'E' ? heroCfg().skills.e.name : heroCfg().skills.q.name;
-      triggerBanner(`武装召唤 · ${slotName} 解封！`, 1.25);
-      spawnRingVfx(state.player.x, state.player.z, 5.2, heroCfg().glowColor, 0.55);
-      sfx.evolution();
-    } else if (item.isEvolution) {
-      triggerBanner(`武装进化 · ${item.name}`, 1.25);
-      spawnRingVfx(state.player.x, state.player.z, 5.2, '#ffe066', 0.55);
-      sfx.evolution();
-    } else if (item.isRisk) {
-      triggerBanner(`风险契约 · ${item.name}`, 1.1);
-      spawnRingVfx(state.player.x, state.player.z, 4.4, '#ff4778', 0.48);
-      sfx.bossSpawn();
-    } else {
-      showToast(`已装备：${item.name}`, 2.2);
-      sfx.crystal(4);
+  }
+
+  function ascendToEmperor() {
+    if (state.emperorActive || !Roster.HEROES.emperor) return;
+    state.baseHeroId = state.heroId;
+    state.heroId = 'emperor';
+    state.emperorActive = true;
+    const cfg = heroCfg();
+    const bonuses = Base.getTalentBonuses(save, 'emperor');
+    state.maxHp = Math.max(state.maxHp, cfg.maxHp + bonuses.bonusHp);
+    state.hp = Math.min(state.maxHp, state.hp + Math.round(state.maxHp * 0.65));
+    state.energy = state.maxEnergy;
+    state.solar = 100;
+    state.player.invuln = Math.max(state.player.invuln, 1.4);
+
+    heroRig.setTexture(heroTex('ult'));
+    heroGlow.color.set(cfg.glowColor);
+    heroGlow.intensity = 10.5;
+    $('hud-emblem').textContent = cfg.emblem;
+    $('hud-emblem').style.background = `linear-gradient(135deg, ${cfg.accentColor}, #7d4804)`;
+    $('hud-hero-name').textContent = cfg.name;
+    $('hero-hud-card').style.borderLeftColor = cfg.accentColor;
+    $('slot-dash').querySelector('strong').textContent = cfg.skills.dash.name;
+    $('slot-dash').querySelector('small').textContent = cfg.skills.dash.sub;
+    $('slot-boom').querySelector('strong').textContent = cfg.skills.e.name;
+    $('slot-boom').querySelector('small').textContent = cfg.skills.e.sub;
+    $('slot-punch').querySelector('strong').textContent = cfg.skills.q.name;
+    $('slot-punch').querySelector('small').textContent = cfg.skills.q.sub;
+    $('slot-ult').querySelector('strong').textContent = cfg.skills.ult.name;
+    $('slot-ult').querySelector('small').textContent = cfg.skills.ult.sub;
+
+    const p = state.player;
+    spawnEmperorBaguaDomain(p.x, p.z, 12.2, 1.45);
+    spawnSealFloorVfx(p.x, p.z, 11.5);
+    spawnRingVfx(p.x, p.z, 13.0, '#ffd94a', 0.78);
+    spawnRingVfx(p.x, p.z, 8.0, '#ffffff', 0.56);
+    for (let k = 0; k < 5; k++) {
+      const a = -Math.PI / 2 + (k / 5) * Math.PI * 2;
+      const st = EMPEROR_FIVE_SAINTS[k];
+      spawnFirePillarVfx(p.x + Math.cos(a) * 4.8, p.z + Math.sin(a) * 4.8, 2.1, st.color, st.core);
+      spawnEmperorAuroraBeam(p.x + Math.cos(a) * 4.8, p.z + Math.sin(a) * 4.8, p.x, p.z, st.color, 1.15, 0.52);
     }
-    canvas.focus({ preventScroll: true });
-    if (!flushPendingUpgrades()) checkLevelUp();
+    spawnSparks(p.x, p.z, '#fff7c2', 32);
+    for (const pr of projectiles) scene.remove(pr.mesh);
+    projectiles.length = 0;
+    state.shake = 0.78;
+    state.hitstop = 0.09;
+    triggerBanner('光 影 汇 聚 · 帝 皇 侠 降 临 ！', 1.8);
+    showErpComm('美真 · 五行共鸣', '五行光影石共振达到极限！终极光之帝皇铠甲合体——以「五圣必杀 · 帝皇降魔歼灭斩」终结黑魔兽！', 5.6, true);
+    sfx.emperorFinalSlash();
+    sfx.victory();
+    renderBuildStrip();
+    syncHud();
   }
 
   function checkLevelUp() {
     if (state.mode !== 'playing') return;
-    if (state.xp >= state.xpNeed) {
+    while (state.xp >= state.xpNeed) {
       state.xp -= state.xpNeed;
       state.level++;
-      // Check 3-Tier Innate Elemental Passive Awakening (LV.5 -> Tier 2, LV.9 -> Tier 3!)
+      state.hp = Math.min(state.maxHp, state.hp + 10);
+      addSolar(12);
+      // 3-Tier Innate Elemental Passive Awakening (LV.4 -> Tier 2, LV.7 -> Tier 3!)
       if (Combat) {
         const nextTier = Combat.getPassiveTier(state.level);
         if (nextTier > state.passiveTier) {
@@ -2290,9 +3815,15 @@
           sfx.evolution();
         }
       }
-      // Balanced 150s XP curve: LV.2 at ~16-20s (Unlock E), LV.4 at ~42-50s (Unlock Q), LV.11~14 by Boss!
+      // Smooth XP curve + 0-popup Qiankun Wheel Charge grants at key milestones!
       state.xpNeed = Math.round(16 + state.level * 11 + state.level * state.level * 2.1);
-      openUpgradePanel();
+      if (state.level === 2 || state.level === 4 || state.level === 7 || state.level === 10 || state.level === 13) {
+        grantWheelCharge(1, `升至 LV.${state.level}`);
+      } else {
+        spawnRingVfx(state.player.x, state.player.z, 2.8, heroCfg().glowColor, 0.34);
+        spawnFloatText(state.player.x, 2.5, state.player.z, `LV.${state.level} 全属性+5.5%`, 'is-heal');
+        sfx.crystal(8);
+      }
     }
   }
 
@@ -2381,7 +3912,48 @@
     }
     afterimages.length = 0;
 
+    for (const sp of fallingSpears) {
+      scene.remove(sp.group);
+      sp.geos.forEach(g => g.dispose());
+      sp.mats.forEach(m => m.dispose());
+    }
+    fallingSpears.length = 0;
+
+    for (const seal of emperorSealFlights) {
+      scene.remove(seal.group || seal.mesh);
+      if (seal.geos) seal.geos.forEach(g => g.dispose());
+      else if (seal.geo) seal.geo.dispose();
+      if (seal.mats) seal.mats.forEach(m => m.dispose());
+      else if (seal.mat) seal.mat.dispose();
+    }
+    emperorSealFlights.length = 0;
+
+    for (const dragon of emperorDragonEffects) {
+      scene.remove(dragon.group);
+      dragon.geos.forEach(g => g.dispose());
+      dragon.mats.forEach(m => m.dispose());
+    }
+    emperorDragonEffects.length = 0;
+
+    for (const sv of shaderVfxPool) {
+      scene.remove(sv.obj);
+      sv.geos.forEach(g => g.dispose());
+      sv.mats.forEach(m => m.dispose());
+    }
+    shaderVfxPool.length = 0;
+
     delayedEvents.length = 0;
+    studioDelayedEvents.length = 0;
+    state.emperorDomainTimer = 0;
+    if (state.studio) state.studio.emperorShieldTimer = 0;
+    if (emperorDome) emperorDome.group.visible = false;
+    const zo = $('zen-overlay');
+    if (zo) {
+      zo.classList.remove('is-emperor-domain');
+      const sp = zo.querySelector('span');
+      if (sp) sp.textContent = '禅 定 印 · 时 间 静 止';
+      zo.hidden = true;
+    }
 
     for (const f of floaters) releaseFloaterEl(f.el);
     floaters.length = 0;
@@ -2394,11 +3966,176 @@
     }
   }
 
+  function startTrialStage(stageNum) {
+    const tr = trialTierCfg();
+    const scale = tr.enemyScale || 1.0;
+    state.trialStage = stageNum;
+    state.trialStageProgress = 0;
+    state.trialNextWaveTimer = 1.2;
+    const p = state.player;
+    const missionBar = $('erp-mission-bar');
+
+    if (stageNum === 1) {
+      // 第一境 · 禅定身法：躲避光阵与高速幻影突袭，精准闪避或存活 22 秒
+      state.trialStageTimer = 22.0;
+      state.trialStageGoal = 22.0;
+      triggerBanner('第一境 · 禅定身法', 1.4);
+      showErpComm('神山老人 · 虚拟战斗室', '第一境【禅定身法】：在高速幻影与虚拟弹幕中存活 22 秒，完美闪避每次缩短 3 秒进度！', 5.2, true);
+      spawnRingVfx(p.x, p.z, 7.5, '#38bdf8', 0.55);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        const e = spawnEnemy(i % 2 === 0 ? 'ranger' : 'grunt', a);
+        e.hp = Math.round(e.hp * scale); e.maxHp = e.hp;
+      }
+      sfx.bossSpawn();
+    } else if (stageNum === 2) {
+      // 第二境 · 乾坤破势：重甲与弹幕虚拟幻影，使用 Q 破招打断并清空场内幻影
+      state.trialStageTimer = 42.0;
+      state.trialStageGoal = 6 + tr.tier * 2;
+      state.hp = Math.min(state.maxHp, state.hp + Math.round(state.maxHp * 0.35));
+      grantWheelCharge(1, '第一境通过');
+      triggerBanner('第二境 · 乾坤破势', 1.4);
+      showErpComm('神山老人 · 虚拟战斗室', `第二境【乾坤破势】：用 Q 破招打断蓄力并歼灭 ${state.trialStageGoal} 个重甲虚拟幻影！`, 5.2, true);
+      spawnRingVfx(p.x, p.z, 8.0, '#fde047', 0.55);
+      const count = 4 + tr.tier;
+      for (let i = 0; i < count; i++) {
+        const kind = i % 3 === 0 ? 'brute' : i % 3 === 1 ? 'shielder' : 'ranger';
+        const e = spawnEnemy(kind, (i / count) * Math.PI * 2);
+        e.hp = Math.round(e.hp * scale); e.maxHp = e.hp;
+      }
+      sfx.evolution();
+    } else if (stageNum === 3) {
+      // 第三境 · 宗师印证：神山老人从北侧云海玉台纵身跃下亲身印证！
+      state.trialStageTimer = 90.0;
+      state.trialStageGoal = 1;
+      state.hp = Math.min(state.maxHp, state.hp + Math.round(state.maxHp * 0.5));
+      addEnergy(45);
+      grantWheelCharge(1, '第二境通过');
+      if (shenshanNpcRig) shenshanNpcRig.root.visible = false;
+      spawnRingVfx(0, -23.5, 6.5, '#fde047', 0.65);
+      triggerBanner('第三境 · 宗师印证', 1.5);
+      showErpComm('神山老人 · 亲身印证', '不错！老夫便亲自下台一试你的身手——破招反打并以 R 必杀完成武学印证！', 5.5, true);
+      const master = spawnBoss('shenshan_master', false);
+      if (master) {
+        master.x = 0; master.z = -15.5;
+        master.rig.root.position.set(0, 0, -15.5);
+        master.maxHp = Math.round(master.maxHp * scale);
+        master.hp = master.maxHp;
+      }
+    }
+    if (missionBar) missionBar.hidden = false;
+  }
+
+  function syncTrialHud() {
+    const bar = $('erp-mission-bar');
+    if (!bar) return;
+    if (state.runMode !== 'trial' || state.mode !== 'playing' || state.trialStage <= 0) return;
+    bar.hidden = false;
+    const titles = ['', '神山第一境 · 禅定身法', '神山第二境 · 乾坤破势', '神山第三境 · 宗师印证'];
+    const descs = [
+      '',
+      '躲避虚拟幻影与弹幕（完美闪避 -3s）',
+      '使用 Q 破招打断红圈并清空虚拟幻影',
+      '击败金色神山太极宗师并以 R 必杀印证'
+    ];
+    $('erp-m-title').textContent = titles[state.trialStage] || '神山试炼';
+    $('erp-m-timer').textContent = `${Math.max(0, Math.ceil(state.trialStageTimer))}s`;
+    $('erp-m-desc').textContent = descs[state.trialStage] || '';
+    const pct = state.trialStage === 1
+      ? clamp((state.trialStageGoal - state.trialStageTimer) / Math.max(1, state.trialStageGoal), 0, 1)
+      : state.trialStage === 2
+        ? clamp(state.trialStageProgress / Math.max(1, state.trialStageGoal), 0, 1)
+        : (state.bossRef ? clamp(1 - state.bossRef.hp / Math.max(1, state.bossRef.maxHp), 0, 1) : 0);
+    $('erp-m-fill').style.width = `${Math.round(pct * 100)}%`;
+    $('erp-m-prog').textContent = state.trialStage === 1
+      ? `剩余 ${Math.max(0, Math.ceil(state.trialStageTimer))}s`
+      : state.trialStage === 2
+        ? `${state.trialStageProgress} / ${state.trialStageGoal}`
+        : (state.bossSealMode ? '按 R 印证!' : `${Math.round(pct * 100)}%`);
+  }
+
+  function updateTrialDungeon(dt) {
+    if (state.runMode !== 'trial' || state.trialStage <= 0) return;
+    const tr = trialTierCfg();
+    const scale = tr.enemyScale || 1.0;
+
+    if (state.trialStage === 1) {
+      state.trialStageTimer -= dt;
+      state.trialNextWaveTimer -= dt;
+      if (state.trialNextWaveTimer <= 0 && enemies.length < 10) {
+        state.trialNextWaveTimer = 3.2;
+        const e = spawnEnemy(Math.random() < 0.55 ? 'ranger' : 'grunt');
+        e.hp = Math.round(e.hp * scale); e.maxHp = e.hp;
+      }
+      if (state.trialStageTimer <= 0) {
+        // Clear lingering stage-1 phantoms cleanly
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          if (e.hp > 0) {
+            scene.remove(e.rig.root); e.rig.dispose();
+            if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
+            e.hp = 0;
+          }
+        }
+        enemies.length = 0;
+        startTrialStage(2);
+      }
+    } else if (state.trialStage === 2) {
+      state.trialStageTimer = Math.max(0, state.trialStageTimer - dt);
+      const aliveCount = enemies.filter(e => e.hp > 0).length;
+      const needed = state.trialStageGoal - state.trialStageProgress;
+      state.trialNextWaveTimer -= dt;
+      if (aliveCount < Math.min(5, needed) && state.trialNextWaveTimer <= 0) {
+        state.trialNextWaveTimer = 1.6;
+        const kind = Math.random() < 0.4 ? 'brute' : Math.random() < 0.7 ? 'shielder' : 'ranger';
+        const e = spawnEnemy(kind);
+        e.hp = Math.round(e.hp * scale); e.maxHp = e.hp;
+      }
+      if (state.trialStageProgress >= state.trialStageGoal) {
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          if (e.hp > 0) {
+            scene.remove(e.rig.root); e.rig.dispose();
+            if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
+            e.hp = 0;
+          }
+        }
+        enemies.length = 0;
+        startTrialStage(3);
+      }
+    } else if (state.trialStage === 3) {
+      state.trialStageTimer = Math.max(0, state.trialStageTimer - dt);
+    }
+    syncTrialHud();
+  }
+
   function resetRun(nextMode = 'playing') {
     state.runSeq++;
     clearArenaEntities();
+
+    // Always restore original armor if Emperor Easter Egg was active on previous run
+    if (state.emperorActive && state.baseHeroId && Roster.HEROES[state.baseHeroId]) {
+      state.emperorActive = false;
+      state.heroId = state.baseHeroId;
+      selectHero(state.baseHeroId);
+    }
+    state.emperorActive = (nextMode === 'playing' && state.heroId === 'emperor');
+
+    // Sync runMode strictly with selected map (standalone Shenshan map vs 3 Shadow-Realm maps)
+    const isTrialMap = save.selectedArena === 'virtual_room';
+    if (isTrialMap) state.runMode = 'trial';
+    else if (state.runMode === 'trial') state.runMode = state.lastNonTrialMode || 'standard';
+
+    const desiredArena = save.selectedArena || 'plaza';
+    if (currentArenaThemeId !== desiredArena) {
+      switchArena(desiredArena, false);
+    }
+    if (shenshanNpcRig) {
+      shenshanNpcRig.root.visible = currentArenaThemeId === 'virtual_room';
+    }
+
     const cfg = heroCfg();
-    const bonuses = Base.getTalentBonuses(save);
+    const bonuses = Base.getTalentBonuses(save, state.heroId);
     state.mode = nextMode;
     state.elapsed = 0;
     state.maxHp = cfg.maxHp + bonuses.bonusHp;
@@ -2406,7 +4143,11 @@
     state.level = 1;
     state.xp = 0;
     state.xpNeed = 18;
-    state.energy = Math.min(100, bonuses.bonusStartEnergy);
+    state.energy = Math.min(100, 35 + bonuses.bonusStartEnergy);
+    state.solar = 50;
+    state.solarDecayDelay = 0;
+    state.erpCommTimer = 0;
+    if ($('erp-comm-bar')) $('erp-comm-bar').hidden = true;
     state.kills = 0;
     state.sealedStones = 0;
     state.runStonesBanked = 0;
@@ -2416,6 +4157,7 @@
     state.comboTimer = 0;
     state.maxCombo = 0;
     state.zenTimer = 0;
+    state.zenSlowTimer = 0;
     state.vacuumTimer = 0;
     state.fieldItemTimer = 26;
     state.endlessTier = 0;
@@ -2440,31 +4182,37 @@
     state.eclipseTimer = 0;
     state.radarJamTimer = 0;
     state.bossRushIdx = 0;
-    state.pendingUpgrades = 0;
-    state.pendingUpgradeTitle = null;
-    state.pendingUpgradeCallback = null;
+    state.trialStage = 0;
+    state.trialStageTimer = 0;
+    state.trialStageGoal = 0;
+    state.trialStageProgress = 0;
+    state.trialRewardNote = '';
     state.passiveTier = 1;
     state.fyHitCounter = 0;
     state.bossSpawned = false;
     state.bossRef = null;
     state.bossSealMode = false;
-    state.banishesLeft = 2;
-    state.banishedIds = new Set();
-    state.banishMode = false;
     state.build = Upgrades.createEmptyBuild();
+    if (bonuses.startCharges > 0) Upgrades.addWheelCharge(state.build, bonuses.startCharges);
     if (dmgTracker) dmgTracker.reset();
     if ($('radar-jam-mask')) $('radar-jam-mask').hidden = true;
+    if ($('erp-mission-bar')) $('erp-mission-bar').hidden = true;
 
     const p = state.player;
     p.x = 0; p.z = 0; p.vx = 0; p.vz = 0; p.facingSign = 1; p.visualFlip = 1;
     p.pose = 'idle'; p.poseTimer = 0; p.jumpY = 0; p.attackCd = 0.15;
     p.dashCd = 0; p.dashTimer = 0; p.dashCleaveTimer = 0;
+    p.dashMaxCharges = bonuses.gmFengying ? 2 : 1;
+    p.dashCharges = p.dashMaxCharges;
     p.boomCd = 0; p.punchCd = 0; p.invuln = 0.8; p.flashTimer = 0;
     p.shieldReady = state.heroId === 'heixi'; p.shieldCd = 0;
     p.guardTimer = 0; p.guardTriggered = false;
+    p.emperorShieldTimer = 0; p.emperorShieldBeamCd = 0; p.emperorShieldAbsorbed = 0;
+    p.heixiIceBoost = 0;
     p.whirlTimer = 0; p.whirlTick = 0; p.whirlLightningTick = 0; p.whirlArrowTick = 0;
     p.blink = null; p.leap = null; p.ramCharge = null; p.chargePunch = null; p.kickChain = null;
     p.windStacks = 0; p.windStackTimer = 0; p.ultFreezeTimer = 0;
+    p.sealChainTimer = 0; p.qSealBoost = 1; p.qSealEnergyGranted = false;
     state.camFocus.x = 0; state.camFocus.z = 0; state.camFocus.softTimer = 0;
 
     studioDummy.root.visible = false;
@@ -2474,6 +4222,7 @@
     heixiGuardMesh.visible = false;
     heixiChargeMesh.visible = false;
     xueaoWhirlMesh.visible = false;
+    if (emperorDome) emperorDome.group.visible = false;
     $('boss-hud').hidden = true;
     $('boss-hud').classList.remove('is-weakened');
     $('zen-overlay').hidden = true;
@@ -2482,45 +4231,43 @@
     if (tz) tz.hidden = !(document.body.classList.contains('is-touch-ui') && nextMode === 'playing');
     $('touch-stick').hidden = true;
     $('start-overlay').hidden = nextMode !== 'menu';
-    $('upgrade-overlay').hidden = true;
     $('pause-overlay').hidden = true;
-    $('recipe-overlay').hidden = true;
     $('result-overlay').hidden = true;
     $('studio-drawer').hidden = true;
     $('btn-studio').classList.remove('is-active');
+    if ($('qiankun-wheel')) $('qiankun-wheel').hidden = nextMode !== 'playing';
     renderBuildStrip();
     syncBgmState();
 
     if (nextMode === 'playing') {
-      if (state.runMode === 'bossrush') {
-        // Boss 车轮战：直接 LV.4、E/Q 全解封、50% 初始能量，连续选 3 张武装后开启 3 连首领车轮战！
+      if (state.runMode === 'trial') {
+        const tr = trialTierCfg();
+        state.level = 3 + tr.tier;
+        state.xpNeed = 9999;
+        state.energy = 55;
+        Upgrades.addWheelCharge(state.build, Math.min(3, 1 + tr.tier));
+        renderBuildStrip();
+        startTrialStage(1);
+      } else if (state.runMode === 'bossrush') {
         state.level = 4;
         state.xpNeed = 9999;
-        state.energy = Math.min(100, 50 + bonuses.bonusStartEnergy);
-        state.build.unlockedE = true;
-        state.build.unlockedQ = true;
-        for (const it of Upgrades.CATALOG) {
-          if (it.heroOnly === state.heroId && (it.unlocksSlot === 'E' || it.unlocksSlot === 'Q')) {
-            state.build.ranks[it.id] = 1;
-          }
-        }
+        state.energy = Math.min(100, 60 + bonuses.bonusStartEnergy);
+        Upgrades.addWheelCharge(state.build, 3);
         renderBuildStrip();
-        triggerBanner('Boss 车轮战 · 战前整备！', 1.2);
+        triggerBanner('Boss 车轮战 · 3 晶开局！', 1.3);
         spawnRingVfx(0, 0, 5.0, cfg.glowColor, 0.55);
-        showToast('连续选取 3 项光影强化，随即迎战 黑暗炎龙 → 界王兽 → 黑魔兽！', 4.0);
-        state.pendingUpgrades = 2;
-        state.pendingUpgradeTitle = 'Boss 车轮战 · 战前武装整备';
-        state.pendingUpgradeCallback = () => {
-          spawnBoss(Base.BOSS_RUSH_ORDER[0], false);
-        };
-        openUpgradePanel('Boss 车轮战 · 战前武装整备 (3 连选)');
+        showErpComm('美真 · ERP卫星', '已预装 3 颗光影晶能！边按 1/2/3 拧转乾坤转轮配装，迎战黑暗炎龙 → 界王兽 → 黑魔兽！', 5.0);
+        const seq = state.runSeq;
+        scheduleEvent(1.8, () => {
+          if (state.runSeq === seq && state.mode === 'playing') spawnBoss(Base.BOSS_RUSH_ORDER[0], false);
+        });
       } else {
         for (let i = 0; i < 4; i++) spawnEnemy('grunt', (i / 4) * Math.PI * 2 + 0.3);
         spawnSwarmCluster(7);
         const ar = arenaCfg();
         triggerBanner(`${cfg.shortTitle} · ${ar.chapterName || '合体！'}`, 1.15);
         spawnRingVfx(0, 0, 4.5, cfg.glowColor, 0.55);
-        showToast(`${ar.chapterName || '突围'}：LV.2 解锁 E、LV.4 解锁 Q，150 秒迎战「${ar.finalBossName || '黑魔兽'}」！`, 3.8);
+        showErpComm('美真 · ERP卫星', `${ar.chapterName || '突围'}开始！E/Q/R 全开，积攒晶能按 1/2/3 零暂停拧转乾坤转轮，150s 迎战「${ar.finalBossName || '黑魔兽'}」！`, 5.2);
       }
       canvas.focus({ preventScroll: true });
     }
@@ -2538,17 +4285,19 @@
     heixiGuardMesh.visible = false;
     heixiChargeMesh.visible = false;
     xueaoWhirlMesh.visible = false;
+    if (emperorDome) emperorDome.group.visible = false;
+    state.studio.emperorShieldTimer = 0;
     $('boss-hud').hidden = true;
-    $('upgrade-overlay').hidden = true;
     $('pause-overlay').hidden = true;
-    $('recipe-overlay').hidden = true;
     $('start-overlay').hidden = true;
     $('result-overlay').hidden = true;
+    if ($('qiankun-wheel')) $('qiankun-wheel').hidden = true;
+    if ($('fusion-bar')) $('fusion-bar').hidden = true;
     $('studio-drawer').hidden = false;
     $('btn-studio').classList.add('is-active');
     studioDummy.root.visible = state.studio.showDummy;
     syncBgmState();
-    showToast('角色检视台：可预览全招式、对比影界领主，或拖入自定义 PNG 立绘。', 3.4);
+    showToast('角色检视台：可预览全招式、帝皇侠与影界领主，或拖入自定义 PNG 立绘。', 3.4);
   }
 
   // ---- Enemy & Boss Spawning (6 Archetypes + Swarm Clusters + Timed Pressure Events!) ----
@@ -2596,7 +4345,11 @@
     }
 
     const spriteBank = sprites.enemies[kind] || sprites.enemies.grunt;
-    const rig = createBillboardRig(spriteBank.idle, spec.height, spec.shadow);
+    const rig = createBillboardRig(spriteBank.idle, spec.height, spec.shadow, isBoss ? {
+      standeeDepth: true,
+      rimColor: (bossSpec(kind).glowColor || '#ff3b6b'),
+      rimOpacity: 0.26
+    } : {});
     rig.root.position.set(x, 0, z);
     scene.add(rig.root);
 
@@ -2635,15 +4388,24 @@
 
   function triggerTimedPressureEvent(idx) {
     const p = state.player;
+    const ar = arenaCfg();
     if (idx === 0) {
-      // 35s: 360° Ring Encirclement Hunt! (18 fast bacteria/grunts closing in!)
-      triggerBanner('影 界 围 猎 · 突 围 潮 ！', 1.35);
-      showToast('四周 18 只异能兽形成合围！用位移或新解锁的 E/Q 撕开缺口！', 3.4);
+      // 35s: Chapter-themed early wave event + ERP Short Comm
+      if (ar.id === 'harbor') {
+        triggerBanner('魔 蛛 围 猎 · 界 王 伏 兵 ！', 1.35);
+        showErpComm('美真 · ERP卫星', '第 2 章警戒：港口集装箱区出现魔蛛兽包围网，利用走位与副武装突围！', 4.6);
+      } else if (ar.id === 'shadow_realm') {
+        triggerBanner('暗 影 侵 蚀 · 护 法 威 压 ！', 1.35);
+        showErpComm('美真 · ERP卫星', '第 3 章警戒：暗影五护法情绪侵蚀展开！连击拉高太阳光影触发晨曦超频！', 4.6);
+      } else {
+        triggerBanner('土 影 石 波 动 · 魔 牛 先 锋 ！', 1.35);
+        showErpComm('美真 · ERP卫星', '第 1 章警报：土影石波动引来影霸先锋围猎，按 1/2/3 随时拧转腰带升阶！', 4.6);
+      }
       sfx.bossSpawn();
-      const ringN = 18;
+      const ringN = 16;
       for (let i = 0; i < ringN; i++) {
         const a = (i / ringN) * Math.PI * 2;
-        const kind = i % 3 === 0 ? 'grunt' : 'swarm';
+        const kind = ar.id === 'harbor' ? (i % 3 === 0 ? 'ranger' : 'swarm') : (i % 3 === 0 ? 'grunt' : 'swarm');
         const px = p.x + Math.cos(a) * 12.2;
         const pz = p.z + Math.sin(a) * 12.2;
         spawnEnemy(kind, a, { x: px, z: pz });
@@ -2651,23 +4413,23 @@
       spawnRingVfx(p.x, p.z, 12.5, '#d946ef', 0.65);
     } else if (idx === 1) {
       // 75s: Chapter-Specific Signature Mid-Game Event!
-      const ar = arenaCfg();
       if (ar.midEventKind === 'erp_jam') {
         state.radarJamTimer = 10.0;
         if ($('radar-jam-mask')) $('radar-jam-mask').hidden = false;
-        triggerBanner('E R P 卫 星 遭 干 扰 ！', 1.45);
-        showToast('界王篡改卫星信号：雷达受扰 10 秒！先拆毁暗影炮塔并清理突袭兽群！', 3.8);
+        triggerBanner('E R P 卫 星 遭 界 王 篡 改 ！', 1.45);
+        showErpComm('美真 · 信号受扰', '界王篡改了 ERP 卫星！雷达失灵 10 秒，立刻拆毁 2 座干扰炮塔恢复支援！', 5.0);
         sfx.bossSpawn();
         spawnShadowTurret(p.x + 8.5, p.z - 5.5);
         spawnShadowTurret(p.x - 8.5, p.z + 5.5);
         for (let i = 0; i < 2; i++) spawnEnemy('shielder');
         spawnSwarmCluster(8);
       } else if (ar.midEventKind === 'mid_boss_jiewang') {
-        showToast('影界先锋突袭！击败中期首领「界王兽 · 先锋体」赢取额外光影帖与魔灵石！', 3.8);
+        showErpComm('神山老人 · 暗影结界', '远古恶兽威压降临！先锋首领「界王兽」附带护盾，用 Q 破招打断后封印赢取晶能！', 5.2, true);
         spawnBoss('jiewang', true);
       } else {
-        triggerBanner('影 界 狂 潮 · 裂 隙 连 爆 ！', 1.4);
-        showToast('双影界裂隙同开！重盾岩石兽与分裂恶参兽突袭战场！', 3.5);
+        triggerBanner('全 城 短 暂 停 电 · 繁 殖 穴 暴 走 ！', 1.45);
+        showErpComm('美真 · ERP卫星', '影界繁殖穴耗尽周边电力导致全城短暂停电！摧毁 2 座裂隙即可恢复光照并直充晶能！', 5.0);
+        state.eclipseTimer = Math.max(state.eclipseTimer, 10.0);
         spawnShadowRift();
         spawnShadowRift();
         for (let i = 0; i < 2; i++) spawnEnemy('shielder');
@@ -2676,10 +4438,9 @@
       }
     } else if (idx === 2) {
       // 115s: Dark Eclipse (20s high-pressure speed & swarm surge before Chapter Boss!)
-      const ar = arenaCfg();
       state.eclipseTimer = 20.0;
       triggerBanner('暗 影 日 蚀 · 极 速 狂 潮 ！', 1.5);
-      showToast(`20 秒暗影日蚀：敌速+15%、怪潮翻涌、晶石经验 +35%！撑住迎接「${ar.finalBossName || '黑魔兽'}」！`, 3.8);
+      showErpComm('美真 · ERP卫星', `20 秒暗影日蚀：敌潮加速但晶石经验 +35%！全力充能迎接关底「${ar.finalBossName || '黑魔兽'}」！`, 5.0);
       sfx.bossSpawn();
       spawnSwarmCluster(9, 0.4);
       spawnSwarmCluster(9, Math.PI + 0.4);
@@ -2708,7 +4469,7 @@
     e.eliteHalo = { mesh: halo, geo: haloGeo, mat: haloMat };
 
     triggerBanner(`${label} 现身！`, 1.15);
-    showToast(`打至虚弱后靠近或攻击，即可触发「封」字光帖封印魔灵石！`, 3.5);
+    showErpComm('美真 · 魔灵石侦测', `${label}现身！压至虚弱后须以 Q 封印技或 R 必杀终结，直充 +1 颗光影晶能！`, 4.6);
     sfx.bossSpawn();
     return e;
   }
@@ -2737,14 +4498,16 @@
     spawnSealCardVfx(sx, sz, state.player.facingSign, true);
     spawnRingVfx(sx, sz, 4.4, '#ffe266', 0.48);
     spawnSparks(sx, sz, '#ffe266', 16);
-    spawnFloatText(sx, floatH, sz, '魔灵石封印!', 'is-crit');
+    spawnFloatText(sx, floatH, sz, '魔灵石封印! +1晶能', 'is-crit');
     sfx.evolution();
 
-    // Glowing Shadow Stone zips straight into Yanlong's belt and rewards bonus Wu-Xing seal!
+    // Glowing Shadow Stone zips straight into belt and directly charges Qiankun Wheel (+1 crystal, 0 popup!)
+    const tb = Base.getTalentBonuses(save, state.heroId);
     spawnSealOrb(sx, sz, () => {
       addEnergy(35);
+      addSolar(tb.sealFullSolar ? 100 : 28);
       state.hp = Math.min(state.maxHp, state.hp + 20);
-      openUpgradePanel(`封印「${ename}」· 获取五行光影帖！`);
+      grantWheelCharge(1, `封印「${ename}」`);
     });
   }
 
@@ -2892,11 +4655,86 @@
     }
   }
 
+  function onQBreakWindup(e) {
+    const p = state.player;
+    const tb = Base.getTalentBonuses(save, state.heroId);
+    addSolar(10);
+    if (tb.qBreakHeal > 0) {
+      state.hp = Math.min(state.maxHp, state.hp + tb.qBreakHeal);
+      spawnFloatText(p.x, 2.55, p.z, `破魔霸体 +${tb.qBreakHeal}血`, 'is-heal');
+    }
+    if (tb.qBreakEnergy > 0) {
+      addEnergy(tb.qBreakEnergy);
+    }
+  }
+
+  function triggerPostQFusion(ox, oz, angle) {
+    const b = state.build;
+    if (!b || !b.fusions) return;
+    const stats = getStats();
+    const fm = stats.fusionMult || 1.0;
+    const hid = state.emperorActive ? state.baseHeroId : state.heroId;
+    const p = state.player;
+
+    // [1]+[3] Lv.2 破阵连环：Q 封印技落地自动衔接 360° 强化主武器旋风终结斩！
+    if (b.fusions.primary_seal) {
+      const rad = (5.2 + b.bladeArc * 0.4) * stats.area;
+      const dmg = (54 + b.bladeArc * 12) * fm;
+      const col = heroCfg().slashColor || '#ffd55e';
+      spawnRingVfx(ox, oz, rad, col, 0.44);
+      spawnSlashVfx(ox, oz, angle, rad, Math.PI * 1.9, true, col, '#ffffff');
+      spawnFloatText(ox, 2.7, oz, '连携 · 破阵连环!', 'is-crit');
+      for (const e of enemies) {
+        if (e.hp > 0 && Math.hypot(e.x - ox, e.z - oz) <= rad + e.radius) {
+          damageEnemy(e, dmg, 7.5, true, false, true, 'element');
+        }
+      }
+      sfx.slash(2);
+    }
+
+    // [2]+[3] Lv.2 绝技共鸣：Q 封印技自动引爆一轮专属副武装特效！
+    if (b.fusions.sub_seal) {
+      spawnFloatText(ox, 3.05, oz, '连携 · 绝技共鸣!', 'is-crit');
+      const alive = enemies.filter(e => e.hp > 0);
+      if (hid === 'yanlong') {
+        for (let k = 0; k < Math.min(5, Math.max(3, alive.length)); k++) {
+          const target = alive[k % Math.max(1, alive.length)];
+          if (target) spawnFlameArrow(ox, oz, target, 1);
+        }
+        spawnBurnZone(ox, oz, 3.4 * stats.area, 3.5);
+      } else if (hid === 'fengying') {
+        for (let k = 0; k < 6; k++) {
+          spawnWindBlade(ox, oz, angle + (k / 6) * Math.PI * 2, 28 * fm, false);
+        }
+      } else if (hid === 'heixi') {
+        p.shieldReady = true;
+        spawnRingVfx(ox, oz, 5.6 * stats.area, '#45c8ff', 0.45);
+        for (const e of enemies) {
+          if (e.hp > 0 && Math.hypot(e.x - ox, e.z - oz) <= 5.6 * stats.area + e.radius) {
+            e.slowTimer = 2.6;
+            damageEnemy(e, 46 * fm, 7.0, false, false, true, 'element');
+          }
+        }
+      } else if (hid === 'dihu') {
+        triggerEarthQuake(ox, oz, 1);
+        for (let k = 0; k < 4; k++) {
+          const a = angle + (k / 4) * Math.PI * 2;
+          spawnEarthSpikeVfx(ox + Math.cos(a) * 2.8, oz + Math.sin(a) * 2.8, 1.0);
+        }
+      } else if (hid === 'xueao') {
+        triggerChainLightning(ox, oz, null, 5, 48 * fm);
+        addEnergy(12);
+      }
+    }
+  }
+
   function triggerHeixiGuardCounter(isCounter = true) {
     const p = state.player;
     const b = state.build;
+    const tb = Base.getTalentBonuses(save, state.heroId);
     p.guardTimer = 0;
     p.guardTriggered = true;
+    p.heixiIceBoost = 2.4;
     p.pose = 'bow';
     p.poseTimer = 0.42;
     if (isCounter) {
@@ -2905,22 +4743,27 @@
       heroGlow.intensity = 8.4;
       state.hitstop = Math.max(state.hitstop, 0.055);
       state.shake = Math.max(state.shake, 0.45);
-      const rad = (7.2 + b.boomRank * 0.85) * getStats().area;
+      const gmMult = tb.gmHeixi ? 1.45 : 1.0;
+      const rad = (7.2 + b.boomRank * 0.85) * getStats().area * gmMult;
       const dmg = 62 + b.boomRank * 18;
       spawnRingVfx(p.x, p.z, rad, '#45c8ff', 0.48);
       spawnRingVfx(p.x, p.z, rad * 0.62, '#ffffad', 0.36);
       spawnSparks(p.x, p.z, '#8ae4ff', 14);
       const energyGain = b.boomRank >= 3 ? 30 : 25;
       addEnergy(energyGain);
-      spawnFloatText(p.x, 2.55, p.z, `狂瀑防反! +${energyGain}%能`, 'is-heal');
-      if (b.boomRank >= 2) {
+      addSolar(16);
+      spawnFloatText(p.x, 2.55, p.z, tb.gmHeixi ? `镜水反震! +${energyGain}%能` : `狂瀑防反! +${energyGain}%能`, 'is-heal');
+      if (tb.gmHeixi) {
+        state.hp = Math.min(state.maxHp, state.hp + 18);
+        spawnFloatText(p.x, 3.0, p.z, '宗师镜水 +18血', 'is-heal');
+      } else if (b.boomRank >= 2) {
         state.hp = Math.min(state.maxHp, state.hp + 10);
         spawnFloatText(p.x, 2.95, p.z, '+10 铠甲', 'is-heal');
       }
       if (b.resWaterWood) state.hp = Math.min(state.maxHp, state.hp + 6);
-      // Mark nearby projectiles dead so the outer projectiles loop removes them safely without mutating indices mid-iteration!
+      // Mark nearby (or all if gmHeixi) projectiles dead safely
       for (let i = projectiles.length - 1; i >= 0; i--) {
-        if (Math.hypot(projectiles[i].x - p.x, projectiles[i].z - p.z) <= rad) {
+        if (tb.gmHeixi || Math.hypot(projectiles[i].x - p.x, projectiles[i].z - p.z) <= rad) {
           projectiles[i].life = 0;
         }
       }
@@ -2971,9 +4814,14 @@
   function damageEnemy(e, dmg, knock = 3.2, heavy = false, fromUltimate = false, fromChain = false, source = null) {
     if (e.hp <= 0) return;
 
-    // Elite Sealing Climax: hitting a weakened Elite immediately seals its Shadow Stone!
+    // Elite Sealing Climax (Original Show Rule): MUST finish weakened Elite with Q Sealing Skill or R Ultimate!
     if (e.isElite && e.weakened) {
-      sealEliteBeast(e);
+      if (fromUltimate || source === 'skillQ') {
+        sealEliteBeast(e);
+      } else {
+        e.flashTimer = 0.08;
+        spawnFloatText(e.x, e.rig.baseHeight * 0.9, e.z, '按 Q/R 必杀封印!', 'is-crit');
+      }
       return;
     }
 
@@ -2995,6 +4843,13 @@
     const hid = state.heroId;
     const pTier = stats.passiveTier || 1;
     const srcKey = source || (fromUltimate ? 'skillR' : fromChain ? 'element' : 'basic');
+    if (srcKey === 'skillQ' && !fromChain && (state.player.qSealBoost || 1) > 1) {
+      dmg *= state.player.qSealBoost;
+      if (b.sealTraining >= 2 && !state.player.qSealEnergyGranted) {
+        state.player.qSealEnergyGranted = true;
+        state.energy = Math.min(state.maxEnergy, state.energy + 8);
+      }
+    }
 
     // Unified CombatStats Power + Vulnerability + Innate Elemental Status Bonus Damage!
     const vulnFactor = e.vulnTimer > 0 ? (1 + (e.vulnMult || 0)) : 1;
@@ -3009,9 +4864,10 @@
     if (!fromChain && critChance > 0 && Math.random() < critChance) {
       dmg *= stats.critMult;
       isCrit = true;
+      const tb = Base.getTalentBonuses(save, state.heroId);
       if (b.metalThunder >= 3) addEnergy(4);
-      if (b.metalThunder > 0) {
-        triggerChainLightning(e.x, e.z, e, b.metalThunder >= 2 ? 3 : 2, dmg * 0.55);
+      if (b.metalThunder > 0 || tb.gmXueao) {
+        triggerChainLightning(e.x, e.z, e, (b.metalThunder >= 2 || tb.gmXueao) ? 3 : 2, dmg * 0.55);
       }
     }
 
@@ -3075,20 +4931,22 @@
     spawnFloatText(e.x, e.rig.baseHeight * 0.86, e.z, `${Math.round(dmg)}`, isCrit ? 'is-crit' : '');
     spawnSparks(e.x, e.z, isCrit ? '#ffdf66' : heroCfg().glowColor, e.kind === 'swarm' ? 2 : (isCrit ? 6 : 3));
     addEnergy(e.kind === 'swarm' ? 0.45 : (isCrit ? 2.0 : 1.2));
+    if (!fromChain) addSolar(e.kind === 'swarm' ? 0.6 : (isCrit ? 2.4 : 1.4));
 
-    // Trigger Elite Weakened State at <= 22% HP (or immediate seal on R!)
+    // Trigger Elite Weakened State at <= 22% HP (or immediate seal on Q/R!)
     if (e.isElite && !e.weakened && e.hp <= e.maxHp * 0.22) {
-      if (fromUltimate) {
+      if (fromUltimate || source === 'skillQ') {
         sealEliteBeast(e);
         return;
       }
-      e.hp = Math.max(1, Math.round(e.maxHp * 0.16));
+      e.hp = Math.max(1, Math.round(e.maxHp * 0.18));
       e.weakened = true;
+      e.weakenedTimer = 6.5;
       e.state = 'weakened';
       if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
       if (e.eliteHalo) e.eliteHalo.mat.color.set('#ffe266');
       spawnRingVfx(e.x, e.z, 3.2, '#ffe266', 0.45);
-      spawnFloatText(e.x, e.rig.baseHeight * 1.05, e.z, '虚弱！靠近封印!', 'is-crit');
+      spawnFloatText(e.x, e.rig.baseHeight * 1.05, e.z, '虚弱！按 Q / R 封印!', 'is-crit');
       sfx.levelUp();
       return;
     }
@@ -3118,6 +4976,10 @@
     if (e.hp <= 0 && !e.isBoss && !e.isElite) {
       e.hp = 0;
       state.kills++;
+      addSolar(e.kind === 'swarm' ? 0.8 : 2.5);
+      if (state.runMode === 'trial' && state.trialStage === 2) {
+        state.trialStageProgress++;
+      }
       if (fieldEvents) fieldEvents.onEnemyKilled(e);
       const ex = e.x, ez = e.z, ekind = e.kind;
       // 先把模型从场景摘掉，再跑特效/存档：任何一步抛异常都不会留下僵尸怪
@@ -3226,12 +5088,30 @@
     }
 
     const seq = state.runSeq;
+    if (state.runMode === 'trial') {
+      const tr = trialTierCfg();
+      const firstClear = (save.trialClearedTier || 0) < tr.tier;
+      const gainStones = firstClear ? (tr.firstStones || 3) : (tr.repeatStones || 1);
+      if (firstClear) save.trialClearedTier = tr.tier;
+      save.stones += gainStones;
+      state.runStonesBanked += gainStones;
+      const elSec = Math.max(1, Math.floor(state.elapsed));
+      if (!save.bestTrialSec || elSec < save.bestTrialSec) save.bestTrialSec = elSec;
+      Base.writeSave(save);
+      syncStoneDisplays();
+      state.trialRewardNote = `${firstClear ? '首次' : '重复'}通过【${tr.name}】！奖励 +${gainStones} 颗魔灵石${firstClear && tr.unlockNote ? `（${tr.unlockNote}）` : ''}！`;
+      showErpComm('神山老人 · 印证圆满', state.trialRewardNote, 5.5, true);
+      setTimeout(() => { if (state.runSeq === seq && state.mode === 'playing') finishRun(true); }, 900);
+      return;
+    }
+
     if (isMid) {
       state.bossSpawned = false;
       state.hp = Math.min(state.maxHp, state.hp + 35);
+      addSolar(40);
       syncBgmState();
-      showToast(`先锋首领「${bName}」已封印！+${stoneReward} 魔灵石并获得光影强化，准备迎接终极首领！`, 3.6);
-      setTimeout(() => { if (state.runSeq === seq && state.mode === 'playing') openUpgradePanel(`封印「${bName}」· 黄金光影强化！`); }, 650);
+      grantWheelCharge(1, `封印先锋「${bName}」`);
+      showErpComm('美真 · ERP卫星', `先锋首领「${bName}」已封印！+${stoneReward} 魔灵石与 +1 光影晶能，准备迎接关底决战！`, 4.8);
       return;
     }
 
@@ -3241,19 +5121,15 @@
         state.bossSpawned = false;
         state.level += 2;
         state.hp = Math.min(state.maxHp, state.hp + Math.round(state.maxHp * 0.45));
-        addEnergy(35);
+        addEnergy(40);
+        addSolar(45);
         syncBgmState();
         const nextName = bossSpec(rushOrder[state.bossRushIdx]).name;
-        showToast(`已封印「${bName}」！回血 45% 并连续选取 2 项强化，下一战：「${nextName}」！`, 3.6);
-        setTimeout(() => {
-          if (state.runSeq !== seq || state.mode !== 'playing') return;
-          state.pendingUpgrades = 1;
-          state.pendingUpgradeTitle = `车轮战整备 · 迎战「${nextName}」`;
-          state.pendingUpgradeCallback = () => {
-            spawnBoss(rushOrder[state.bossRushIdx], false);
-          };
-          openUpgradePanel(`封印「${bName}」· 战间强化 (2 连选)`);
-        }, 700);
+        grantWheelCharge(2, `封印「${bName}」`);
+        showErpComm('美真 · 车轮战播报', `已封印「${bName}」！+2 颗光影晶能，2.5 秒后下一位强敌「${nextName}」降临！`, 4.8);
+        scheduleEvent(2.5, () => {
+          if (state.runSeq === seq && state.mode === 'playing') spawnBoss(rushOrder[state.bossRushIdx], false);
+        });
       } else {
         const clearBonus = 2 + (diffCfg().bonusStones || 0);
         save.stones += clearBonus;
@@ -3270,9 +5146,10 @@
       state.bossSpawned = false;
       state.nextBossTime = state.elapsed + 75;
       state.hp = Math.min(state.maxHp, state.hp + 45);
+      addSolar(45);
       syncBgmState();
-      showToast(`无尽影潮：封印「${bName}」+${stoneReward} 魔灵石！75 秒后下一位强敌降临！`, 3.6);
-      setTimeout(() => { if (state.runSeq === seq && state.mode === 'playing') openUpgradePanel(`封印「${bName}」· 额外光影强化！`); }, 650);
+      grantWheelCharge(1, `无尽封印「${bName}」`);
+      showErpComm('美真 · 无尽影潮', `已封印「${bName}」+${stoneReward} 魔灵石与 +1 晶能！75 秒后下一位强敌降临！`, 4.6);
     } else {
       setTimeout(() => { if (state.runSeq === seq && state.mode === 'playing') finishRun(true); }, 850);
     }
@@ -3282,6 +5159,24 @@
     const p = state.player;
     const b = state.build;
     if (state.mode !== 'playing') return;
+
+    // 帝皇侠 E 五行极光盾穹顶：霸体无敌挡下近身攻击并立刻折射一道金色反噬激光！
+    if (p.emperorShieldTimer > 0) {
+      if (p.emperorShieldBeamCd <= 0) {
+        p.emperorShieldBeamCd = 0.14;
+        p.emperorShieldAbsorbed = (p.emperorShieldAbsorbed || 0) + 1;
+        const near = enemies.filter(e => e.hp > 0).sort((a, b2) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b2.x - p.x, b2.z - p.z))[0];
+        if (near) {
+          const st = EMPEROR_FIVE_SAINTS[p.emperorShieldAbsorbed % 5];
+          spawnEmperorShieldShard(p.x, p.z, near.x, near.z, st.color);
+          spawnRingVfx(near.x, near.z, 2.2, st.color, 0.28);
+          damageEnemy(near, 64, 9.5, true, false, false, 'skillE');
+          addEnergy(4);
+          sfx.emperorLaser();
+        }
+      }
+      return;
+    }
 
     // 黑犀侠 E 水甲盾 1.2s 主动防反架势：挡下任意敌方攻击即刻引爆狂瀑反震！
     if (p.guardTimer > 0 && !p.guardTriggered) {
@@ -3296,11 +5191,23 @@
     const dr = clamp(getStats().damageReduction + activeArmorDr, 0, DAMAGE_REDUCTION_CAP);
     dmg = Math.max(1, Math.round(dmg * timeThreat * diff.enemyDmgMult * b.riskTakenMult * (1 - dr)));
     if (p.invuln > 0) {
-      if (p.dashTimer > 0 || p.leap) {
+      if (p.dashTimer > 0 || p.leap || p.blink) {
+        const tb = Base.getTalentBonuses(save, state.heroId);
         state.evades++;
-        addEnergy(14);
-        p.invuln = Math.max(p.invuln, 0.25);
-        spawnFloatText(p.x, 2.3, p.z, '完美闪避 +能量', 'is-heal');
+        addEnergy(14 + (tb.zenCritBurst ? 15 : 0));
+        addSolar(14);
+        p.invuln = Math.max(p.invuln, 0.3);
+        if (state.runMode === 'trial' && state.trialStage === 1) {
+          state.trialStageTimer = Math.max(0.1, state.trialStageTimer - 3.0);
+          spawnFloatText(p.x, 2.75, p.z, '禅定闪避! 试炼 -3s', 'is-crit');
+        } else {
+          spawnFloatText(p.x, 2.3, p.z, tb.zenSlowMo ? '禅定微境 · 时停反击!' : '完美闪避 +能量', 'is-heal');
+        }
+        if (tb.zenSlowMo) {
+          state.zenSlowTimer = 1.8;
+          $('zen-overlay').hidden = false;
+          spawnRingVfx(p.x, p.z, 8.5, '#72e6ff', 0.5);
+        }
         sfx.perfectEvade();
       }
       return;
@@ -3381,13 +5288,17 @@
     if (hid === 'fengying') arc = Math.min(Math.PI * 1.2, (isFinisher ? 1.7 : 1.32) * (1 + b.bladeArc * 0.07));
     else if (hid === 'xueao') arc = Math.min(Math.PI * 1.85, (isFinisher ? 3.85 : 3.25) * (1 + b.bladeArc * 0.05));
     else if (hid === 'dihu') arc = Math.min(Math.PI * 1.5, (isFinisher ? 2.35 : 1.7) * (1 + b.bladeArc * 0.08));
+    else if (hid === 'emperor') arc = Math.min(Math.PI * 1.75, (isFinisher ? 2.85 : 2.2) * (1 + b.bladeArc * 0.06));
 
     // 伤害乘区：由 CombatStats 统一驱动
-    const heroPowerMult = hid === 'xueao' ? 1.42 : hid === 'heixi' ? 1.15 : hid === 'dihu' ? 1.08 : hid === 'fengying' ? 0.92 : 1.0;
+    const heroPowerMult = hid === 'xueao' ? 1.42 : hid === 'emperor' ? 1.24 : hid === 'heixi' ? 1.15 : hid === 'dihu' ? 1.08 : hid === 'fengying' ? 0.92 : 1.0;
     const dmg = (isFinisher ? 34 : 21) * stats.slashPower * heroPowerMult;
 
     p.aimAngle = angle;
     p.facingSign = Math.cos(angle) >= 0 ? 1 : -1;
+    p.squash = Math.max(p.squash || 0, isFinisher ? 0.24 : 0.14);
+    p.lungeX = (p.lungeX || 0) + Math.cos(angle) * (isFinisher ? 0.26 : 0.16);
+    p.lungeZ = (p.lungeZ || 0) + Math.sin(angle) * (isFinisher ? 0.26 : 0.16);
     // 地虎第三段切换「裂地爪」姿态发动双爪交叉猛撕！
     p.pose = (hid === 'dihu' && isFinisher) ? 'bow' : 'attack';
     p.poseTimer = isFinisher ? 0.2 : 0.14;
@@ -3414,6 +5325,17 @@
     } else if (hid === 'dihu' && isFinisher) {
       // 地虎侠三段：双爪交叉猛撕！
       spawnClawCrossVfx(p.x, p.z, angle, reach, '#ffc145');
+    } else if (hid === 'emperor') {
+      // 帝皇侠极光剑：1-2段炽金白金双层弧斩；第3段「五行极光弧」带五色流光双弧与太极脉冲！
+      spawnSlashVfx(p.x, p.z, angle, reach * (isFinisher ? 1.14 : 1.04), arc, isFinisher, '#ffd84a', '#ffffff');
+      if (isFinisher) {
+        const elemCycle = EMPEROR_FIVE_SAINTS[Math.floor(state.elapsed * 3) % 5];
+        spawnSlashVfx(p.x, p.z, angle + 0.22, reach * 1.22, arc * 1.08, true, elemCycle.color, '#ffffff');
+        spawnRingVfx(p.x, p.z, 4.4, '#ffe066', 0.34);
+        spawnSparks(p.x + Math.cos(angle) * 1.8, p.z + Math.sin(angle) * 1.8, '#fff7c2', 10);
+      } else {
+        spawnSlashVfx(p.x, p.z, angle - 0.12, reach * 0.96, arc * 0.92, false, '#fff4b8', '#ffffff');
+      }
     } else {
       spawnSlashVfx(p.x, p.z, angle, reach, arc, isFinisher);
       if (b.evoBlade) {
@@ -3423,11 +5345,23 @@
     sfx.slash(state.comboStage);
 
     // Hero-specific melee wave & evolution payoffs!
-    if (hid === 'heixi' && b.evoBlade) {
-      // 黑犀进化：怒海流星三叉戟 — 每次普攻三向扇形寒水枪芒!
-      [-0.3, 0, 0.3].forEach(off => spawnSwordWave(p.x, p.z, angle + off, dmg * 0.72, 1.32, true));
+    if (hid === 'emperor') {
+      if (isFinisher) {
+        // 第3段终结斩：扇形 3 道五行极光月牙剑气波（中间巨幅白金 + 两侧五行彩光）！
+        const cLeft = EMPEROR_FIVE_SAINTS[(Math.floor(state.elapsed * 2) + 1) % 5].color;
+        const cRight = EMPEROR_FIVE_SAINTS[(Math.floor(state.elapsed * 2) + 3) % 5].color;
+        spawnSwordWave(p.x, p.z, angle, dmg * 1.08, 1.62, true, '#fff4b8');
+        spawnSwordWave(p.x, p.z, angle - 0.28, dmg * 0.82, 1.32, true, cLeft);
+        spawnSwordWave(p.x, p.z, angle + 0.28, dmg * 0.82, 1.32, true, cRight);
+      } else {
+        spawnSwordWave(p.x, p.z, angle, dmg * 0.92, 1.42, true, '#ffe066');
+      }
+    } else if (hid === 'heixi' && (b.evoBlade || (b.fusions && b.fusions.primary_sub && p.heixiIceBoost > 0))) {
+      // 黑犀进化 / 连携【盾反寒枪浪】：每次流星枪突刺附带三向扇形寒水枪芒!
+      const waveMult = (b.fusions && b.fusions.primary_sub && p.heixiIceBoost > 0) ? 0.85 * (stats.fusionMult || 1) : 0.72;
+      [-0.3, 0, 0.3].forEach(off => spawnSwordWave(p.x, p.z, angle + off, dmg * waveMult, 1.32, true));
     } else if ((b.bladeArc >= 1 && isFinisher) || b.bladeArc >= 2 || b.evoBlade) {
-      spawnSwordWave(p.x, p.z, angle, dmg * 0.72, b.evoBlade ? 1.45 : 1.0 + b.bladeArc * 0.12, b.evoBlade);
+      spawnSwordWave(p.x, p.z, angle, dmg * 0.72, b.evoBlade ? 1.48 : 1.0 + b.bladeArc * 0.12, b.evoBlade);
     }
     if (isFinisher && b.wxFire > 0) {
       spawnBurnZone(p.x + Math.cos(angle) * 2.0, p.z + Math.sin(angle) * 2.0, 2.3 + b.wxFire * 0.6, 3.2);
@@ -3492,11 +5426,42 @@
       hitCount++;
     }
 
+    // 双轨连携 [1]+[2] 兵刃合鸣（炎龙：劈爆飞行中的烈焰镖成 3 倍巨型烈焰环！）
+    if ((hid === 'yanlong' || state.baseHeroId === 'yanlong') && b.fusions && b.fusions.primary_sub && boomerangs.length > 0) {
+      for (let bi = boomerangs.length - 1; bi >= 0; bi--) {
+        const bm = boomerangs[bi];
+        if (!bm.isRing && Math.hypot(bm.x - p.x, bm.z - p.z) <= reach + 1.4) {
+          const rad = 6.2 * stats.area;
+          const fDmg = 78 * (stats.fusionMult || 1);
+          spawnRingVfx(bm.x, bm.z, rad, '#ff5d28', 0.52);
+          spawnRingVfx(bm.x, bm.z, rad * 0.6, '#ffe066', 0.38);
+          spawnBurnZone(bm.x, bm.z, 3.6, 3.8);
+          spawnFloatText(bm.x, 2.5, bm.z, '连携 · 刀劈烈焰爆!', 'is-crit');
+          for (const e of enemies) {
+            if (e.hp > 0 && Math.hypot(e.x - bm.x, e.z - bm.z) <= rad + e.radius) {
+              damageEnemy(e, fDmg, 8.5, true, false, true, 'element');
+            }
+          }
+          scene.remove(bm.group); bm.geos.forEach(g => g.dispose()); bm.mats.forEach(m => m.dispose());
+          boomerangs.splice(bi, 1);
+          state.shake = Math.max(state.shake, 0.36);
+          sfx.ultBoom();
+          break;
+        }
+      }
+    }
+
     // 风鹰侠普攻命中叠加「疾风印记」（最多 5 层 / 升卡 8 层，每层 +4% 移速 & +4% 暴击）
     if (hid === 'fengying' && hitCount > 0) {
       const maxStacks = b.bladeArc >= 1 ? 8 : 5;
       p.windStacks = Math.min(maxStacks, (p.windStacks || 0) + 1);
       p.windStackTimer = 3.2;
+      // 双轨连携 [1]+[2] 剑影穿风齐射：普攻终结段命中同步触发追踪风弩齐射！
+      if (isFinisher && b.fusions && b.fusions.primary_sub) {
+        for (const off of [-0.22, 0, 0.22]) {
+          spawnWindBlade(p.x, p.z, angle + off, 24 * (stats.fusionMult || 1), false);
+        }
+      }
     }
     // 雪獒侠第 3 斧自带天雷轰落！
     if (hid === 'xueao' && isFinisher && firstHitEnemy && firstHitEnemy.hp > 0) {
@@ -3547,12 +5512,69 @@
     const p = state.player;
     const b = state.build;
     const cfg = heroCfg();
-    if (state.mode !== 'playing' || p.dashCd > 0 || p.blink || p.leap || p.ramCharge || p.chargePunch || p.kickChain) return;
+    const tb = Base.getTalentBonuses(save, state.heroId);
+    const hasCharge = p.dashMaxCharges > 1 ? (p.dashCharges > 0) : (p.dashCd <= 0);
+    if (state.mode !== 'playing' || !hasCharge || p.blink || p.leap || p.ramCharge || p.chargePunch || p.kickChain) return;
     const mv = readMoveInput();
     if (mv.len > 0.05) { p.dashDx = mv.x; p.dashDz = mv.z; }
     else { p.dashDx = Math.cos(p.aimAngle); p.dashDz = Math.sin(p.aimAngle); }
     if (Math.abs(p.dashDx) > 0.08) p.facingSign = p.dashDx >= 0 ? 1 : -1;
-    p.dashCd = cfg.dashCd * (b.woodWind >= 1 ? 0.78 : 1.0) * getStats().cdMult;
+    const fullDashCd = cfg.dashCd * (b.woodWind >= 1 ? 0.78 : 1.0) * Math.max(0.52, (b.hasteMult || 1) * (b.riskCdMult || 1)) * (b.dashCdMult || 1) * (tb.dashCdMult || 1);
+    if (p.dashMaxCharges > 1) {
+      p.dashCharges = Math.max(0, p.dashCharges - 1);
+      if (p.dashCd <= 0) p.dashCd = fullDashCd;
+    } else {
+      p.dashCd = fullDashCd;
+    }
+
+    if (state.heroId === 'emperor') {
+      // 帝皇侠 Space：光影折跃——原地烙下金色太极印记，拉出粗壮白金极光雷束光速穿透敌群并清路径弹幕！
+      const oldX = p.x, oldZ = p.z;
+      const warpDist = 6.5 + b.woodWind * 0.6;
+      const dstX = clamp(p.x + p.dashDx * warpDist, -ARENA_RADIUS + 1.1, ARENA_RADIUS - 1.1);
+      const dstZ = clamp(p.z + p.dashDz * warpDist, -ARENA_RADIUS + 1.1, ARENA_RADIUS - 1.1);
+      const segDx = dstX - oldX, segDz = dstZ - oldZ;
+      const segLen = Math.hypot(segDx, segDz) || 0.01;
+      const udx = segDx / segLen, udz = segDz / segLen;
+
+      spawnEmperorBaguaDomain(oldX, oldZ, 2.8, 0.58);
+      spawnAfterimage(oldX, oldZ, p.facingSign, heroTex('attack'));
+      spawnEmperorWarpTrail(oldX, oldZ, dstX, dstZ, p.facingSign);
+      spawnSparks(oldX, oldZ, '#fff7c2', 10);
+      heroGlow.intensity = 10.2;
+
+      // Vaporize enemy projectiles along the light-speed corridor
+      for (let j = projectiles.length - 1; j >= 0; j--) {
+        const pr = projectiles[j];
+        const px = pr.x - oldX, pz = pr.z - oldZ;
+        const proj = clamp(px * udx + pz * udz, 0, segLen);
+        const perp = Math.hypot(px - udx * proj, pz - udz * proj);
+        if (perp <= 2.5) {
+          spawnSparks(pr.x, pr.z, '#ffe066', 3);
+          pr.life = 0;
+        }
+      }
+      // Pierce enemies along the aurora lightning beam!
+      for (const e of enemies) {
+        if (e.hp <= 0) continue;
+        const ex = e.x - oldX, ez = e.z - oldZ;
+        const proj = clamp(ex * udx + ez * udz, -0.5, segLen + 0.6);
+        const perp = Math.hypot(ex - udx * proj, ez - udz * proj);
+        if (perp <= 2.3 + e.radius) {
+          damageEnemy(e, 56, 6.0, true, false, false, 'basic');
+          spawnSparks(e.x, e.z, '#ffe066', 6);
+        }
+      }
+
+      startFengyingBlink(dstX, dstZ, 0.075, 'attack', () => {
+        spawnRingVfx(p.x, p.z, 3.6, '#ffd84a', 0.36);
+        spawnRingVfx(p.x, p.z, 2.0, '#e5bb55', 0.24, 0.22);
+        spawnSparks(p.x, p.z, '#fff7c2', 10);
+      });
+      p.invuln = Math.max(p.invuln, 0.52);
+      sfx.dash();
+      return;
+    }
 
     if (state.heroId === 'fengying') {
       // 风鹰侠 Space：0.085s 可视疾风瞬移（丝滑追踪轨迹 + 落地羽纹信标 + 平滑镜头防晕！）
@@ -3589,6 +5611,9 @@
         spawnRingVfx(p.x, p.z, 2.35, '#72f5ff', 0.34);
         spawnRingVfx(p.x, p.z, 1.35, '#e8ffff', 0.24, 0.22);
         spawnSparks(p.x, p.z, '#72f5ff', 6);
+        if (tb.gmFengying) {
+          for (const off of [-0.16, 0, 0.16]) spawnWindBlade(p.x, p.z, dashAng + off, 24, false);
+        }
       });
       sfx.dash();
       return;
@@ -3624,6 +5649,19 @@
           addEnergy(12);
           const alive = enemies.filter(e => e.hp > 0);
           for (let k = 0; k < Math.min(4, alive.length); k++) spawnFlameArrow(p.x, p.z, alive[k], 1);
+        }
+        if (tb.gmDihu) {
+          triggerEarthQuake(p.x, p.z, 1);
+          for (let k = 0; k < 4; k++) {
+            const a = (k / 4) * Math.PI * 2;
+            spawnEarthSpikeVfx(p.x + Math.cos(a) * 2.5, p.z + Math.sin(a) * 2.5, 0.95);
+          }
+          for (const e of enemies) {
+            if (e.hp > 0 && Math.hypot(e.x - p.x, e.z - p.z) <= rad + 1.2 + e.radius) {
+              applyEnemyVuln(e, 0.28, 3.6, '宗师裂地破甲!');
+              damageEnemy(e, 34, 0, true, false, true, 'element');
+            }
+          }
         }
         if (b.resWoodFire) spawnBurnZone(p.x, p.z, 2.3, 3.6);
       });
@@ -3675,6 +5713,82 @@
     const angle = getSkillAimAngle();
     p.aimAngle = angle;
     p.facingSign = Math.cos(angle) >= 0 ? 1 : -1;
+    p.squash = Math.max(p.squash || 0, 0.18);
+    p.lungeX = (p.lungeX || 0) + Math.cos(angle) * 0.18;
+    p.lungeZ = (p.lungeZ || 0) + Math.sin(angle) * 0.18;
+
+    if (state.heroId === 'emperor') {
+      // 帝皇侠 E：五行极光盾——展开 3D 旋转五行太极极光护盾穹顶（1.25s 霸体无敌），
+      // 期间自动吞噬周身弹幕并折射追踪极光激光反轰敌方，收盾时齐射五道五行激光 + 太极震荡波！
+      p.boomCd = 2.8 * cdFactor;
+      p.pose = 'bow'; p.poseTimer = 0.45;
+      p.emperorShieldTimer = 1.25;
+      p.emperorShieldBeamCd = 0;
+      p.emperorShieldAbsorbed = 0;
+      p.invuln = Math.max(p.invuln, 1.32);
+      heroGlow.intensity = 10.5;
+      spawnEmperorBaguaDomain(p.x, p.z, 4.8, 0.68);
+      spawnEmperorRunicRing(p.x, p.z, 1.2, 5.2, '#f5b82e', 0.44, 5.0, 0.12, true);
+      spawnSparks(p.x, p.z, '#ffd84a', 14);
+      // Instant opening shock pulse pushing close enemies back
+      for (const e of enemies) {
+        if (e.hp > 0 && Math.hypot(e.x - p.x, e.z - p.z) <= 5.4 + e.radius) {
+          damageEnemy(e, 42, 9.0, false, false, false, 'skillE');
+        }
+      }
+      spawnFloatText(p.x, 2.65, p.z, '极光盾·太极护罩展开!', 'is-heal');
+      sfx.emperorShield();
+      return;
+    }
+
+    if (state.heroId === 'emperor') {
+      // 帝皇侠 Space：光影折跃——原地烙下金色太极印记，拉出粗壮白金极光雷束光速穿透敌群并清路径弹幕！
+      const oldX = p.x, oldZ = p.z;
+      const warpDist = 6.5 + b.woodWind * 0.6;
+      const dstX = clamp(p.x + p.dashDx * warpDist, -ARENA_RADIUS + 1.1, ARENA_RADIUS - 1.1);
+      const dstZ = clamp(p.z + p.dashDz * warpDist, -ARENA_RADIUS + 1.1, ARENA_RADIUS - 1.1);
+      const segDx = dstX - oldX, segDz = dstZ - oldZ;
+      const segLen = Math.hypot(segDx, segDz) || 0.01;
+      const udx = segDx / segLen, udz = segDz / segLen;
+
+      spawnEmperorBaguaDomain(oldX, oldZ, 2.8, 0.58);
+      spawnAfterimage(oldX, oldZ, p.facingSign, heroTex('attack'));
+      spawnEmperorWarpTrail(oldX, oldZ, dstX, dstZ, p.facingSign);
+      spawnSparks(oldX, oldZ, '#fff7c2', 10);
+      heroGlow.intensity = 10.2;
+
+      // Vaporize enemy projectiles along the light-speed corridor
+      for (let j = projectiles.length - 1; j >= 0; j--) {
+        const pr = projectiles[j];
+        const px = pr.x - oldX, pz = pr.z - oldZ;
+        const proj = clamp(px * udx + pz * udz, 0, segLen);
+        const perp = Math.hypot(px - udx * proj, pz - udz * proj);
+        if (perp <= 2.5) {
+          spawnSparks(pr.x, pr.z, '#ffe066', 3);
+          pr.life = 0;
+        }
+      }
+      // Pierce enemies along the aurora lightning beam!
+      for (const e of enemies) {
+        if (e.hp <= 0) continue;
+        const ex = e.x - oldX, ez = e.z - oldZ;
+        const proj = clamp(ex * udx + ez * udz, -0.5, segLen + 0.6);
+        const perp = Math.hypot(ex - udx * proj, ez - udz * proj);
+        if (perp <= 2.3 + e.radius) {
+          damageEnemy(e, 56, 6.0, true, false, false, 'basic');
+          spawnSparks(e.x, e.z, '#ffe066', 6);
+        }
+      }
+
+      startFengyingBlink(dstX, dstZ, 0.075, 'attack', () => {
+        spawnRingVfx(p.x, p.z, 3.6, '#ffd84a', 0.36);
+        spawnRingVfx(p.x, p.z, 2.0, '#ffffff', 0.24, 0.22);
+        spawnSparks(p.x, p.z, '#fff7c2', 10);
+      });
+      p.invuln = Math.max(p.invuln, 0.52);
+      sfx.dash();
+      return;
+    }
 
     if (state.heroId === 'fengying') {
       // 风鹰侠 E：亲自换手举起「风鹰弩」移动中不减速穿风箭齐射！
@@ -3754,6 +5868,18 @@
       if (b.boomRank >= 2 && clawed > 0) {
         triggerEarthQuake(p.x + dx * 1.6, p.z + dz * 1.6);
         state.hp = Math.min(state.maxHp, state.hp + 8);
+      }
+      // 双轨连携 [1]+[2] 裂爪重劈连斩：裂地爪拉扯聚怪瞬间自动接一记大范围裂地刀重劈！
+      if (b.fusions && b.fusions.primary_sub) {
+        const cleaveR = 5.4 * getStats().area;
+        const cleaveDmg = 58 * (getStats().fusionMult || 1);
+        spawnSlashVfx(p.x, p.z, angle, cleaveR, 2.6, true, '#ffc145', '#ffffff');
+        spawnFloatText(p.x, 2.7, p.z, '连携 · 裂爪重劈!', 'is-crit');
+        for (const e of enemies) {
+          if (e.hp > 0 && Math.hypot(e.x - p.x, e.z - p.z) <= cleaveR + e.radius) {
+            damageEnemy(e, cleaveDmg, 6.0, true, false, true, 'element');
+          }
+        }
       }
       if (b.evoRanged) {
         addEnergy(12);
@@ -3848,6 +5974,7 @@
               if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
               e.state = 'recover'; e.stateTimer = e.isBoss ? 1.15 : 0.95;
               spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '风鹰破招!', 'is-heal');
+              onQBreakWindup(e);
               if (b.punchRank >= 2) {
                 state.hp = Math.min(state.maxHp, state.hp + 12);
                 spawnFloatText(p.x, 2.3, p.z, '+12 铠甲', 'is-heal');
@@ -3871,6 +5998,7 @@
     if (kc.stepsLeft <= 0) {
       scheduleEvent(0.08, () => {
         if (b.earthQuake > 0) triggerEarthQuake(p.x, p.z);
+        triggerPostQFusion(p.x, p.z, p.aimAngle);
         p.kickChain = null;
         state.camFocus.softTimer = 0.5;
       });
@@ -3925,6 +6053,7 @@
             if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
             e.state = 'recover'; e.stateTimer = e.isBoss ? 1.3 : 1.1;
             spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '震雷破招重创!', 'is-heal');
+            onQBreakWindup(e);
             if (b.punchRank >= 2) {
               state.hp = Math.min(state.maxHp, state.hp + 14);
               spawnFloatText(p.x, 2.3, p.z, '+14 铠甲', 'is-heal');
@@ -3943,6 +6072,7 @@
     }
     triggerChainLightning(p.x + dx * 2.4, p.z + dz * 2.4, null, b.evoRanged ? 5 : (b.punchRank >= 2 ? 4 : 3), 38 + b.punchRank * 10);
     if (b.earthQuake > 0) triggerEarthQuake(p.x + dx * 2.0, p.z + dz * 2.0);
+    triggerPostQFusion(p.x, p.z, angle);
     if (hits > 0) { state.hitstop = Math.max(state.hitstop, 0.072); sfx.hit(true); }
   }
 
@@ -3959,6 +6089,67 @@
     const dx = Math.cos(angle), dz = Math.sin(angle);
     p.aimAngle = angle;
     p.facingSign = dx >= 0 ? 1 : -1;
+    p.qSealBoost = b.sealTraining > 0 && p.sealChainTimer > 0 ? (b.sealTraining >= 3 ? 1.5 : 1.25) : 1;
+    p.qSealEnergyGranted = false;
+    if (p.qSealBoost > 1) p.sealChainTimer = 0;
+
+    if (state.heroId === 'emperor') {
+      // 帝皇侠 Q：帝皇战戟·天罚——裂空战戟白金光刃破招打断，紧接着五柄 3D 五行圣枪从天贯地爆裂！
+      p.punchCd = 3.0 * cdFactor;
+      p.pose = 'punch'; p.poseTimer = 0.55;
+      p.invuln = Math.max(p.invuln, 0.55);
+      executeEmperorHalberdSkyfall(p.x, p.z, angle, false);
+      return;
+    }
+
+    if (state.heroId === 'emperor') {
+      // 帝皇侠 Space：光影折跃——原地烙下金色太极印记，拉出粗壮白金极光雷束光速穿透敌群并清路径弹幕！
+      const oldX = p.x, oldZ = p.z;
+      const warpDist = 6.5 + b.woodWind * 0.6;
+      const dstX = clamp(p.x + p.dashDx * warpDist, -ARENA_RADIUS + 1.1, ARENA_RADIUS - 1.1);
+      const dstZ = clamp(p.z + p.dashDz * warpDist, -ARENA_RADIUS + 1.1, ARENA_RADIUS - 1.1);
+      const segDx = dstX - oldX, segDz = dstZ - oldZ;
+      const segLen = Math.hypot(segDx, segDz) || 0.01;
+      const udx = segDx / segLen, udz = segDz / segLen;
+
+      spawnEmperorBaguaDomain(oldX, oldZ, 2.8, 0.58);
+      spawnAfterimage(oldX, oldZ, p.facingSign, heroTex('attack'));
+      spawnEmperorWarpTrail(oldX, oldZ, dstX, dstZ, p.facingSign);
+      spawnSparks(oldX, oldZ, '#fff7c2', 10);
+      heroGlow.intensity = 10.2;
+
+      // Vaporize enemy projectiles along the light-speed corridor
+      for (let j = projectiles.length - 1; j >= 0; j--) {
+        const pr = projectiles[j];
+        const px = pr.x - oldX, pz = pr.z - oldZ;
+        const proj = clamp(px * udx + pz * udz, 0, segLen);
+        const perp = Math.hypot(px - udx * proj, pz - udz * proj);
+        if (perp <= 2.5) {
+          spawnSparks(pr.x, pr.z, '#ffe066', 3);
+          pr.life = 0;
+        }
+      }
+      // Pierce enemies along the aurora lightning beam!
+      for (const e of enemies) {
+        if (e.hp <= 0) continue;
+        const ex = e.x - oldX, ez = e.z - oldZ;
+        const proj = clamp(ex * udx + ez * udz, -0.5, segLen + 0.6);
+        const perp = Math.hypot(ex - udx * proj, ez - udz * proj);
+        if (perp <= 2.3 + e.radius) {
+          damageEnemy(e, 56, 6.0, true, false, false, 'basic');
+          spawnSparks(e.x, e.z, '#ffe066', 6);
+        }
+      }
+
+      startFengyingBlink(dstX, dstZ, 0.075, 'attack', () => {
+        spawnRingVfx(p.x, p.z, 3.6, '#ffd84a', 0.36);
+        spawnRingVfx(p.x, p.z, 2.0, '#ffffff', 0.24, 0.22);
+        spawnSparks(p.x, p.z, '#fff7c2', 10);
+      });
+      p.invuln = Math.max(p.invuln, 0.52);
+      sfx.dash();
+      return;
+    }
 
     if (state.heroId === 'fengying') {
       // 风鹰侠 Q：原作封印技「风鹰腿」——3~5 段极速折返穿梭踢击（锚定战区中心防镜头猛甩！）
@@ -4019,6 +6210,7 @@
                 if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
                 e.state = 'recover'; e.stateTimer = e.isBoss ? 1.25 : 1.05;
                 spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '裂地破招!', 'is-heal');
+                onQBreakWindup(e);
                 if (b.punchRank >= 2 && !healedBreaks.has(e)) {
                   healedBreaks.add(e);
                   state.hp = Math.min(state.maxHp, state.hp + 14);
@@ -4039,6 +6231,7 @@
         });
       }
       if (b.earthQuake > 0) triggerEarthQuake(ox + dx * 2.4, oz + dz * 2.4);
+      triggerPostQFusion(ox, oz, angle);
       if (b.evoRanged) {
         addEnergy(12);
         const alive = enemies.filter(e => e.hp > 0);
@@ -4101,6 +6294,7 @@
           e.state = 'recover';
           e.stateTimer = e.isBoss ? 1.2 : 0.95;
           spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '破招打断!', 'is-heal');
+          onQBreakWindup(e);
           if (b.punchRank >= 2) {
             state.hp = Math.min(state.maxHp, state.hp + 12);
             spawnFloatText(p.x, 2.3, p.z, '+12 铠甲', 'is-heal');
@@ -4119,6 +6313,7 @@
       if (r.hp > 0 && Math.hypot(r.x - p.x, r.z - p.z) <= 5.2) damageRift(r, punchDmg);
     }
     if (b.earthQuake > 0) triggerEarthQuake(p.x, p.z);
+    triggerPostQFusion(p.x, p.z, angle);
   }
 
   function triggerUltimate() {
@@ -4132,6 +6327,16 @@
     heroGlow.intensity = 9.2;
 
     const cfg = heroCfg();
+    if (state.heroId === 'emperor') {
+      state.slowMoTimer = 0.2;
+      state.ultPending = 0.2;
+      p.invuln = 1.9;
+      p.poseTimer = 1.5;
+      spawnRingVfx(p.x, p.z, 5.2, '#ffd94a', 0.42);
+      triggerBanner(state.bossSealMode ? `${cfg.ultName} · 终 极 封 印 ！` : cfg.ultName, 1.45);
+      sfx.ultCharge();
+      return;
+    }
     spawnSealFloorVfx(p.x, p.z, 10.8);
     spawnSealCardVfx(p.x, p.z, p.facingSign);
     spawnRingVfx(p.x, p.z, 3.8, cfg.glowColor, 0.48);
@@ -4142,6 +6347,10 @@
   function executeUltimateBlast() {
     const p = state.player;
     const hid = state.heroId;
+    if (state.build.sealTraining > 0) {
+      p.sealChainTimer = 4;
+      showToast(`${Upgrades.HERO_TRAINING[hid].ult}已发动 · 4 秒内按 Q 接${Upgrades.HERO_TRAINING[hid].q}！`, 3.0);
+    }
     state.shake = 0.74;
     state.hitstop = 0.068;
     heroGlow.intensity = 10.8;
@@ -4311,14 +6520,22 @@
       return;
     }
 
+    if (hid === 'emperor') {
+      // 帝皇侠 R「五圣必杀 · 帝皇降魔歼灭斩」：1.35s 全场时停太极星阵 → 金木水火土五圣依次贯杀 → 超巨幅白金太极十字裂空斩！
+      executeEmperorFiveSaintsUlt(p.x, p.z, p.facingSign, false);
+      return;
+    }
+
     // 炎龙侠 R「封魔斩」：巨幅炎阵十字烈焰斩 + 留下 5 片持续灼烧烈焰焦土！
+    const tb = Base.getTalentBonuses(save, state.heroId);
+    const burnScale = (state.build.evoSeal ? 1.5 : 1.0) * (tb.gmYanlong ? 1.25 : 1.0);
     spawnCrossSlashVfx(p.x, p.z, 11.2);
     spawnRingVfx(p.x, p.z, 11.2, '#ff4626', 0.56);
     spawnRingVfx(p.x, p.z, 7.8, '#ffe170', 0.46);
-    spawnBurnZone(p.x, p.z, 3.8, 4.5);
+    spawnBurnZone(p.x, p.z, 3.8 * burnScale, 4.5);
     for (let k = 0; k < 4; k++) {
       const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
-      spawnBurnZone(p.x + Math.cos(a) * 5.2, p.z + Math.sin(a) * 5.2, 2.8, 4.5);
+      spawnBurnZone(p.x + Math.cos(a) * 5.2, p.z + Math.sin(a) * 5.2, 2.8 * burnScale, 4.5);
     }
     sfx.ultBoom();
 
@@ -4349,7 +6566,9 @@
     $('zen-overlay').hidden = true;
     $('combo-badge').hidden = true;
     $('pause-overlay').hidden = true;
-    $('recipe-overlay').hidden = true;
+    if ($('qiankun-wheel')) $('qiankun-wheel').hidden = true;
+    if ($('erp-comm-bar')) $('erp-comm-bar').hidden = true;
+    if ($('erp-mission-bar')) $('erp-mission-bar').hidden = true;
     hideWorldHudPools();
     syncBgmState();
     if ($('touch-zone-left')) $('touch-zone-left').hidden = true;
@@ -4360,13 +6579,19 @@
     const secs = Math.floor(state.elapsed);
     const timeStr = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
     const bossNote = state.bossFightSec > 0 ? `首领战用时 ${Math.round(state.bossFightSec)} 秒。` : '';
-    const winTitle = state.runMode === 'bossrush'
-      ? '影界车轮战 · 三首领全制霸！'
-      : `${arenaCfg().finalBossName || '黑魔兽'}已封印！`;
-    $('result-title').textContent = won ? winTitle : '铠甲耗尽能量';
-    $('result-copy').textContent = won
-      ? `魔灵石归位！${bossNote}本局共入库 +${totalEarned} 颗魔灵石（基地总计 ${save.stones} 颗），去光影基地点亮图鉴与永久天赋吧！`
-      : `本局收集入库 +${totalEarned} 颗魔灵石（基地总计 ${save.stones} 颗）。可去光影基地升级永久天赋或换一位铠甲再战！`;
+    const winTitle = state.runMode === 'trial'
+      ? `神山虚拟战斗室 · ${trialTierCfg().name}印证成功！`
+      : state.runMode === 'bossrush'
+        ? '影界车轮战 · 三首领全制霸！'
+        : `${arenaCfg().finalBossName || '黑魔兽'}已封印！`;
+    $('result-title').textContent = won ? winTitle : (state.runMode === 'trial' ? '神山试炼未竟' : '铠甲耗尽能量');
+    $('result-copy').textContent = state.runMode === 'trial'
+      ? (won
+          ? `${state.trialRewardNote || '已完成神山太极印证！'} 去「神山武学技能树」自由加点与洗点吧！`
+          : '神山老人：心浮气躁难成大器，调整步法与破招节奏后再入虚拟战斗室！')
+      : (won
+          ? `魔灵石归位！${bossNote}本局共入库 +${totalEarned} 颗魔灵石（基地总计 ${save.stones} 颗），去光影基地点亮神山技能树或挑战虚拟战斗室吧！`
+          : `本局收集入库 +${totalEarned} 颗魔灵石（基地总计 ${save.stones} 颗）。可去神山虚拟战斗室特训拿悟性点，或在技能树免费洗点后再战！`);
     $('res-level').textContent = `LV.${state.level}`;
     $('res-kills').textContent = `${state.kills} / ${state.sealedStones}石`;
     $('res-time').textContent = `${timeStr} / ${state.evades}闪`;
@@ -4378,7 +6603,7 @@
       if (rows.length > 0) {
         const title = document.createElement('div');
         title.className = 'dps-head';
-        title.textContent = '本局伤害构成（含全局乘区与异常）';
+        title.textContent = '本局伤害构成（含全局乘区与连携）';
         dpsHost.appendChild(title);
         for (const r of rows) {
           const row = document.createElement('div');
@@ -4395,12 +6620,12 @@
 
     const rb = $('result-build');
     rb.replaceChildren();
-    for (const item of Upgrades.CATALOG) {
-      const rank = state.build.ranks[item.id] || 0;
-      if (!rank) continue;
+    const wheelHero = state.emperorActive ? state.baseHeroId : state.heroId;
+    for (const item of Upgrades.getBuildSummaryChips(wheelHero, state.build)) {
       const chip = document.createElement('span');
-      chip.className = 'build-chip' + (item.isEvolution ? ' is-evo' : '');
-      chip.innerHTML = `<b>${item.icon}</b>${item.name}${item.maxRank > 1 ? ` Lv.${rank}` : ''}`;
+      chip.className = 'build-chip' + (item.isEvo || item.isFusion ? ' is-evo' : '');
+      chip.title = item.desc;
+      chip.innerHTML = `<b>${item.icon}</b>${item.name}${item.rank > 0 ? ` Lv.${item.rank}` : ''}`;
       rb.appendChild(chip);
     }
 
@@ -4431,24 +6656,12 @@
   }
 
   window.addEventListener('keydown', e => {
-    if (state.mode === 'shrine') {
-      if (e.code === 'Digit1' && fieldEvents) fieldEvents.chooseShrineOption('trial');
-      else if (e.code === 'Digit2' && fieldEvents) fieldEvents.chooseShrineOption('bless');
-      return;
-    }
-    if (state.mode === 'upgrade') {
-      if (e.code === 'Digit1') pickUpgrade(0);
-      else if (e.code === 'Digit2') pickUpgrade(1);
-      else if (e.code === 'Digit3') pickUpgrade(2);
-      return;
-    }
     if (e.code === 'Tab') {
       e.preventDefault();
       setControlMode(state.controlMode === 'auto' ? 'manual' : 'auto');
       return;
     }
     if (e.code === 'KeyP' || e.code === 'Escape') {
-      if (state.mode === 'recipe') { closeRecipeModal(); return; }
       if (state.mode === 'base') { closeBaseModal(); return; }
       if (state.mode === 'playing') { openPauseModal(); return; }
       if (state.mode === 'paused') { closePauseModal(); return; }
@@ -4456,6 +6669,16 @@
     }
     keys.add(e.code);
     if (state.mode !== 'playing') return;
+    if (!e.repeat && (e.code === 'Digit1' || e.code === 'Numpad1')) {
+      twistQiankunTrack(0);
+      return;
+    } else if (!e.repeat && (e.code === 'Digit2' || e.code === 'Numpad2')) {
+      twistQiankunTrack(1);
+      return;
+    } else if (!e.repeat && (e.code === 'Digit3' || e.code === 'Numpad3')) {
+      twistQiankunTrack(2);
+      return;
+    }
     if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
       e.preventDefault();
       triggerDash();
@@ -4527,8 +6750,28 @@
     }
     if (state.zenTimer > 0) {
       state.zenTimer = Math.max(0, state.zenTimer - rawDt);
-      $('zen-overlay').hidden = state.zenTimer <= 0;
+      if (state.emperorDomainTimer <= 0) {
+        $('zen-overlay').hidden = state.zenTimer <= 0 && state.zenSlowTimer <= 0;
+      }
       if (state.zenTimer <= 0) syncBgmState();
+    }
+    if (state.zenSlowTimer > 0) {
+      state.zenSlowTimer = Math.max(0, state.zenSlowTimer - rawDt);
+      if (state.emperorDomainTimer <= 0) {
+        $('zen-overlay').hidden = state.zenTimer <= 0 && state.zenSlowTimer <= 0;
+      }
+    }
+    if (state.erpCommTimer > 0) {
+      state.erpCommTimer = Math.max(0, state.erpCommTimer - rawDt);
+      if (state.erpCommTimer <= 0 && $('erp-comm-bar')) $('erp-comm-bar').hidden = true;
+    }
+    // Solar Overclock smooth decay (never punishes/de-transforms!)
+    if (state.emperorActive) {
+      state.solar = 100;
+    } else if (state.solarDecayDelay > 0) {
+      state.solarDecayDelay = Math.max(0, state.solarDecayDelay - rawDt);
+    } else if (state.solar > 35) {
+      state.solar = Math.max(35, state.solar - rawDt * 4.2);
     }
     if (state.vacuumTimer > 0) {
       state.vacuumTimer = Math.max(0, state.vacuumTimer - rawDt);
@@ -4539,17 +6782,33 @@
     }
 
     // Periodic Field Power-ups: 禅定印 (4.2s time-freeze) & 光影磁吸核 (map-wide crystal vacuum!)
-    state.fieldItemTimer -= dt;
-    if (state.fieldItemTimer <= 0 && fieldItems.length < 2) {
-      state.fieldItemTimer = 28;
-      const pt = World.findClearSpawn(state.player.x, state.player.z, 9, 20, 2.0, arena);
-      spawnFieldItem(Math.random() < 0.55 ? 'zen' : 'vacuum', pt.x, pt.z);
+    if (state.runMode !== 'trial') {
+      state.fieldItemTimer -= dt;
+      if (state.fieldItemTimer <= 0 && fieldItems.length < 2) {
+        state.fieldItemTimer = 28;
+        const pt = World.findClearSpawn(state.player.x, state.player.z, 9, 20, 2.0, arena);
+        spawnFieldItem(Math.random() < 0.55 ? 'zen' : 'vacuum', pt.x, pt.z);
+      }
     }
 
     const p = state.player;
     const b = state.build;
+    const tbLive = Base.getTalentBonuses(save, state.heroId);
     p.attackCd = Math.max(0, p.attackCd - dt);
-    p.dashCd = Math.max(0, p.dashCd - dt);
+    if (p.dashMaxCharges > 1) {
+      if (p.dashCharges < p.dashMaxCharges) {
+        p.dashCd = Math.max(0, p.dashCd - dt);
+        if (p.dashCd <= 0) {
+          p.dashCharges++;
+          if (p.dashCharges < p.dashMaxCharges) {
+            p.dashCd = heroCfg().dashCd * (b.woodWind >= 1 ? 0.78 : 1.0) * (tbLive.dashCdMult || 1);
+          }
+        }
+      }
+    } else {
+      p.dashCd = Math.max(0, p.dashCd - dt);
+    }
+    p.heixiIceBoost = Math.max(0, (p.heixiIceBoost || 0) - dt);
     p.dashCleaveTimer = Math.max(0, p.dashCleaveTimer - dt);
     p.boomCd = Math.max(0, p.boomCd - dt);
     p.punchCd = Math.max(0, p.punchCd - dt);
@@ -4557,15 +6816,16 @@
     p.poseTimer = Math.max(0, p.poseTimer - dt);
     p.flashTimer = Math.max(0, p.flashTimer - rawDt);
     p.ultFreezeTimer = Math.max(0, (p.ultFreezeTimer || 0) - rawDt);
+    p.sealChainTimer = Math.max(0, (p.sealChainTimer || 0) - dt);
     if (p.windStackTimer > 0) {
       p.windStackTimer -= dt;
       if (p.windStackTimer <= 0) p.windStacks = 0;
     }
 
-    // 帧同步延时事件队列（多段必杀、地虎三层地裂波、雪獒锁敌落雷等）
+    // 帧同步延时事件队列（多段必杀、地虎三层地裂波、雪獒锁敌落雷、帝皇五圣必杀等）
     const dueEvents = [];
     for (let i = delayedEvents.length - 1; i >= 0; i--) {
-      delayedEvents[i].timer -= dt;
+      delayedEvents[i].timer -= delayedEvents[i].realTime ? rawDt : dt;
       if (delayedEvents[i].timer <= 0) {
         dueEvents.push(delayedEvents[i].fn);
         delayedEvents.splice(i, 1);
@@ -4666,14 +6926,18 @@
             damageEnemy(e, slamDmg, 10.5, true, wasUlt, false, wasUlt ? 'skillR' : 'skillQ');
           }
         }
-        if (broke && b.punchRank >= 2) {
-          state.hp = Math.min(state.maxHp, state.hp + 15);
-          spawnFloatText(p.x, 2.3, p.z, '+15 铠甲', 'is-heal');
+        if (broke) {
+          onQBreakWindup(null);
+          if (b.punchRank >= 2) {
+            state.hp = Math.min(state.maxHp, state.hp + 15);
+            spawnFloatText(p.x, 2.3, p.z, '+15 铠甲', 'is-heal');
+          }
         }
         for (const r of rifts) {
           if (r.hp > 0 && Math.hypot(r.x - p.x, r.z - p.z) <= boomR + 1.2) damageRift(r, slamDmg);
         }
         if (b.earthQuake > 0) triggerEarthQuake(p.x, p.z);
+        if (!wasUlt) triggerPostQFusion(p.x, p.z, rc.angle);
       }
     } else if (p.dashTimer > 0) {
       p.dashTimer = Math.max(0, p.dashTimer - dt);
@@ -4713,6 +6977,55 @@
         const ang = p.chargePunch.angle;
         p.chargePunch = null;
         detonateXueaoThunderPunch(ang);
+      }
+    }
+
+    // 帝皇侠 E 五行极光盾 3D 穹顶持续更新：实时吞噬弹幕与敌镖，折射追踪五行极光激光，收盾齐射五道五行激光！
+    if (p.emperorShieldTimer > 0) {
+      p.emperorShieldTimer -= dt;
+      p.emperorShieldBeamCd = Math.max(0, (p.emperorShieldBeamCd || 0) - dt);
+      const absorbR = 6.2 * getStats().area;
+      // Absorb & refract enemy projectiles into homing Five-Element Aurora Lasers!
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const pr = projectiles[i];
+        if (pr.life > 0 && Math.hypot(pr.x - p.x, pr.z - p.z) <= absorbR) {
+          const sx = pr.x, sz = pr.z;
+          pr.life = 0;
+          p.emperorShieldAbsorbed = (p.emperorShieldAbsorbed || 0) + 1;
+          spawnSparks(sx, sz, '#ffe066', 4);
+          if (p.emperorShieldBeamCd <= 0) {
+            p.emperorShieldBeamCd = 0.08;
+            const near = enemies.filter(e => e.hp > 0).sort((a, b2) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b2.x - p.x, b2.z - p.z))[0];
+            if (near) {
+              const st = EMPEROR_FIVE_SAINTS[p.emperorShieldAbsorbed % 5];
+              spawnEmperorShieldShard(sx, sz, near.x, near.z, st.color);
+              spawnRingVfx(near.x, near.z, 1.85, st.color, 0.25);
+              damageEnemy(near, 58, 4.5, true, false, false, 'skillE');
+              addEnergy(3);
+              sfx.emperorLaser();
+            }
+          }
+        }
+      }
+      // Also vaporize Dark Yanlong enemy boomerangs inside the Taiji Aurora Dome!
+      for (let i = enemyBoomerangs.length - 1; i >= 0; i--) {
+        const eb = enemyBoomerangs[i];
+        if (Math.hypot(eb.x - p.x, eb.z - p.z) <= absorbR * 0.82) {
+          const sx = eb.x, sz = eb.z;
+          p.emperorShieldAbsorbed = (p.emperorShieldAbsorbed || 0) + 2;
+          spawnSparks(sx, sz, '#ffe066', 8);
+          if (eb.owner && eb.owner.hp > 0) {
+            spawnEmperorShieldShard(sx, sz, eb.owner.x, eb.owner.z, '#ffd84a');
+            damageEnemy(eb.owner, 85, 8.0, true, false, false, 'skillE');
+            sfx.emperorLaser();
+          }
+          scene.remove(eb.group); eb.geos.forEach(g => g.dispose()); eb.mats.forEach(m => m.dispose());
+          enemyBoomerangs.splice(i, 1);
+        }
+      }
+      if (p.emperorShieldTimer <= 0) {
+        p.emperorShieldTimer = 0;
+        fireEmperorShieldVolley(p.x, p.z, false, p.emperorShieldAbsorbed || 0);
       }
     }
 
@@ -4756,6 +7069,13 @@
         p.whirlLightningTick = 0.45;
         triggerChainLightning(p.x, p.z, null, b.boomRank >= 2 ? 4 : 2, 26 + b.boomRank * 8);
         if (b.boomRank >= 3) addEnergy(6);
+        // 双轨连携 [1]+[2] 风车劈雷斧：震雷棍旋转期间自动向四周劈落穿透金雷斧芒！
+        if (b.fusions && b.fusions.primary_sub) {
+          const ang = state.elapsed * 4.5;
+          const fDmg = 34 * (getStats().fusionMult || 1);
+          spawnSwordWave(p.x, p.z, ang, fDmg, 1.35, true);
+          spawnSwordWave(p.x, p.z, ang + Math.PI, fDmg, 1.35, true);
+        }
       }
       if (b.evoRanged) {
         p.whirlArrowTick -= dt;
@@ -4879,7 +7199,9 @@
       state.eclipseTimer = Math.max(0, state.eclipseTimer - dt);
     }
 
-    if (state.runMode !== 'bossrush') {
+    if (state.runMode === 'trial') {
+      updateTrialDungeon(dt);
+    } else if (state.runMode !== 'bossrush') {
       // Supply Chests at 45s & 105s
       if (state.chestIdx < state.chestMarks.length && state.elapsed >= state.chestMarks[state.chestIdx]) {
         state.chestIdx++;
@@ -4949,8 +7271,8 @@
       }
     }
 
-    // Update Enemies & Boss AI (FROZEN SOLID during 禅定印 or 风鹰穿风刺风压定身!)
-    const enemyDt = (state.zenTimer > 0 || p.ultFreezeTimer > 0) ? 0 : dt;
+    // Update Enemies & Boss AI (FROZEN during 禅定印, 25% local slow-mo during 禅定微境!)
+    const enemyDt = (state.zenTimer > 0 || p.ultFreezeTimer > 0) ? 0 : (state.zenSlowTimer > 0 ? dt * 0.25 : dt);
     for (const e of enemies) {
       if (e.hp <= 0) continue;
       e.flashTimer = Math.max(0, e.flashTimer - rawDt);
@@ -4980,8 +7302,18 @@
       if (e.weakened) {
         e.facingSign = dx >= 0 ? 1 : -1;
         World.resolveCollision(e, e.radius * 0.7, arena);
-        if (e.isElite && dist < 2.9) {
-          sealEliteBeast(e);
+        // Original Show Rule: Weakened Elite struggles and recovers 18% HP if not sealed with Q/R in time!
+        if (e.isElite && enemyDt > 0) {
+          e.weakenedTimer = (e.weakenedTimer !== undefined ? e.weakenedTimer : 6.5) - enemyDt;
+          if (e.weakenedTimer <= 0) {
+            e.weakened = false;
+            e.state = 'move';
+            e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * 0.18));
+            if (e.eliteHalo) e.eliteHalo.mat.color.set('#e879f9');
+            spawnRingVfx(e.x, e.z, 3.0, '#e879f9', 0.4);
+            spawnFloatText(e.x, e.rig.baseHeight * 1.08, e.z, '挣扎回血 +18%!', 'is-player');
+            sfx.bossSpawn();
+          }
         }
         continue;
       }
@@ -5196,10 +7528,11 @@
         spawnRingVfx(ch.x, ch.z, 3.4, '#ffe266', 0.45);
         spawnSparks(ch.x, ch.z, '#ffe266', 14);
         state.hp = Math.min(state.maxHp, state.hp + 30);
+        addEnergy(30);
         scene.remove(ch.group); ch.geos.forEach(g => g.dispose()); ch.mats.forEach(m => m.dispose());
         chests.splice(i, 1);
-        openUpgradePanel('光影宝箱开启 · 额外武装强化！');
-        return;
+        grantWheelCharge(1, '光影补给箱');
+        continue;
       }
     }
 
@@ -5393,7 +7726,7 @@
     }
 
     // Update Cyan XP Crystals (includes Permanent Magnet & Global Vacuum!)
-    const bonuses = Base.getTalentBonuses(save);
+    const bonuses = Base.getTalentBonuses(save, state.heroId);
     const magnetR = state.vacuumTimer > 0 ? 90 : getStats().magnetR;
     const eclipseXpMult = state.eclipseTimer > 0 ? 1.35 : 1.0;
     for (let i = crystals.length - 1; i >= 0; i--) {
@@ -5512,6 +7845,14 @@
       state.shake = Math.max(state.shake, 0.55);
       sfx.bossSpawn();
       e.attackCd = Math.min(e.attackCd, 0.55);
+      // 第 3 章（或无尽）终极决战黑魔兽彩蛋：满足封印 >= 2 石（或无尽/车轮战）+ 任意轨道满 Lv.3 时召唤【帝皇侠】！
+      const hasLv3 = state.build && state.build.wheelRanks &&
+        (state.build.wheelRanks.primary >= 3 || state.build.wheelRanks.sub >= 3 || state.build.wheelRanks.seal >= 3);
+      if (e.kind === 'boss' && !state.emperorActive && hasLv3 && (state.sealedStones >= 2 || state.runMode === 'endless' || state.runMode === 'bossrush')) {
+        scheduleEvent(0.6, () => {
+          if (state.mode === 'playing' && !state.emperorActive) ascendToEmperor();
+        });
+      }
     }
     if (e.state === 'windup') {
       e.stateTimer -= dt;
@@ -5523,8 +7864,42 @@
         e.stateTimer = e.phase2 ? 0.5 : 0.78;
         e.attackCd = e.kind === 'dark_yanlong' ? (e.phase2 ? 0.95 : 1.55) : (e.phase2 ? 1.15 : 1.85);
 
+        // ---- 神山太极宗师 独立招式：太极八卦波 / 破势冲掌（可 Q 破招） / 乾坤连环阵 ----
+        if (e.bossAttackKind === 'ss_taiji_wave') {
+          spawnRingVfx(e.x, e.z, 6.2, '#fde047', 0.52);
+          spawnRingVfx(e.x, e.z, 3.8, '#38bdf8', 0.36);
+          state.shake = Math.max(state.shake, 0.38);
+          sfx.slam();
+          const count = e.phase2 ? 12 : 8;
+          for (let k = 0; k < count; k++) {
+            const a = e.bossAngle + (k / count) * Math.PI * 2;
+            spawnEnemyBolt(e.x, e.z, Math.cos(a), Math.sin(a), e.phase2 ? 8.6 : 7.4);
+          }
+          if (Math.hypot(p.x - e.x, p.z - e.z) <= 5.4) hurtPlayer(20);
+        } else if (e.bossAttackKind === 'ss_palm_dash') {
+          const cdx = Math.cos(e.bossAngle), cdz = Math.sin(e.bossAngle);
+          const sx = e.x, sz = e.z;
+          spawnLinearThrustVfx(sx, sz, e.bossAngle, 9.6, 2.4, '#fde047', '#ffffff');
+          e.x = clamp(e.x + cdx * 8.2, -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5);
+          e.z = clamp(e.z + cdz * 8.2, -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5);
+          state.shake = Math.max(state.shake, 0.4);
+          sfx.flamePunch();
+          const px = p.x - sx, pz = p.z - sz;
+          const along = px * cdx + pz * cdz;
+          const side = Math.abs(-px * cdz + pz * cdx);
+          if (along >= -0.4 && along <= 9.6 && side <= 1.7) hurtPlayer(24);
+        } else if (e.bossAttackKind === 'ss_bagua_fan') {
+          spawnSlashVfx(e.x, e.z, e.bossAngle, 6.5, 2.0, true, '#38bdf8', '#fff8dc');
+          const fan = e.phase2 ? [-0.36, -0.18, 0, 0.18, 0.36] : [-0.24, 0, 0.24];
+          for (const off of fan) {
+            const a = e.bossAngle + off;
+            spawnEnemyBolt(e.x, e.z, Math.cos(a), Math.sin(a), 9.0);
+          }
+          const dNow = Math.hypot(p.x - e.x, p.z - e.z);
+          if (dNow <= 6.2) hurtPlayer(18);
+          sfx.slash(2);
         // ---- 界王兽 独立招式：蛇口剧毒光束（留毒池） / 毒晶炮塔 / 眼镜蛇噬咬毒环 ----
-        if (e.bossAttackKind === 'jw_venom_beam') {
+        } else if (e.bossAttackKind === 'jw_venom_beam') {
           const angles = e.phase2 ? [-0.22, 0.22] : [0];
           for (const off of angles) {
             const ang = e.bossAngle + off;
@@ -5657,11 +8032,13 @@
       if (e.stateTimer <= 0) e.state = 'move';
     } else {
       if (e.attackCd <= 0 && dist < 13.5) {
-        const patterns = e.kind === 'jiewang'
-          ? ['jw_venom_beam', 'jw_turret', 'jw_fang_ring']
-          : e.kind === 'dark_yanlong'
-            ? (e.phase2 ? ['dy_boomerang', 'dy_bow', 'dy_punch', 'dy_ult'] : ['dy_boomerang', 'dy_bow', 'dy_punch'])
-            : ['cone', 'charge', 'nova'];
+        const patterns = e.kind === 'shenshan_master'
+          ? ['ss_palm_dash', 'ss_bagua_fan', 'ss_taiji_wave']
+          : e.kind === 'jiewang'
+            ? ['jw_venom_beam', 'jw_turret', 'jw_fang_ring']
+            : e.kind === 'dark_yanlong'
+              ? (e.phase2 ? ['dy_boomerang', 'dy_bow', 'dy_punch', 'dy_ult'] : ['dy_boomerang', 'dy_bow', 'dy_punch'])
+              : ['cone', 'charge', 'nova'];
         if (e.phase2) {
           let next = patterns[Math.floor(Math.random() * patterns.length)];
           if (next === e.bossAttackKind) next = patterns[(patterns.indexOf(next) + 1) % patterns.length];
@@ -5674,7 +8051,19 @@
         e.state = 'windup';
         const haste = e.phase2 ? 0.78 : 1;
 
-        if (e.bossAttackKind === 'jw_venom_beam') {
+        if (e.bossAttackKind === 'ss_palm_dash') {
+          e.windupDuration = 0.92 * haste;
+          e.telegraph = createRectTelegraph(e.x, e.z, e.bossAngle, 9.6, 2.4);
+          $('boss-state-tag').textContent = '太极宗师 · 破势冲掌蓄力（按 Q 破招打断！）';
+        } else if (e.bossAttackKind === 'ss_bagua_fan') {
+          e.windupDuration = 0.82 * haste;
+          e.telegraph = createConeTelegraph(e.x, e.z, e.bossAngle, 6.5, 1.8);
+          $('boss-state-tag').textContent = '太极宗师 · 八卦剑气扇袭！';
+        } else if (e.bossAttackKind === 'ss_taiji_wave') {
+          e.windupDuration = 0.98 * haste;
+          e.telegraph = createCircleTelegraph(e.x, e.z, 5.4);
+          $('boss-state-tag').textContent = '太极宗师 · 乾坤太极震荡波！';
+        } else if (e.bossAttackKind === 'jw_venom_beam') {
           e.windupDuration = 0.92 * haste;
           e.telegraph = createRectTelegraph(e.x, e.z, e.bossAngle, 12.5, 2.4);
           $('boss-state-tag').textContent = '界王兽蛇口剧毒光束锁定！（侧闪避开毒液地带）';
@@ -5749,52 +8138,125 @@
 
     const p = state.player;
     const b = state.build;
+    // Animate Master Shenshan 3D NPC gently floating on the North Cloud-Sea Jade Dais
+    if (shenshanNpcRig && shenshanNpcRig.root.visible) {
+      const floatY = 0.08 + Math.sin(nowSec * 2.2) * 0.14;
+      shenshanNpcRig.syncPose({
+        y: floatY,
+        sx: p.x >= 0 ? 1 : -1,
+        sy: 1 + Math.sin(nowSec * 2.2) * 0.02,
+        rimOpacity: 0.24 + Math.sin(nowSec * 3.1) * 0.08,
+        jumpY: floatY
+      });
+      if (shenshanNpcHalo) shenshanNpcHalo.rotation.z = nowSec * 0.55;
+    }
     const activePose = state.mode === 'studio' ? state.studio.pose : p.pose;
     const targetFlip = state.mode === 'studio' ? state.studio.facingSign : p.facingSign;
-    p.visualFlip += (targetFlip - p.visualFlip) * (1 - Math.exp(-dt * 24));
-    const safeFlip = Math.abs(p.visualFlip) < 0.08 ? (targetFlip >= 0 ? 0.08 : -0.08) : p.visualFlip;
+    if (p.lastTargetFlip !== undefined && p.lastTargetFlip !== targetFlip) {
+      // Snappy Paper-Mario card-pivot impulse on direction flip!
+      p.flipSpin = targetFlip > p.lastTargetFlip ? -0.34 : 0.34;
+    }
+    p.lastTargetFlip = targetFlip;
+    p.visualFlip += (targetFlip - p.visualFlip) * (1 - Math.exp(-dt * 22));
+    const safeFlip = Math.abs(p.visualFlip) < 0.14 ? (targetFlip >= 0 ? 0.14 : -0.14) : p.visualFlip;
+
+    // Decay elastic squash, directional lunge & flip-pivot spring
+    p.squash = Math.max(0, (p.squash || 0) - dt * 1.9);
+    p.flipSpin = (p.flipSpin || 0) * Math.exp(-dt * 14);
+    const lungeDecay = Math.exp(-dt * 15);
+    p.lungeX = (p.lungeX || 0) * lungeDecay;
+    p.lungeZ = (p.lungeZ || 0) * lungeDecay;
+
+    const jumpY = p.jumpY || 0;
+    if ((p.prevJumpY || 0) > 0.09 && jumpY <= 0.015) {
+      // Juicy landing squash + dust puff!
+      p.squash = Math.max(p.squash, 0.28);
+      if (state.mode === 'playing') spawnFootstepDust(p.x, p.z, heroCfg().glowColor);
+    }
+    p.prevJumpY = jumpY;
 
     heroRig.setTexture(heroTex(activePose));
     heroRig.root.position.set(p.x, 0, p.z);
 
+    const movingNow = state.mode === 'playing' && (Math.hypot(p.vx || 0, p.vz || 0) > 0.4 || p.isMoving);
     let sx = safeFlip * state.heroScale;
     let sy = state.heroScale;
-    let bobY = 0, tiltZ = 0;
+    let bobY = Math.abs(p.flipSpin || 0) * 0.14;
+    let tiltZ = 0;
+    let pitchX = -0.36;
+
     if (activePose === 'idle') {
-      sy *= 1 + Math.sin(nowSec * 3.4) * 0.022;
-      sx *= 1 - Math.sin(nowSec * 3.4) * 0.012;
+      sy *= 1 + Math.sin(nowSec * 3.4) * 0.025;
+      sx *= 1 - Math.sin(nowSec * 3.4) * 0.014;
     } else if (activePose === 'run') {
-      bobY = Math.abs(Math.sin(nowSec * 14)) * 0.14;
-      tiltZ = -targetFlip * 0.07 + Math.sin(nowSec * 14) * 0.04;
-      sy *= 1 + Math.sin(nowSec * 14) * 0.04;
+      bobY += Math.abs(Math.sin(nowSec * 14.5)) * 0.15;
+      tiltZ = -targetFlip * 0.085 + Math.sin(nowSec * 14.5) * 0.045;
+      sy *= 1 + Math.sin(nowSec * 14.5) * 0.048;
+      sx *= 1 - Math.sin(nowSec * 14.5) * 0.026;
     } else if (activePose === 'attack') {
-      sx *= 1.07; sy *= 0.96;
-      if (state.mode === 'playing' && p.isMoving) {
-        bobY = Math.abs(Math.sin(nowSec * 14)) * 0.11;
-        tiltZ = -targetFlip * 0.06 + Math.sin(nowSec * 14) * 0.03;
+      sx *= 1.08; sy *= 0.95;
+      tiltZ = -targetFlip * 0.07;
+      if (movingNow) {
+        bobY += Math.abs(Math.sin(nowSec * 14.5)) * 0.11;
+        tiltZ += Math.sin(nowSec * 14.5) * 0.035;
       }
     } else if (activePose === 'bow') {
-      sx *= 1.04; sy *= 0.99;
-      if (state.mode === 'playing' && p.isMoving) {
-        bobY = Math.abs(Math.sin(nowSec * 14)) * 0.1;
-        tiltZ = -targetFlip * 0.05;
+      sx *= 1.05; sy *= 0.98;
+      if (movingNow) {
+        bobY += Math.abs(Math.sin(nowSec * 14.5)) * 0.10;
+        tiltZ = -targetFlip * 0.055;
       }
     } else if (activePose === 'punch') {
-      sx *= 1.1; sy *= 0.95;
+      sx *= 1.12; sy *= 0.93;
+      tiltZ = -targetFlip * 0.11;
     } else if (activePose === 'ult') {
-      sy *= 1.06 + Math.sin(nowSec * 18) * 0.02;
+      bobY += 0.08 + Math.sin(nowSec * 8) * 0.04;
+      sy *= 1.07 + Math.sin(nowSec * 18) * 0.024;
     }
 
-    const jumpY = p.jumpY || 0;
+    // 8-way 3D directional pitch & dash stretch!
+    if (state.mode === 'playing') {
+      const vzNorm = clamp((p.vz || 0) / 7.5, -1, 1);
+      pitchX = -0.36 + vzNorm * 0.095;
+      if (p.dashTimer > 0) {
+        sx *= 1.14; sy *= 0.89;
+        tiltZ = -targetFlip * 0.16;
+      }
+      if (movingNow && jumpY < 0.05 && p.dashTimer <= 0) {
+        p.stepDustTimer = (p.stepDustTimer || 0) - dt;
+        if (p.stepDustTimer <= 0) {
+          p.stepDustTimer = 0.15;
+          spawnFootstepDust(p.x, p.z, heroCfg().glowColor);
+        }
+      }
+    }
+
+    // Apply elastic impact / landing / slash squash-stretch
+    const sq = p.squash || 0;
+    sx *= (1 + sq * 0.34);
+    sy *= (1 - sq * 0.24);
+
+    // Dynamic tokusatsu backlight rim intensity (brightens on attack, skills, Overclock & Emperor!)
+    const overheated = state.mode === 'playing' && (state.heroId === 'emperor' || state.solar >= 70 || activePose === 'ult');
+    const baseRim = activePose === 'attack' || activePose === 'punch' || activePose === 'ult'
+      ? 0.44
+      : overheated ? 0.34 + Math.sin(nowSec * 10) * 0.08
+      : 0.20 + Math.sin(nowSec * 3.4) * 0.04;
+
     const airShrink = 1 / (1 + jumpY * 0.28);
-    heroRig.sprite.position.y = bobY + jumpY;
-    heroRig.sprite.scale.set(sx, sy, 1);
-    heroRig.sprite.rotation.z = tiltZ;
-    heroRig.flashMesh.position.y = bobY + jumpY;
-    heroRig.flashMesh.scale.set(sx, sy, 1);
-    heroRig.flashMesh.rotation.z = tiltZ;
-    heroRig.flashMat.opacity = p.flashTimer > 0 ? 0.9 : 0;
-    heroRig.shadow.scale.set(0.8 * state.heroScale * airShrink * (1 - bobY * 0.4), 0.52 * state.heroScale * airShrink * (1 - bobY * 0.4), 1);
+    heroRig.syncPose({
+      x: p.lungeX || 0,
+      y: bobY + jumpY,
+      z: p.lungeZ || 0,
+      sx, sy,
+      rotX: pitchX,
+      rotY: p.flipSpin || 0,
+      rotZ: tiltZ,
+      flash: p.flashTimer > 0 ? 0.92 : 0,
+      rimOpacity: baseRim,
+      jumpY: bobY + jumpY
+    });
+    heroRig.shadow.scale.set(0.8 * state.heroScale * airShrink * (1 - bobY * 0.35), 0.52 * state.heroScale * airShrink * (1 - bobY * 0.35), 1);
 
     heroGlow.position.set(p.x, 1.5 + jumpY, p.z + 0.4);
     heroGlow.intensity += (2.4 - heroGlow.intensity) * (1 - Math.exp(-dt * 8));
@@ -5856,14 +8318,224 @@
       xwGround.rotation.z -= dt * 4.5;
     }
 
+    // Studio Cinematic Delayed Queue (drives multi-stage Emperor Q/E/R showcases cleanly in Studio!)
+    if (state.mode === 'studio' && studioDelayedEvents.length > 0) {
+      const dueStudio = [];
+      for (let i = studioDelayedEvents.length - 1; i >= 0; i--) {
+        studioDelayedEvents[i].timer -= dt;
+        if (studioDelayedEvents[i].timer <= 0) {
+          dueStudio.push(studioDelayedEvents[i].fn);
+          studioDelayedEvents.splice(i, 1);
+        }
+      }
+      for (const fn of dueStudio) {
+        if (state.mode === 'studio') fn();
+      }
+    }
+
+    // Emperor Five-Element Domain Golden Overlay Countdown (Combat & Studio!)
+    if (state.emperorDomainTimer > 0) {
+      state.emperorDomainTimer = Math.max(0, state.emperorDomainTimer - dt);
+      if (state.emperorDomainTimer <= 0) {
+        const zo = $('zen-overlay');
+        if (zo) {
+          zo.classList.remove('is-emperor-domain');
+          const sp = zo.querySelector('span');
+          if (sp) sp.textContent = '禅 定 印 · 时 间 静 止';
+          zo.hidden = state.zenTimer <= 0 && state.zenSlowTimer <= 0;
+        }
+      }
+    }
+
+    // Emperor 3D Rotating Five-Element Taiji Aurora Shield Dome (Combat & Studio!)
+    if (state.mode === 'studio' && state.studio.emperorShieldTimer > 0) {
+      state.studio.emperorShieldTimer = Math.max(0, state.studio.emperorShieldTimer - dt);
+    }
+    if (emperorDome) {
+      const domeActive = (state.mode === 'playing' && p.emperorShieldTimer > 0)
+        || (state.mode === 'studio' && state.studio.emperorShieldTimer > 0);
+      emperorDome.group.visible = domeActive;
+      if (domeActive) {
+        const domeX = state.mode === 'studio' ? 0 : p.x;
+        const domeZ = state.mode === 'studio' ? 0 : p.z;
+        emperorDome.group.position.set(domeX, 0, domeZ);
+        const pulse = 1 + Math.sin(nowSec * 12) * 0.035;
+        emperorDome.group.scale.setScalar(pulse);
+        emperorDome.domeMesh.rotation.y += dt * 0.9;
+        emperorDome.baguaRing.rotation.z -= dt * 0.6;
+        emperorDome.outerRim.rotation.z += dt * 1.1;
+        emperorDome.orbsGroup.rotation.y += dt * 1.8;
+        emperorDome.orbsGroup.position.y = Math.sin(nowSec * 3.6) * 0.10;
+        if (emperorDome.update) emperorDome.update(dt);
+      }
+    }
+
+    // Update 3D GLSL Holographic Emperor Five-Element Seal Gates (Combat & Studio!)
+    for (let i = emperorSealFlights.length - 1; i >= 0; i--) {
+      const seal = emperorSealFlights[i];
+      seal.age += dt;
+      const t = clamp(seal.age / seal.flight, 0, 1);
+      const ease = t * t * (3 - 2 * t);
+      if (seal.gate) {
+        const hover = t >= 1 ? Math.sin(seal.age * 5.2 + seal.index) * 0.08 : 0;
+        seal.group.position.set(
+          seal.startX + (seal.targetX - seal.startX) * ease,
+          seal.startY + (seal.targetY - seal.startY) * ease + Math.sin(t * Math.PI) * 0.28 + hover,
+          seal.startZ + (seal.targetZ - seal.startZ) * ease
+        );
+        const reveal = clamp(t * 1.45, 0, 1);
+        seal.flash = Math.max(0, (seal.flash || 0) - dt * 2.2);
+        let opacity = 0.98;
+        if (seal.pierced) {
+          seal.pierceAge += dt;
+          const pT = clamp(seal.pierceAge / 0.42, 0, 1);
+          seal.dissolve = pT;
+          opacity = (1 - pT * 0.85) * 0.98;
+          seal.group.scale.setScalar(1.0 + pT * 0.32);
+        } else {
+          seal.group.scale.setScalar(0.58 + ease * 0.42 + seal.flash * 0.14);
+          if (seal.age > seal.flight + seal.hold) {
+            const fadeT = clamp((seal.age - seal.flight - seal.hold) / Math.max(0.05, seal.life - seal.flight - seal.hold), 0, 1);
+            seal.dissolve = fadeT;
+            opacity = (1 - fadeT) * 0.96;
+          }
+        }
+        seal.group.rotation.z = Math.sin(t * Math.PI) * 0.07;
+        seal.gate.update(dt, reveal, seal.flash, seal.dissolve, opacity);
+        if (seal.age >= seal.life || (seal.pierced && seal.pierceAge >= 0.44)) {
+          scene.remove(seal.group);
+          seal.geos.forEach(g => g.dispose());
+          seal.mats.forEach(m => m.dispose());
+          emperorSealFlights.splice(i, 1);
+        }
+      } else {
+        seal.mesh.position.x = seal.startX + (seal.targetX - seal.startX) * ease;
+        seal.mesh.position.z = seal.startZ + (seal.targetZ - seal.startZ) * ease;
+        seal.mesh.position.y = seal.startY + (seal.targetY - seal.startY) * ease + Math.sin(t * Math.PI) * 0.25;
+        seal.mesh.scale.setScalar(0.52 + ease * 0.48);
+        seal.mesh.rotation.z = Math.sin(t * Math.PI) * 0.08;
+        if (seal.age > seal.flight + seal.hold) {
+          const fade = clamp(1 - (seal.age - seal.flight - seal.hold) / (seal.life - seal.flight - seal.hold), 0, 1);
+          seal.mat.opacity = fade * 0.92;
+        }
+        if (seal.age >= seal.life) {
+          scene.remove(seal.mesh);
+          seal.geo.dispose();
+          seal.mat.dispose();
+          emperorSealFlights.splice(i, 1);
+        }
+      }
+    }
+
+    // Update 3D Translucent Golden Spirit Dragon Phantom (Combat & Studio!)
+    for (let i = emperorDragonEffects.length - 1; i >= 0; i--) {
+      const dragon = emperorDragonEffects[i];
+      dragon.elapsed += dt;
+      const t = clamp(dragon.elapsed / dragon.travelTime, 0, 1);
+      const ease = t * t * (3 - 2 * t);
+      const curX = dragon.x + Math.cos(dragon.angle) * dragon.distance * ease;
+      const curZ = dragon.z + Math.sin(dragon.angle) * dragon.distance * ease;
+      const curY = 2.06 + Math.sin(t * Math.PI) * (dragon.phantom ? 0.42 : 0.15);
+      dragon.group.position.set(curX, curY, curZ);
+      dragon.group.rotation.y = -dragon.angle;
+      const grow = clamp(dragon.elapsed / dragon.growTime, 0, 1);
+      const fade = dragon.elapsed <= dragon.travelTime
+        ? 1
+        : clamp(1 - (dragon.elapsed - dragon.travelTime) / Math.max(0.05, dragon.life - dragon.travelTime), 0, 1);
+
+      if (dragon.phantom) {
+        dragon.group.rotation.z = Math.sin(dragon.elapsed * 7.2) * 0.075 + Math.cos(t * Math.PI) * 0.08;
+        dragon.group.scale.setScalar(dragon.baseScale * (0.28 + grow * 0.72));
+        dragon.phantom.update(dt, fade);
+
+        // Ignite & dissolve holographic seal gates as the Spirit Dragon Phantom blasts through them!
+        const headX = curX + Math.cos(dragon.angle) * 1.45 * dragon.baseScale;
+        const headZ = curZ + Math.sin(dragon.angle) * 1.45 * dragon.baseScale;
+        for (const seal of emperorSealFlights) {
+          if (!seal.gate || seal.pierced) continue;
+          const distToGate = Math.hypot(seal.group.position.x - headX, seal.group.position.z - headZ);
+          if (distToGate <= 2.25) {
+            seal.pierced = true;
+            seal.pierceAge = 0;
+            seal.flash = 1.2;
+            spawnSparks(seal.group.position.x, seal.group.position.z, seal.color || '#ffe066', 10);
+            spawnRingVfx(seal.group.position.x, seal.group.position.z, dragon.isStudioPreview ? 1.6 : 2.3, seal.color || '#ffe066', 0.28);
+            state.shake = Math.max(state.shake, 0.28);
+          }
+        }
+
+        // Golden plasma wake sparks along flight path
+        dragon.wakeTimer = (dragon.wakeTimer || 0) + dt;
+        if (dragon.wakeTimer >= 0.075 && t < 0.96) {
+          dragon.wakeTimer = 0;
+          spawnSparks(curX, curZ, '#ffe066', 3);
+        }
+      } else {
+        dragon.group.rotation.z = Math.sin(dragon.elapsed * 5.2) * 0.025;
+        dragon.group.scale.setScalar(dragon.baseScale * (0.18 + grow * 0.82));
+        for (let j = 0; j < dragon.mats.length; j++) dragon.mats[j].opacity = fade * [0.2, 0.98, 0.2][j];
+      }
+
+      if (dragon.elapsed >= dragon.life) {
+        scene.remove(dragon.group);
+        dragon.geos.forEach(g => g.dispose());
+        dragon.mats.forEach(m => m.dispose());
+        emperorDragonEffects.splice(i, 1);
+      }
+    }
+
+    // Update Managed 3D GLSL Shader VFX Pool (Combat & Studio!)
+    for (let i = shaderVfxPool.length - 1; i >= 0; i--) {
+      const sv = shaderVfxPool[i];
+      sv.age += dt;
+      const t = clamp(sv.age / sv.life, 0, 1);
+      if (sv.update) sv.update(dt, sv.age, t);
+      if (sv.age >= sv.life) {
+        scene.remove(sv.obj);
+        sv.geos.forEach(g => g.dispose());
+        sv.mats.forEach(m => m.dispose());
+        shaderVfxPool.splice(i, 1);
+      }
+    }
+
+    for (let i = fallingSpears.length - 1; i >= 0; i--) {
+      const sp = fallingSpears[i];
+      sp.elapsed += dt;
+      if (sp.elapsed < sp.fallTime) {
+        const t = sp.elapsed / sp.fallTime;
+        const ease = t * t * t; // Accelerating skyfall plunge!
+        sp.group.position.y = sp.startY * (1 - ease);
+      } else {
+        sp.group.position.y = 0;
+        if (!sp.impacted) {
+          sp.impacted = true;
+          if (sp.onImpact) sp.onImpact();
+        }
+        const holdT = (sp.elapsed - sp.fallTime) / sp.holdTime;
+        const fade = holdT < 0.6 ? 1 : clamp(1 - (holdT - 0.6) / 0.4, 0, 1);
+        for (const m of sp.mats) m.opacity = fade * 0.94;
+        if (holdT >= 1) {
+          scene.remove(sp.group);
+          sp.geos.forEach(g => g.dispose());
+          sp.mats.forEach(m => m.dispose());
+          fallingSpears.splice(i, 1);
+        }
+      }
+    }
+
     // Remove obsolete cleaveHalo visibility check
     cleaveHalo.visible = false;
 
     if (studioDummy.root.visible) {
-      studioDummy.sprite.scale.set(-1, 1 + Math.sin(nowSec * 2.6) * 0.025, 1);
+      const breath = Math.sin(nowSec * 2.6);
+      studioDummy.syncPose({
+        sx: -(1 - breath * 0.012),
+        sy: 1 + breath * 0.025,
+        rimOpacity: 0.22 + breath * 0.06
+      });
     }
 
-    // Update Enemies
+    // Update Enemies (with real projected cast shadows, walk waddle & Boss backlight rim!)
     for (const e of enemies) {
       e.visualFlip += (e.facingSign - e.visualFlip) * (1 - Math.exp(-dt * 18));
       const ef = Math.abs(e.visualFlip) < 0.1 ? (e.facingSign >= 0 ? 0.1 : -0.1) : e.visualFlip;
@@ -5878,14 +8550,20 @@
       }
       e.rig.setTexture(tex);
       e.rig.root.position.set(e.x, 0, e.z);
-      const bob = e.state === 'move' ? Math.abs(Math.sin(nowSec * 10 + e.x)) * 0.1 : 0;
+      const phase = nowSec * 10 + e.x * 0.7;
+      const bob = e.state === 'move' ? Math.abs(Math.sin(phase)) * 0.1 : 0;
+      const waddleZ = e.state === 'move' ? Math.sin(phase) * (e.isBoss ? 0.04 : 0.065) : 0;
       const sqX = 1 + e.squash * 0.35, sqY = 1 - e.squash * 0.25;
       const pulse = (e.state === 'windup' || e.weakened) ? 1 + Math.sin(nowSec * 24) * 0.045 : 1;
-      e.rig.sprite.position.y = bob;
-      e.rig.sprite.scale.set(ef * sqX * pulse, sqY * pulse, 1);
-      e.rig.flashMesh.position.y = bob;
-      e.rig.flashMesh.scale.set(ef * sqX * pulse, sqY * pulse, 1);
-      e.rig.flashMat.opacity = e.flashTimer > 0 ? 0.95 : 0;
+      e.rig.syncPose({
+        y: bob,
+        sx: ef * sqX * pulse,
+        sy: sqY * pulse,
+        rotZ: waddleZ,
+        flash: e.flashTimer > 0 ? 0.95 : 0,
+        rimOpacity: e.state === 'windup' ? 0.48 : e.weakened ? 0.14 : 0.26,
+        jumpY: bob
+      });
     }
 
     // Update Spinning Curved Flame Boomerangs (Combat & Studio!)
@@ -6003,15 +8681,25 @@
         v.mesh.position.y += v.vy * dt;
         v.mesh.position.z += v.vz * dt;
         v.vy -= v.gravity * dt;
-        if (v.isStarSpark) v.mesh.rotation.z += dt * 6;
+        if (v.noSpin) { /* keep directional travel orientation */ }
+        else if (v.isStarSpark) v.mesh.rotation.z += dt * 6;
         else { v.mesh.rotation.x += dt * 9; v.mesh.rotation.y += dt * 7; }
       } else {
+        if (v.animate) v.animate(t);
         if (v.spinSpeed) v.mesh.rotation.y += v.spinSpeed * dt;
         if (v.spinZ) v.mesh.rotation.z += v.spinZ * dt;
         const sc = v.scaleStart + (v.scaleEnd - v.scaleStart) * (1 - Math.pow(1 - t, 3));
         v.mesh.scale.setScalar(sc);
       }
-      for (const m of v.mats) m.opacity = v.isSealCard ? (t < 0.72 ? 0.96 : (1 - t) / 0.28) : (1 - t) * 0.92;
+      for (let j = 0; j < v.mats.length; j++) {
+        const m = v.mats[j];
+        if (v.isSealCard) {
+          const opacity = v.sealOpacities?.[j] ?? v.sealOpacity ?? 0.96;
+          m.opacity = t < 0.72 ? opacity : ((1 - t) / 0.28) * opacity;
+        } else {
+          m.opacity = (1 - t) * (v.fadeOpacities?.[j] ?? v.fadeOpacity ?? 0.92);
+        }
+      }
       if (v.life <= 0) {
         scene.remove(v.mesh); v.geos.forEach(g => g.dispose()); v.mats.forEach(m => m.dispose());
         vfxList.splice(i, 1);
@@ -6221,10 +8909,24 @@
     eFill.style.width = `${pct}%`;
     eFill.classList.toggle('is-full', pct >= 100);
 
+    // Solar Overclock HUD (太阳光影超频)
+    const statsNow = getStats();
+    const solarPct = Math.round(clamp(state.solar || 0, 0, 100));
+    if ($('solar-fill')) $('solar-fill').style.width = `${solarPct}%`;
+    if ($('solar-text')) $('solar-text').textContent = state.emperorActive ? '帝皇极光' : (statsNow.isOverclocked ? `${solarPct}% · 超频` : `${solarPct}%`);
+    if ($('solar-label')) $('solar-label').textContent = state.emperorActive ? '五行极光' : (statsNow.isOverclocked ? '晨曦超频 +18%伤' : `太阳光影 (${statsNow.overclockThreshold || 70}%超频)`);
+    if ($('hero-hud-card')) {
+      $('hero-hud-card').classList.toggle('is-overclocked', !!statsNow.isOverclocked);
+      $('hero-hud-card').classList.toggle('is-emperor', !!state.emperorActive);
+    }
+
     const secs = Math.floor(state.elapsed);
     const mm = Math.floor(secs / 60), ss = secs % 60;
     $('clock-time').textContent = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
-    if (state.bossSpawned && state.bossRef) {
+    if (state.runMode === 'trial') {
+      const stNames = ['', '第一境·禅定身法', '第二境·乾坤破势', '第三境·宗师印证'];
+      $('clock-meta').textContent = `${trialTierCfg().name} · ${stNames[state.trialStage] || '准备中'}`;
+    } else if (state.bossSpawned && state.bossRef) {
       const bName = bossSpec(state.bossRef.kind).name;
       $('clock-meta').textContent = state.bossSealMode
         ? `按 R 封印${bName}！`
@@ -6232,7 +8934,7 @@
           ? `车轮战 ${state.bossRushIdx + 1}/3 · ${bName}`
           : `${bName}决战 · 杀 ${state.kills}`;
     } else if (state.runMode === 'bossrush') {
-      $('clock-meta').textContent = `Boss 车轮战 · 整备中`;
+      $('clock-meta').textContent = `Boss 车轮战 · 按 1/2/3 配装`;
     } else if (state.radarJamTimer > 0) {
       $('clock-meta').textContent = `ERP 卫星干扰 ${Math.ceil(state.radarJamTimer)}s · 杀 ${state.kills}`;
     } else if (state.eclipseTimer > 0) {
@@ -6263,20 +8965,23 @@
     }
 
     const dashSlot = $('slot-dash');
-    dashSlot.classList.toggle('on-cd', p.dashCd > 0.05);
-    dashSlot.querySelector('.cd-mask').textContent = p.dashCd > 0.05 ? `${p.dashCd.toFixed(1)}s` : '';
+    const dashReady = p.dashMaxCharges > 1 ? (p.dashCharges > 0) : (p.dashCd <= 0.05);
+    dashSlot.classList.toggle('on-cd', !dashReady);
+    dashSlot.querySelector('.cd-mask').textContent = p.dashMaxCharges > 1
+      ? (p.dashCharges > 0 ? `${p.dashCharges}层` : `${p.dashCd.toFixed(1)}s`)
+      : (p.dashCd > 0.05 ? `${p.dashCd.toFixed(1)}s` : '');
 
     const boomSlot = $('slot-boom');
     const boomLocked = !state.build.unlockedE;
     boomSlot.classList.toggle('is-locked', boomLocked);
     boomSlot.classList.toggle('on-cd', boomLocked || p.boomCd > 0.05);
-    boomSlot.querySelector('.cd-mask').textContent = boomLocked ? (state.level < 2 ? '🔒 LV.2 解锁' : '🔒 升级解锁') : p.boomCd > 0.05 ? `${p.boomCd.toFixed(1)}s` : '';
+    boomSlot.querySelector('.cd-mask').textContent = boomLocked ? '暂不可用' : p.boomCd > 0.05 ? `${p.boomCd.toFixed(1)}s` : '';
 
     const punchSlot = $('slot-punch');
     const punchLocked = !state.build.unlockedQ;
     punchSlot.classList.toggle('is-locked', punchLocked);
     punchSlot.classList.toggle('on-cd', punchLocked || p.punchCd > 0.05);
-    punchSlot.querySelector('.cd-mask').textContent = punchLocked ? (state.level < 4 ? '🔒 LV.4 解锁' : '🔒 升级解锁') : p.punchCd > 0.05 ? `${p.punchCd.toFixed(1)}s` : '';
+    punchSlot.querySelector('.cd-mask').textContent = punchLocked ? '暂不可用' : p.punchCd > 0.05 ? `${p.punchCd.toFixed(1)}s` : '';
 
     const ultSlot = $('slot-ult');
     const ultReady = state.energy >= state.maxEnergy;
@@ -6297,8 +9002,12 @@
   });
   document.querySelectorAll('[data-run-mode]').forEach(btn => {
     btn.addEventListener('click', () => {
+      ensureAudio();
       state.runMode = btn.dataset.runMode;
+      if (state.runMode !== 'trial') state.lastNonTrialMode = state.runMode;
       document.querySelectorAll('[data-run-mode]').forEach(b => b.classList.toggle('is-selected', b === btn));
+      renderTrialTierStrip();
+      syncLobbyStartCta();
       sfx.crystal(3);
     });
   });
@@ -6309,13 +9018,14 @@
   });
 
   $('btn-start-play').addEventListener('click', () => { ensureAudio(); resetRun('playing'); });
+  if ($('btn-start-skills')) $('btn-start-skills').addEventListener('click', () => { ensureAudio(); openBaseModal('talents'); });
   $('btn-start-base').addEventListener('click', () => { ensureAudio(); openBaseModal('bestiary'); });
   $('btn-start-studio').addEventListener('click', () => { ensureAudio(); enterStudio(); });
   $('btn-replay').addEventListener('click', () => { ensureAudio(); resetRun('playing'); });
   if ($('btn-result-menu')) $('btn-result-menu').addEventListener('click', () => { ensureAudio(); resetRun('menu'); });
   $('btn-result-base').addEventListener('click', () => { ensureAudio(); openBaseModal('talents'); });
   $('btn-result-studio').addEventListener('click', () => { ensureAudio(); enterStudio(); });
-  $('btn-base').addEventListener('click', () => { ensureAudio(); if (state.mode === 'base') closeBaseModal(); else openBaseModal('bestiary'); });
+  $('btn-base').addEventListener('click', () => { ensureAudio(); if (state.mode === 'base') closeBaseModal(); else openBaseModal('talents'); });
   $('btn-base-close').addEventListener('click', closeBaseModal);
   document.querySelectorAll('[data-base-tab]').forEach(btn => {
     btn.addEventListener('click', () => setBaseTab(btn.dataset.baseTab));
@@ -6359,33 +9069,6 @@
   if ($('btn-pause-sfx')) $('btn-pause-sfx').addEventListener('click', toggleSfxAction);
   if ($('btn-pause-bgm')) $('btn-pause-bgm').addEventListener('click', toggleBgmAction);
 
-  if ($('wuxing-bar')) $('wuxing-bar').addEventListener('click', openRecipeModal);
-  if ($('btn-upgrade-recipes')) $('btn-upgrade-recipes').addEventListener('click', openRecipeModal);
-  if ($('btn-recipe-close')) $('btn-recipe-close').addEventListener('click', closeRecipeModal);
-
-  $('btn-reroll').addEventListener('click', () => {
-    if (state.mode !== 'upgrade' || state.rerollsLeft <= 0) return;
-    state.rerollsLeft--;
-    state.banishMode = false;
-    state.upgradeOffers = Upgrades.rollChoices(state.build, 3, heroCfg().element, state.heroId, state.banishedIds);
-    drawUpgradeCards();
-    sfx.crystal(3);
-  });
-
-  if ($('btn-banish-mode')) {
-    $('btn-banish-mode').addEventListener('click', () => {
-      if (state.mode !== 'upgrade') return;
-      if (!state.banishMode && state.banishesLeft <= 0) return;
-      state.banishMode = !state.banishMode;
-      drawUpgradeCards();
-      sfx.crystal(2);
-    });
-  }
-
-  if ($('btn-skip-upgrade')) {
-    $('btn-skip-upgrade').addEventListener('click', skipUpgrade);
-  }
-
   $('slot-dash').addEventListener('click', triggerDash);
   $('slot-boom').addEventListener('click', triggerBoomerang);
   $('slot-punch').addEventListener('click', triggerFlamePunch);
@@ -6414,6 +9097,39 @@
     state.studio.pose = 'attack';
     document.querySelectorAll('[data-studio-pose]').forEach(b => b.classList.toggle('is-active', b.dataset.studioPose === 'attack'));
     const dir = state.studio.facingSign > 0 ? 0 : Math.PI;
+    state.player.squash = 0.22;
+    state.player.lungeX = Math.cos(dir) * 0.26;
+    if (state.heroId === 'emperor') {
+      state.studio.slashStage = ((state.studio.slashStage || 0) + 1) % 3;
+      const isFin = state.studio.slashStage === 2;
+      spawnSlashVfx(0, 0, dir, isFin ? 5.2 : 4.5, isFin ? 2.8 : 2.2, isFin, '#ffd84a', '#ffffff');
+      if (isFin) {
+        spawnSlashVfx(0, 0, dir + 0.2, 5.5, 2.9, true, '#36dfa0', '#ffffff');
+        spawnRingVfx(0, 0, 4.4, '#ffe066', 0.36);
+        [-0.28, 0, 0.28].forEach((off, idx) => {
+          const a = dir + off;
+          const col = idx === 1 ? '#fff4b8' : idx === 0 ? '#42b8ff' : '#ff5238';
+          const wGeo = new T.PlaneGeometry(idx === 1 ? 4.4 : 3.5, idx === 1 ? 4.4 : 3.5);
+          const wMat = new T.MeshBasicMaterial({
+            map: vfxTex ? vfxTex.slashArc : null,
+            color: col, transparent: true, opacity: 0.96, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+          });
+          const g = new T.Group();
+          g.position.set(Math.cos(a) * 0.9, 0.82, Math.sin(a) * 0.9);
+          g.rotation.y = -a;
+          const m = new T.Mesh(wGeo, wMat);
+          m.rotation.x = -Math.PI / 2;
+          g.add(m);
+          scene.add(g);
+          vfxList.push({ mesh: g, vx: Math.cos(a) * 14.5, vy: 0, vz: Math.sin(a) * 14.5, gravity: 0, life: 0.48, maxLife: 0.48, noSpin: true, geos: [wGeo], mats: [wMat] });
+        });
+      } else {
+        spawnSlashVfx(0, 0, dir - 0.14, 4.1, 2.0, false, '#fff4b8', '#ffffff');
+      }
+      spawnSparks(Math.cos(dir) * 1.8, 0, '#fff7c2', 10);
+      heroGlow.intensity = 9.5; sfx.slash(state.studio.slashStage);
+      return;
+    }
     if (state.heroId === 'heixi') spawnLinearThrustVfx(0, 0, dir, 5.2, 1.4, '#45c8ff', '#ffffad');
     else if (state.heroId === 'dihu') spawnClawCrossVfx(0, 0, dir, 3.8, '#ffc145');
     else if (state.heroId === 'xueao') spawnSlashVfx(0, 0, dir, 4.4, 3.6, true);
@@ -6424,6 +9140,26 @@
     const dir = state.studio.facingSign > 0 ? 0 : Math.PI;
     state.studio.pose = state.heroId === 'yanlong' ? 'attack' : state.heroId === 'xueao' ? 'punch' : 'bow';
     document.querySelectorAll('[data-studio-pose]').forEach(b => b.classList.toggle('is-active', b.dataset.studioPose === state.studio.pose));
+    if (state.heroId === 'emperor') {
+      state.studio.emperorShieldTimer = 1.25;
+      heroGlow.intensity = 10.5;
+      spawnEmperorBaguaDomain(0, 0, 4.6, 0.85);
+      spawnEmperorRunicRing(0, 0, 1.2, 5.0, '#f5b82e', 0.44, 5.0, 0.12, true);
+      spawnSparks(0, 0, '#ffd84a', 14);
+      sfx.emperorShield();
+      // Mid-dome reflected aurora sword-wave preview + grand 5-element sword-wave volley on shield end!
+      scheduleCinematic(0.45, () => {
+        const tx = studioDummy.root.visible ? studioDummy.root.position.x : Math.cos(dir) * 5.2;
+        const tz = studioDummy.root.visible ? studioDummy.root.position.z : 0;
+        spawnEmperorShieldShard(Math.cos(dir) * 2.2, 0, tx, tz, '#f5b82e');
+        spawnEmperorRunicRing(tx, tz, 0.5, 2.0, '#f5b82e', 0.32, 5.0, 0.11, true);
+        sfx.emperorLaser();
+      }, true);
+      scheduleCinematic(1.18, () => {
+        fireEmperorShieldVolley(0, 0, true, 3);
+      }, true);
+      return;
+    }
     if (state.heroId === 'heixi') spawnRingVfx(0, 0, 5.2, '#45c8ff', 0.45);
     else if (state.heroId === 'dihu') spawnClawCrossVfx(0, 0, dir, 4.4, '#ffc145');
     else if (state.heroId === 'xueao') spawnRingVfx(0, 0, 4.4, '#ffe570', 0.45);
@@ -6434,6 +9170,10 @@
     state.studio.pose = 'punch';
     document.querySelectorAll('[data-studio-pose]').forEach(b => b.classList.toggle('is-active', b.dataset.studioPose === 'punch'));
     const dir = state.studio.facingSign > 0 ? 0 : Math.PI;
+    if (state.heroId === 'emperor') {
+      executeEmperorHalberdSkyfall(0, 0, dir, true);
+      return;
+    }
     if (state.heroId === 'dihu') {
       spawnFissureCanyonVfx(0, 0, dir, 7.5, 3.0);
       spawnEarthSpikeVfx(Math.cos(dir) * 2.2, 0, 1.0);
@@ -6448,9 +9188,23 @@
     heroGlow.intensity = 7.2; sfx.flamePunch();
   });
   $('studio-bow-fire').addEventListener('click', () => {
+    const dir = state.studio.facingSign > 0 ? 0 : Math.PI;
+    if (state.heroId === 'emperor') {
+      // Studio preview of Emperor Space: 光影折跃 (Gold-Lightning Warp Beam + Origin Taiji + Starburst!)
+      state.studio.pose = 'run';
+      document.querySelectorAll('[data-studio-pose]').forEach(b => b.classList.toggle('is-active', b.dataset.studioPose === 'run'));
+      const sx = -Math.cos(dir) * 3.0, ex = Math.cos(dir) * 3.8;
+      spawnEmperorBaguaDomain(sx, 0, 2.5, 0.62);
+      spawnAfterimage(sx, 0, state.studio.facingSign, heroTex('attack'));
+        spawnEmperorWarpTrail(sx, 0, ex, 0, state.studio.facingSign);
+      spawnRingVfx(ex, 0, 2.5, '#d7ad55', 0.32);
+      spawnSparks(ex, 0, '#fff0b4', 9);
+      heroGlow.intensity = 10.2;
+      sfx.dash();
+      return;
+    }
     state.studio.pose = 'bow';
     document.querySelectorAll('[data-studio-pose]').forEach(b => b.classList.toggle('is-active', b.dataset.studioPose === 'bow'));
-    const dir = state.studio.facingSign > 0 ? 0 : Math.PI;
     spawnRingVfx(state.studio.facingSign * 0.95, 0, 1.3, '#ffe066', 0.26, 1.15);
     [-0.18, 0, 0.18].forEach(off => {
       const a = dir + off;
@@ -6469,6 +9223,10 @@
     state.studio.pose = 'ult';
     document.querySelectorAll('[data-studio-pose]').forEach(b => b.classList.toggle('is-active', b.dataset.studioPose === 'ult'));
     const dir = state.studio.facingSign > 0 ? 0 : Math.PI;
+    if (state.heroId === 'emperor') {
+      executeEmperorFiveSaintsUlt(0, 0, state.studio.facingSign, true);
+      return;
+    }
     spawnSealFloorVfx(0, 0, 6.2);
     spawnSealCardVfx(0, 0, state.studio.facingSign);
     if (state.heroId === 'dihu') spawnFissureCanyonVfx(0, 0, dir, 9.5, 3.6);
@@ -6487,6 +9245,7 @@
 
   const STUDIO_MONSTERS = [
     { key: 'boss', label: '异能兽：黑魔兽', scale: 1.0 },
+    { key: 'shenshan_master', label: '宗师：神山老人', scale: 0.72 },
     { key: 'jiewang', label: '首领：界王兽', scale: 0.96 },
     { key: 'dark_yanlong', label: '宿敌：黑暗炎龙', scale: 0.68 },
     { key: 'brute', label: '异能兽：魔牛兽', scale: 0.65 },
@@ -6548,24 +9307,20 @@
   window.addEventListener('resize', handleResize);
   handleResize();
 
-  // ---- Initialize Pack B: ERP Missions, 神山老人试炼碑 & Arena Environmental Props ----
+  // ---- Initialize Pack B: ERP Tactical Missions & Arena Destructible Props (0-Popup!) ----
   if (window.ArmorFieldEvents) {
     fieldEvents = window.ArmorFieldEvents.createFieldEvents({
       scene, World,
       getArena: () => arena,
-      getArenaId: () => save.selectedArena || 'plaza',
+      getArenaId: () => currentArenaThemeId || save.selectedArena || 'plaza',
       getState: () => state,
       getEnemies: () => enemies,
       getProjectiles: () => projectiles,
       spawnRingVfx, spawnSparks, spawnBurnZone, spawnCrystal, spawnFloatText,
       triggerChainLightning, damageEnemy, spawnEnemy, spawnSwarmCluster,
-      spawnShadowRift, addEnergy, showToast, triggerBanner, openUpgradePanel,
-      queueUpgrades(count, title) {
-        if (count <= 0) return;
-        state.pendingUpgrades = Math.max(0, count - 1);
-        state.pendingUpgradeTitle = title;
-        openUpgradePanel(title);
-      },
+      spawnShadowRift, addEnergy, showToast, triggerBanner,
+      grantWheelCharge,
+      showErpComm,
       grantStone(n = 1) {
         state.sealedStones += n;
         state.runStonesBanked = (state.runStonesBanked || 0) + n;
@@ -6573,30 +9328,20 @@
         Base.writeSave(save);
         syncStoneDisplays();
       },
-      sfx,
-      onPauseForShrine() {
-        state.mode = 'shrine';
-        keys.clear();
-        mouse.down = false;
-        syncBgmState();
-      },
-      onResumeFromShrine() {
-        state.mode = 'playing';
-        syncBgmState();
-        canvas.focus({ preventScroll: true });
-      }
+      sfx
     });
   }
-  if ($('btn-shrine-trial')) $('btn-shrine-trial').addEventListener('click', () => { if (fieldEvents) fieldEvents.chooseShrineOption('trial'); });
-  if ($('btn-shrine-bless')) $('btn-shrine-bless').addEventListener('click', () => { if (fieldEvents) fieldEvents.chooseShrineOption('bless'); });
 
   renderHeroStrip();
   selectHero('yanlong');
   renderArenaStrip();
   renderDifficultyStrip();
+  renderTrialTierStrip();
+  syncLobbyStartCta();
   syncStoneDisplays();
   syncAudioButtons();
   setControlMode('auto');
+  if ($('qiankun-wheel')) $('qiankun-wheel').hidden = true;
   syncHud();
 
   let lastTs = performance.now();

@@ -1342,20 +1342,24 @@
 
     const extra = window.ArmorRoster ? window.ArmorRoster.buildExtraSprites(T, svgToTexture) : null;
     const more = window.ArmorExtra ? window.ArmorExtra.buildMoreSprites(T, svgToTexture) : null;
+    const emp = window.ArmorEmperor ? window.ArmorEmperor.buildEmperorSprites(T, svgToTexture) : null;
     if (more && more.thunderAxe) weapons.thunderAxe = more.thunderAxe;
+    if (emp && emp.shenshanMaster) enemies.shenshan_master = emp.shenshanMaster;
     const heroes = {
       yanlong: hero,
       fengying: extra ? extra.fengying : hero,
       heixi: extra ? extra.heixi : hero,
       dihu: more ? more.dihu : hero,
-      xueao: more ? more.xueao : hero
+      xueao: more ? more.xueao : hero,
+      emperor: emp ? emp.emperor : hero
     };
     const heroesDefaults = {
       yanlong: { ...heroDefaults },
       fengying: extra ? { ...extra.fengying } : { ...heroDefaults },
       heixi: extra ? { ...extra.heixi } : { ...heroDefaults },
       dihu: more ? { ...more.dihu } : { ...heroDefaults },
-      xueao: more ? { ...more.xueao } : { ...heroDefaults }
+      xueao: more ? { ...more.xueao } : { ...heroDefaults },
+      emperor: emp ? { ...emp.emperor } : { ...heroDefaults }
     };
     // 待机立绘矢量源码：供开始大厅直接用 <img> 展示五套铠甲
     const heroArt = {};
@@ -1367,14 +1371,16 @@
       fengying: extra ? extra.sealCards.fengying : sealCard,
       heixi: extra ? extra.sealCards.heixi : sealCard,
       dihu: more ? more.sealCards.dihu : sealCard,
-      xueao: more ? more.sealCards.xueao : sealCard
+      xueao: more ? more.sealCards.xueao : sealCard,
+      emperor: emp ? emp.sealCard : sealCard
     };
     const heroFloorSeals = {
       yanlong: sealFloor,
       fengying: extra ? extra.floorSeals.fengying : sealFloor,
       heixi: extra ? extra.floorSeals.heixi : sealFloor,
       dihu: more ? more.floorSeals.dihu : sealFloor,
-      xueao: more ? more.floorSeals.xueao : sealFloor
+      xueao: more ? more.floorSeals.xueao : sealFloor,
+      emperor: emp ? emp.floorSeal : sealFloor
     };
 
     function loadCustomHeroPng(heroId, pose, file, onReady) {
@@ -1428,7 +1434,8 @@
       brute:        'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(enemySvg('brute', false)),
       dark_yanlong: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(darkYanlongSvg('idle')),
       jiewang:      'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(jiewangSvg('idle')),
-      boss:         'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(bossSvg('idle'))
+      boss:         'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(bossSvg('idle')),
+      shenshan_master: emp ? emp.masterThumb : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(bossSvg('idle'))
     };
 
     const arenaFloors = {

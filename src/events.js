@@ -44,8 +44,8 @@
       scene, World, getArena, getArenaId, getState, getEnemies, getProjectiles,
       spawnRingVfx, spawnSparks, spawnBurnZone, spawnCrystal, spawnFloatText,
       triggerChainLightning, damageEnemy, spawnEnemy, spawnSwarmCluster,
-      spawnShadowRift, addEnergy, showToast, triggerBanner, openUpgradePanel,
-      queueUpgrades, grantStone, sfx, onPauseForShrine, onResumeFromShrine
+      spawnShadowRift, addEnergy, showToast, triggerBanner, grantWheelCharge,
+      showErpComm, grantStone, sfx
     } = ctx;
 
     const props = [];
@@ -98,7 +98,7 @@
     function spawnArenaProp() {
       const arena = getArena();
       const state = getState();
-      if (!arena || state.runMode === 'bossrush' || props.length >= 3) return;
+      if (!arena || state.runMode === 'bossrush' || state.runMode === 'trial' || props.length >= 3) return;
       const spec = PROP_SPECS[getArenaId()] || PROP_SPECS.plaza;
       const pt = World.findClearSpawn(state.player.x, state.player.z, 7.5, 19, 1.8, arena);
 
@@ -217,7 +217,7 @@
     function startErpMission(kind) {
       const state = getState();
       const arena = getArena();
-      if (activeMission || state.bossSpawned || state.runMode === 'bossrush') return;
+      if (activeMission || state.bossSpawned || state.runMode === 'bossrush' || state.runMode === 'trial') return;
 
       if (kind === 'beacon') {
         const pt = World.findClearSpawn(state.player.x, state.player.z, 9, 17, 2.4, arena);
@@ -249,10 +249,11 @@
           kind: 'beacon',
           title: 'ERP 指令 · 坚守光影信标',
           desc: '进入青色光圈坚守 10 秒',
-          rewardText: '满能量 + 黄金强化',
+          rewardText: '满能量 + 1 颗光影晶能',
           progress: 0, target: 10.0, timeLeft: 28.0
         };
-        showToast('美真通讯：光影信标已投放！站入青色光圈坚守 10 秒赢取满能量与黄金强化！', 3.6);
+        if (showErpComm) showErpComm('美真 · ERP卫星', '光影信标已投放！站入青色光圈坚守 10 秒直充 +1 颗腰带晶能！');
+        else showToast('美真通讯：光影信标已投放！站入青色光圈坚守 10 秒赢取满能量与 +1 光影晶能！', 3.6);
       } else if (kind === 'rift_hunt') {
         spawnShadowRift();
         spawnShadowRift();
@@ -260,19 +261,21 @@
           kind: 'rift_hunt',
           title: 'ERP 指令 · 紧急净化裂隙',
           desc: '限时击碎 2 座影界裂隙',
-          rewardText: '+1 魔灵石 + 黄金强化',
+          rewardText: '+1 魔灵石 + 1 颗光影晶能',
           progress: 0, target: 2, timeLeft: 25.0
         };
-        showToast('美真通讯：侦测到 2 座高能影界裂隙！25 秒内击碎赢取魔灵石与强化！', 3.6);
+        if (showErpComm) showErpComm('美真 · ERP卫星', '侦测到 2 座影界裂隙！25 秒内击碎直奖魔灵石与腰带晶能！');
+        else showToast('美真通讯：侦测到 2 座高能影界裂隙！25 秒内击碎赢取魔灵石与光影晶能！', 3.6);
       } else {
         activeMission = {
           kind: 'combo_trial',
           title: 'ERP 指令 · 光影极限连斩',
           desc: '22 秒内累计命中 45 次',
-          rewardText: '12秒过载(+35%伤) + 满能',
+          rewardText: '12秒过载(+35%伤) + 1 晶能',
           progress: 0, target: 45, timeLeft: 22.0
         };
-        showToast('美真通讯：启动连斩测试！22 秒内累计命中 45 次解锁 12 秒光影过载！', 3.4);
+        if (showErpComm) showErpComm('美真 · ERP卫星', '连斩校准启动！22 秒内命中 45 次激活光影过载与腰带晶能！');
+        else showToast('美真通讯：启动连斩测试！22 秒内累计命中 45 次解锁 12 秒光影过载！', 3.4);
       }
       sfx.levelUp();
       syncMissionHud();
@@ -298,19 +301,15 @@
       if (m.kind === 'beacon') {
         state.hp = Math.min(state.maxHp, state.hp + 25);
         addEnergy(100);
-        openUpgradePanel('ERP 光影信标完成 · 黄金武装强化！');
+        if (grantWheelCharge) grantWheelCharge(1, 'ERP 光影信标达成');
       } else if (m.kind === 'rift_hunt') {
         grantStone(1);
-        openUpgradePanel('ERP 裂隙净化达成 · +1 魔灵石 & 强化！');
+        if (grantWheelCharge) grantWheelCharge(1, 'ERP 裂隙净化达成 (+1 魔灵石)');
       } else if (m.kind === 'combo_trial') {
         overloadTimer = 12.0;
         addEnergy(100);
         spawnCrystal(state.player.x, state.player.z, 8, 3, 2.0);
-        showToast('光影过载激活 12 秒：全伤害 +35%、移速 +15%、必杀能量拉满！', 3.6);
-      } else if (m.kind === 'shrine_trial') {
-        grantStone(1);
-        state.hp = Math.min(state.maxHp, state.hp + 30);
-        queueUpgrades(2, '神山武学试炼胜利 · 双倍黄金强化！');
+        if (grantWheelCharge) grantWheelCharge(1, '极限连斩达标 · 光影过载 12s');
       }
     }
 
@@ -382,58 +381,24 @@
     function openShrineChoice() {
       if (!shrine || shrine.used) return;
       shrine.used = true;
-      onPauseForShrine();
-      if ($('shrine-overlay')) $('shrine-overlay').hidden = false;
-      sfx.levelUp();
+      chooseShrineOption('bless');
     }
 
     function chooseShrineOption(option) {
-      if ($('shrine-overlay')) $('shrine-overlay').hidden = true;
-      const sx = shrine ? shrine.x : getState().player.x;
-      const sz = shrine ? shrine.z : getState().player.z;
+      const state = getState();
       if (shrine) {
         disposeGroup(shrine.group, shrine.geos, shrine.mats);
         shrine = null;
       }
-      onResumeFromShrine();
-
-      const state = getState();
-      if (option === 'trial') {
-        // High-risk trial wave: 1 shielder + 2 splitters + 6 swarms -> win = 2x golden upgrades + 1 stone!
-        if (activeMission) completeMission(false);
-        const trialList = [];
-        const addTrial = (kind, ang, dist) => {
-          const e = spawnEnemy(kind, ang, { x: sx + Math.cos(ang) * dist, z: sz + Math.sin(ang) * dist });
-          e.isShrineTrial = true;
-          trialList.push(e);
-        };
-        addTrial('shielder', 0.4, 5.5);
-        addTrial('splitter', 2.4, 5.8);
-        addTrial('splitter', 4.4, 5.8);
-        for (let i = 0; i < 6; i++) addTrial('swarm', (i / 6) * Math.PI * 2, 6.8);
-
-        activeMission = {
-          kind: 'shrine_trial',
-          title: '神山老人 · 光影武学试炼',
-          desc: `限时清剿试炼兽群 (${trialList.length} 只)`,
-          rewardText: '+1 魔灵石 + 2 连黄金强化',
-          progress: 0, target: trialList.length, timeLeft: 26.0
-        };
-        triggerBanner('神 山 试 炼 · 开 启 ！', 1.3);
-        spawnRingVfx(sx, sz, 7.5, '#fde047', 0.55);
-        sfx.bossSpawn();
-        syncMissionHud();
-      } else {
-        // Safe blessing: +60% Max HP + 50% Energy + 1 extra Reroll
-        const healAmt = Math.round(state.maxHp * 0.6);
-        state.hp = Math.min(state.maxHp, state.hp + healAmt);
-        addEnergy(50);
-        state.rerollsLeft = (state.rerollsLeft || 0) + 1;
-        triggerBanner('神 山 光 影 洗 礼 ！', 1.2);
-        spawnRingVfx(state.player.x, state.player.z, 5.0, '#6df5eb', 0.48);
-        showToast(`领受神山洗礼：恢复 ${healAmt} 强度、+50% 必杀能量，下次升级重抽 +1！`, 3.4);
-        sfx.evolution();
-      }
+      const healAmt = Math.round(state.maxHp * 0.45);
+      state.hp = Math.min(state.maxHp, state.hp + healAmt);
+      addEnergy(45);
+      if (grantWheelCharge) grantWheelCharge(1, '神山光影碑');
+      triggerBanner('神 山 光 影 洗 礼 ！', 1.2);
+      spawnRingVfx(state.player.x, state.player.z, 5.0, '#6df5eb', 0.48);
+      if (showErpComm) showErpComm('神山老人 · 光影共鸣', `领受神山洗礼：恢复 ${healAmt} 强度、+45% 必杀能并直充 +1 光影晶能！`, 4.4, true);
+      else showToast(`领受神山洗礼：恢复 ${healAmt} 强度、+45% 必杀能量！`, 3.4);
+      sfx.evolution();
     }
 
     function syncMissionHud() {
@@ -462,17 +427,12 @@
       if (overloadTimer > 0) overloadTimer = Math.max(0, overloadTimer - dt);
       if (hasteBoostTimer > 0) hasteBoostTimer = Math.max(0, hasteBoostTimer - dt);
 
-      if (state.runMode !== 'bossrush') {
-        // Trigger 2 ERP Missions per run (~26s and ~92s)
+      if (state.runMode !== 'bossrush' && state.runMode !== 'trial') {
+        // Trigger 2 ERP Missions per run (~26s and ~92s) — 100% 0-popup, directly grants Wheel Charges!
         if (missionIdx < missionMarks.length && state.elapsed >= missionMarks[missionIdx] && !activeMission && !state.bossSpawned) {
           const kind = missionDeck[missionIdx % missionDeck.length] || 'beacon';
           missionIdx++;
           startErpMission(kind);
-        }
-
-        // Spawn 神山老人试炼碑 around 60s
-        if (!shrineSpawned && state.elapsed >= 60 && !state.bossSpawned) {
-          spawnShrine();
         }
 
         // Periodic Arena Destructible Props (every 22s, max 3 on field)

@@ -112,7 +112,7 @@
   }
 
   function isGameplayActive() {
-    const ids = ['start-overlay', 'upgrade-overlay', 'result-overlay', 'base-overlay', 'pause-overlay', 'recipe-overlay', 'studio-drawer'];
+    const ids = ['start-overlay', 'result-overlay', 'base-overlay', 'pause-overlay', 'studio-drawer'];
     return ids.every(id => {
       const el = $(id);
       return !el || el.hidden;
@@ -480,7 +480,7 @@
     }
 
     const overlayObserver = new MutationObserver(syncTouchZoneVisibility);
-    for (const id of ['start-overlay', 'upgrade-overlay', 'result-overlay', 'base-overlay', 'pause-overlay', 'recipe-overlay', 'studio-drawer']) {
+    for (const id of ['start-overlay', 'result-overlay', 'base-overlay', 'pause-overlay', 'studio-drawer']) {
       const el = $(id);
       if (el) overlayObserver.observe(el, { attributes: true, attributeFilter: ['hidden'] });
     }

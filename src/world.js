@@ -81,6 +81,26 @@
         ctx.fillStyle = Math.random() > 0.5 ? 'rgba(215,220,230,0.06)' : 'rgba(20,24,30,0.08)';
         ctx.fillRect(Math.random() * S, Math.random() * S, 2, 2);
       }
+    } else if (themeId === 'virtual_room') {
+      // ERP 虚拟战斗室：深邃湛蓝赛博太极网格地板 + 金色光纹节点
+      ctx.fillStyle = '#0d1d34';
+      ctx.fillRect(0, 0, S, S);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.34)';
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i <= S; i += 64) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, S); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(255, 224, 102, 0.38)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(4, 4, 248, 248);
+      ctx.strokeRect(260, 260, 248, 248);
+      for (let x = 64; x < S; x += 128) {
+        for (let y = 64; y < S; y += 128) {
+          ctx.fillStyle = 'rgba(255, 224, 102, 0.45)';
+          ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
     } else {
       // Shadow Realm Volcanic Obsidian Ground (readable violet-slate + glowing crimson-magenta rune seams!)
       ctx.fillStyle = '#382246';
@@ -167,6 +187,17 @@
       sunLight.color.set('#ffbe70');
       sunLight.intensity = 2.15;
       sunLight.position.set(28, 18, -26);
+    } else if (themeId === 'virtual_room') {
+      bgHex = '#09182e';
+      fogHex = '#0d2240';
+      emberColor = '#7dd3fc';
+      skyStops = [[0, '#040b18'], [0.42, '#0c2748'], [0.64, '#164572'], [1, '#08182d']];
+      hemiLight.color.set('#bae6fd');
+      hemiLight.groundColor.set('#0e2a47');
+      hemiLight.intensity = 1.5;
+      sunLight.color.set('#fef08a');
+      sunLight.intensity = 2.0;
+      sunLight.position.set(0, 36, 18);
     } else if (themeId === 'shadow_realm') {
       bgHex = '#230d2e';
       fogHex = '#2a1036';
@@ -203,8 +234,8 @@
     ground.position.y = 0;
     group.add(ground);
 
-    // Outer Surround Plane (Lush Green Park / Deep Harbor Ocean / Shadow Chasm)
-    const surroundColor = themeId === 'plaza' ? '#4c8c46' : themeId === 'harbor' ? '#1c4c6b' : '#1b0b24';
+    // Outer Surround Plane (Lush Green Park / Deep Harbor Ocean / ERP Holo Void / Shadow Chasm)
+    const surroundColor = themeId === 'plaza' ? '#4c8c46' : themeId === 'harbor' ? '#1c4c6b' : themeId === 'virtual_room' ? '#071324' : '#1b0b24';
     const surround = new T.Mesh(
       new T.PlaneGeometry(240, 240),
       new T.MeshStandardMaterial({ color: surroundColor, roughness: themeId === 'harbor' ? 0.3 : 0.92, metalness: themeId === 'harbor' ? 0.45 : 0.04 })
@@ -215,7 +246,9 @@
 
     // Clear Perimeter Curb / Border Line
     const borderMat = new T.MeshStandardMaterial({
-      color: themeId === 'plaza' ? '#e2e8f0' : themeId === 'harbor' ? '#e8b030' : '#ff3c7a',
+      color: themeId === 'plaza' ? '#e2e8f0' : themeId === 'harbor' ? '#e8b030' : themeId === 'virtual_room' ? '#38bdf8' : '#ff3c7a',
+      emissive: themeId === 'virtual_room' ? '#0284c7' : '#000000',
+      emissiveIntensity: themeId === 'virtual_room' ? 0.65 : 0,
       roughness: 0.6, metalness: 0.2
     });
     const bLen = WORLD_HALF * 2 + 1.2;
@@ -344,6 +377,86 @@
           const boom = new T.Mesh(new T.BoxGeometry(12, 0.9, 1.2), craneMat);
           boom.position.set(sx + (sx < 0 ? 3 : -3), 13.5, sz); group.add(boom);
         }
+      }
+    } else if (themeId === 'virtual_room') {
+      // ERP 虚拟战斗室：中央金色发光太极阵 + 4 座低矮全息掩体柱 + 环场全息光门
+      const taijiCanvas = document.createElement('canvas');
+      taijiCanvas.width = taijiCanvas.height = 512;
+      const tctx = taijiCanvas.getContext('2d');
+      tctx.translate(256, 256);
+      tctx.strokeStyle = 'rgba(255, 224, 102, 0.85)'; tctx.lineWidth = 8;
+      tctx.beginPath(); tctx.arc(0, 0, 232, 0, Math.PI * 2); tctx.stroke();
+      tctx.strokeStyle = 'rgba(56, 189, 248, 0.72)'; tctx.lineWidth = 5;
+      tctx.beginPath(); tctx.arc(0, 0, 198, 0, Math.PI * 2); tctx.stroke();
+      tctx.fillStyle = 'rgba(255, 224, 102, 0.16)';
+      tctx.beginPath(); tctx.arc(0, 0, 146, 0, Math.PI * 2); tctx.fill();
+      tctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      tctx.beginPath();
+      tctx.arc(0, 0, 146, -Math.PI / 2, Math.PI / 2, false);
+      tctx.arc(0, 73, 73, Math.PI / 2, -Math.PI / 2, true);
+      tctx.arc(0, -73, 73, Math.PI / 2, -Math.PI / 2, false);
+      tctx.fill();
+      tctx.fillStyle = 'rgba(255, 224, 102, 0.72)';
+      tctx.beginPath(); tctx.arc(0, 73, 18, 0, Math.PI * 2); tctx.fill();
+      tctx.fillStyle = 'rgba(56, 189, 248, 0.72)';
+      tctx.beginPath(); tctx.arc(0, -73, 18, 0, Math.PI * 2); tctx.fill();
+      const tjTex = new T.CanvasTexture(taijiCanvas);
+      tjTex.colorSpace = T.SRGBColorSpace;
+      const tjMesh = new T.Mesh(
+        new T.PlaneGeometry(18, 18),
+        new T.MeshBasicMaterial({ map: tjTex, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false })
+      );
+      tjMesh.rotation.x = -Math.PI / 2;
+      tjMesh.position.y = 0.03;
+      group.add(tjMesh);
+
+      const holoPos = [[-14, -14], [14, -14], [-14, 14], [14, 14]];
+      const pylonMat = new T.MeshStandardMaterial({ color: '#1e3a5f', emissive: '#0284c7', emissiveIntensity: 0.65, metalness: 0.55, roughness: 0.25 });
+      const goldBandMat = new T.MeshBasicMaterial({ color: '#fde047' });
+      for (const [hx, hz] of holoPos) {
+        const g = new T.Group();
+        const col = new T.Mesh(new T.CylinderGeometry(1.1, 1.35, 3.2, 8), pylonMat);
+        col.position.y = 1.6; g.add(col);
+        const ring = new T.Mesh(new T.TorusGeometry(1.5, 0.09, 8, 24), goldBandMat);
+        ring.rotation.x = Math.PI / 2; ring.position.y = 2.6; g.add(ring);
+        addObstacle(hx, hz, 2.8, 3.2, 2.8, g, '#38bdf8');
+      }
+
+      // North Cloud-Sea Jade Master Dais + Traditional Chinese Pavilion Pillars (inspired by 原作神山云海殿!)
+      const daisGroup = new T.Group();
+      const jadeMat = new T.MeshStandardMaterial({ color: '#e6eff8', emissive: '#1e3a5f', emissiveIntensity: 0.25, metalness: 0.15, roughness: 0.35 });
+      const goldTrimMat = new T.MeshStandardMaterial({ color: '#f4ca54', emissive: '#b47812', emissiveIntensity: 0.35, metalness: 0.65, roughness: 0.25 });
+      const baseStep1 = new T.Mesh(new T.CylinderGeometry(5.6, 6.2, 0.55, 8), jadeMat);
+      baseStep1.position.y = 0.275; daisGroup.add(baseStep1);
+      const baseStep2 = new T.Mesh(new T.CylinderGeometry(4.1, 4.6, 0.65, 8), jadeMat);
+      baseStep2.position.y = 0.85; daisGroup.add(baseStep2);
+      const daisRim = new T.Mesh(new T.TorusGeometry(4.25, 0.1, 8, 32), goldTrimMat);
+      daisRim.rotation.x = Math.PI / 2; daisRim.position.y = 1.18; daisGroup.add(daisRim);
+      // Twin carved pavilion columns & top lintel beam framing Master Shenshan
+      for (const px of [-3.2, 3.2]) {
+        const pillar = new T.Mesh(new T.CylinderGeometry(0.28, 0.34, 7.2, 12), jadeMat);
+        pillar.position.set(px, 4.4, -1.6); daisGroup.add(pillar);
+        const cap = new T.Mesh(new T.BoxGeometry(0.95, 0.35, 0.95), goldTrimMat);
+        cap.position.set(px, 8.05, -1.6); daisGroup.add(cap);
+      }
+      const lintel = new T.Mesh(new T.BoxGeometry(8.2, 0.45, 0.65), jadeMat);
+      lintel.position.set(0, 8.35, -1.6); daisGroup.add(lintel);
+      const lintelGold = new T.Mesh(new T.BoxGeometry(7.6, 0.14, 0.72), goldTrimMat);
+      lintelGold.position.set(0, 8.65, -1.6); daisGroup.add(lintelGold);
+      addObstacle(0, -23.5, 9.0, 2.0, 6.0, daisGroup, '#fde047');
+
+      // Perimeter holographic pillars
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const sqNorm = Math.max(Math.abs(ca), Math.abs(sa)) || 1;
+        const span = (WORLD_HALF + 6) / sqNorm;
+        const beam = new T.Mesh(
+          new T.BoxGeometry(1.4, 15, 1.4),
+          new T.MeshStandardMaterial({ color: '#0c2d52', emissive: i % 2 === 0 ? '#38bdf8' : '#f59e0b', emissiveIntensity: 0.55 })
+        );
+        beam.position.set(ca * span, 7.5, sa * span);
+        group.add(beam);
       }
     } else {
       // Shadow Realm: 6 Walkable Glowing Obsidian Crystal Monoliths inside the 68x68 Realm!
