@@ -6472,7 +6472,7 @@
     if (mv.len > 0.05) { p.dashDx = mv.x; p.dashDz = mv.z; }
     else { p.dashDx = Math.cos(p.aimAngle); p.dashDz = Math.sin(p.aimAngle); }
     if (Math.abs(p.dashDx) > 0.08) p.facingSign = p.dashDx >= 0 ? 1 : -1;
-    const fullDashCd = cfg.dashCd * (b.woodWind >= 1 ? 0.78 : 1.0) * Math.max(0.52, (b.hasteMult || 1) * (b.riskCdMult || 1)) * (b.dashCdMult || 1) * (tb.dashCdMult || 1);
+    const fullDashCd = 1.35 * cfg.dashCd * (b.woodWind >= 1 ? 0.84 : 1.0) * Math.max(0.75, (b.hasteMult || 1) * (b.riskCdMult || 1)) * (b.dashCdMult || 1) * (tb.dashCdMult || 1);
     if (p.dashMaxCharges > 1) {
       p.dashCharges = Math.max(0, p.dashCharges - 1);
       if (p.dashCd <= 0) p.dashCd = fullDashCd;

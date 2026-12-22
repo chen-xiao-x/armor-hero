@@ -5,13 +5,13 @@
 
   // ---- 1. Hard Balance Caps (transparently surfaced in Pause Live Stats Panel) ----
   const CAPS = {
-    power: 2.85,
-    hasteFloor: 0.54,
-    area: 1.85,
-    damageReduction: 0.58,
-    shieldCdFloor: 5.5,
-    shieldAbsorbBase: 45,
-    shieldAbsorbPerRank: 15
+    power: 2.15,
+    hasteFloor: 0.72,
+    area: 1.55,
+    damageReduction: 0.42,
+    shieldCdFloor: 8.5,
+    shieldAbsorbBase: 28,
+    shieldAbsorbPerRank: 10
   };
 
   // ---- 2. Five-Hero + Emperor Innate 3-Tier Elemental Passives ----
@@ -113,13 +113,13 @@
     const passiveDr = (hid === 'heixi' && tier >= 2) ? 0.08 : (hid === 'emperor' ? 0.35 : 0);
 
     // Smooth auto-level baseline scaling (tightened to prevent raw stat inflation over build synergy)
-    const levelPower = 1 + Math.max(0, (state.level || 1) - 1) * 0.035;
+    const levelPower = 1 + Math.max(0, (state.level || 1) - 1) * 0.02;
 
     // Solar Overclock (晨曦超频: positive reward when Solar >= threshold, never forces de-transform!)
     const ocThreshold = tb.overclockThreshold || 70;
     const isOverclocked = state.emperorActive || ((state.solar || 0) >= ocThreshold);
-    const ocPower = state.emperorActive ? 1.42 : (isOverclocked ? 1.18 : 1.0);
-    const ocHaste = state.emperorActive ? 0.80 : (isOverclocked ? 0.87 : 1.0);
+    const ocPower = state.emperorActive ? 1.28 : (isOverclocked ? 1.10 : 1.0);
+    const ocHaste = state.emperorActive ? 0.88 : (isOverclocked ? 0.93 : 1.0);
 
     // 1) Power multiplier (scales basic, E, Q, R, passive weapons & fusions!)
     const comboStacks = Math.min(6, Math.floor((state.combo || 0) / 10));
@@ -139,7 +139,7 @@
     const power = Math.min(CAPS.power, rawPower);
 
     // 2) Basic slash mastery multiplier
-    const slashPower = Math.min(2.6, (b.slashDamage || 1.0) * (state.emperorActive ? 1.25 : 1.0));
+    const slashPower = Math.min(1.85, (b.slashDamage || 1.0) * (state.emperorActive ? 1.18 : 1.0));
 
     // 3) Global Haste / Cooldown multiplier (lower = faster)
     const rawHaste =
@@ -151,8 +151,8 @@
       (b.riskHasteMult || 1.0);
     const haste = Math.max(CAPS.hasteFloor, rawHaste);
 
-    // 4) Skill Cooldown multiplier
-    const cdMult = Math.max(0.50, (b.hasteMult || 1.0) * (b.riskCdMult || 1.0) * (b.skillCdMult || 1.0));
+    // 4) Skill Cooldown multiplier (+45% base cooldown & 0.85 floor so skills require tactical timing)
+    const cdMult = Math.max(0.85, 1.45 * (b.hasteMult || 1.0) * (b.riskCdMult || 1.0) * (b.skillCdMult || 1.0));
 
     // 5) Area / Range multiplier
     const rawArea = (b.areaMult || 1.0) * (tb.areaMult || 1.0) * (state.emperorActive ? 1.28 : 1.0);
@@ -194,6 +194,7 @@
     const ocEnergy = isOverclocked ? (tb.gmYanlong ? 1.35 : 1.12) : 1.0;
     const gmXueaoEnergy = tb.gmXueao ? 1.25 : 1.0;
     const energyMult =
+      0.78 *
       (heroCfg.energyGainMult || 1.0) *
       (tb.energyMult || 1.0) *
       (comboTier ? comboTier.energyMult : 1.0) *

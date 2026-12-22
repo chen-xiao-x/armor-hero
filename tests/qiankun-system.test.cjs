@@ -135,7 +135,7 @@ test('CombatSystem calculates Solar Overclock, Zen Crit Burst, Emperor form, and
   const ocStats = C.computeStats(R.HEROES.xueao, build, { level: 1, solar: 60, zenTimer: 0, zenSlowTimer: 1.0, player: {} }, tb, null);
   assert.equal(normalStats.isOverclocked, false);
   assert.equal(ocStats.isOverclocked, true);
-  assert.ok(ocStats.power > normalStats.power * 1.15);
+  assert.ok(ocStats.power > normalStats.power * 1.08);
   assert.equal(ocStats.critChance, 1, 'Zen Crit Burst guarantees 100% crit during zenSlowTimer');
 
   assert.ok(R.HEROES.emperor, 'Emperor Armor registered in ArmorRoster');
