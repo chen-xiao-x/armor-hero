@@ -1,340 +1,899 @@
-(() => {
-  'use strict';
+(function () {
+  // =========================================================================
+  // 模块 1（方案 A）：同品类等值 · 极简高区分度三选一肉鸽卡片系统
+  // 彻底解决跨品类比价导致的“只选第一张”问题：
+  //   1. 【光影进化匣】（精英/宝箱/战前空投）→ 专属「本命招式改型 3 选 1」
+  //      - 首次开启：本命流派定型（4 选 3 等值互斥质变，重抽可换新流派）
+  //      - 后续开启：本命终极质变（4 选 3 等值超进化改型）
+  //   2. 【普通升级】→ 同品类 3 选 1 轮换：
+  //      - 「五行晶核 & 双行共鸣 3 选 1」（满足相生条件高亮出双行共鸣）
+  //      - 「战术支援 & 风险契约 3 选 1」（生命 <55% 自动切为「绝境救急 3 选 1」）
+  // 每张卡严格遵守极简大字规范：1 个标签 + 4 字卡名 + ≤18 字白话效果 + 联动高亮提示
+  // =========================================================================
 
-  // 《铠甲勇士 · 乾坤转轮》：单铠 3 轨道 × 3 阶战中 0 弹窗实时升阶 + 双轨道 Lv.2 技能连携融合技
+  const MAX_REROLLS = 2;
+
   const ELEMENTS = {
-    fire:  { label: '火 · 炎龙', short: '火', color: '#ff6238' },
-    wood:  { label: '木 · 风鹰', short: '木', color: '#36dfa0' },
-    water: { label: '水 · 黑犀', short: '水', color: '#42b8ff' },
-    earth: { label: '土 · 地虎', short: '土', color: '#f5a623' },
-    metal: { label: '金 · 雪獒', short: '金', color: '#ffe066' },
-    light: { label: '光 · 帝皇', short: '光', color: '#fff08a' }
+    fire:  { id: 'fire',  name: '火', label: '火影石', color: '#ff6238', icon: '🔥' },
+    wood:  { id: 'wood',  name: '木', label: '木影石', color: '#36dfa0', icon: '🍃' },
+    water: { id: 'water', name: '水', label: '水影石', color: '#42b8ff', icon: '💧' },
+    earth: { id: 'earth', name: '土', label: '土影石', color: '#f5a623', icon: '🪨' },
+    metal: { id: 'metal', name: '金', label: '金影石', color: '#ffe066', icon: '⚡' },
+    light: { id: 'light', name: '光', label: '太极光', color: '#fff08a', icon: '☀' }
   };
 
-  const HERO_WHEELS = {
-    yanlong: {
-      name: '炎龙侠',
-      element: 'fire',
-      ultName: '封魔斩',
-      playTip: '积攒光影晶能按 1/2/3 实时拧转乾坤腰带：双轨 Lv.2 觉醒连携技，单轨 Lv.3 触发本命超进化。',
-      tracks: [
-        {
-          id: 'primary', key: '1', icon: '刀', name: '烈焰刀', short: '烈焰刀', color: '#ff6238',
-          input: '普攻', useTip: '沿怪群边缘挥斩，让刀弧与穿透月牙剑气扫过整片敌人。',
-          ranks: [
-            { label: '刀弧裂焰', brief: '刀弧扩大，三段终结斩出穿透月牙剑气' },
-            { label: '月牙连斩', brief: '每次普攻斩出穿透月牙剑气，近战增伤' },
-            { label: '极光炎龙斩', brief: '【超进化】双层炽金巨幅月牙 + 360° 烈焰震荡环', isEvo: true }
-          ],
-          apply: (rank, b) => {
-            b.bladeArc = rank;
-            b.slashDamage = 1 + rank * 0.2;
-            if (rank >= 3) { b.evoBlade = true; b.slashDamage *= 1.2; }
-          }
-        },
-        {
-          id: 'sub', key: '2', icon: '镖', name: '烈焰镖弓', short: '镖 · 弓', color: '#ff9d38',
-          input: 'E / 自动', useTip: '按 E 投镖后横向移动让回程镖再次穿透敌群，烈焰弓自动追踪远敌。',
-          ranks: [
-            { label: '回旋火弓', brief: 'E 烈焰镖减 CD + 解锁自动追踪「烈焰弓」' },
-            { label: '双星炎矢', brief: '一次投出双枚交叉烈焰镖，烈焰弓 3 箭齐发' },
-            { label: '龙影镖弓阵', brief: '【超进化】巨型双镖持续向四周喷射追踪火矢', isEvo: true }
-          ],
-          apply: (rank, b) => {
-            b.boomRank = rank;
-            b.bowRank = rank;
-            if (rank >= 3) b.evoRanged = true;
-          }
-        },
-        {
-          id: 'seal', key: '3', icon: '拳', name: '火焰拳 · 封魔', short: '拳 · 封魔', color: '#ffd55e',
-          input: 'Q / R→Q', useTip: '看到敌人蓄力红圈按 Q 打断；发动 R 封魔斩后 4 秒内接 Q 享增伤与回能！',
-          ranks: [
-            { label: '爆炎冲拳', brief: 'Q 火焰拳减 CD 沿途 2 道火柱 + R 后 4 秒内接 Q 增伤 25%' },
-            { label: '烈焰护环', brief: '3 道火柱 + 破招回血 + 焚影火环 + R 后接 Q 额外回能' },
-            { label: '爆炎封魔域', brief: '【超进化】封魔斩焦土翻倍 + R 后接 Q 增伤 50% + 极速充能', isEvo: true }
-          ],
-          apply: (rank, b, state) => {
-            b.punchRank = rank;
-            b.auraRank = rank >= 2 ? rank - 1 : 0;
-            b.sealTraining = rank;
-            b.riskEnergyMult = 1 + rank * 0.14;
-            if (rank === 2 && state) { state.maxHp += 18; state.hp = Math.min(state.maxHp, state.hp + 18); }
-            if (rank >= 3) b.evoSeal = true;
-          }
-        }
-      ],
-      fusions: {
-        primary_sub:  { id: 'primary_sub',  name: '刀劈烈焰镖', icon: '爆', color: '#ff7b33', desc: '挥刀斩中飞行中的烈焰镖，直接引爆 3 倍巨型烈焰环清屏！' },
-        primary_seal: { id: 'primary_seal', name: '冲拳旋风斩', icon: '岚', color: '#ff9d38', desc: 'Q 火焰拳冲锋落地瞬间，自动衔接一记 360° 巨幅月牙旋风斩！' },
-        sub_seal:     { id: 'sub_seal',     name: '火柱追踪阵', icon: '矢', color: '#ffd55e', desc: 'Q 火焰拳爆炎柱喷发时，向四周自动连射 4 支追踪烈焰火矢！' }
-      }
-    },
+  const HERO_INNATE_ELEMENT = {
+    yanlong:  'fire',
+    fengying: 'wood',
+    heixi:    'water',
+    dihu:     'earth',
+    xueao:    'metal',
+    emperor:  'light'
+  };
 
-    fengying: {
-      name: '风鹰侠',
-      element: 'wood',
-      ultName: '穿风刺',
-      playTip: '以极致高速游走拉扯：按 1/2/3 实时拧转乾坤腰带强化风鹰剑、双银环弩与风鹰腿。',
-      tracks: [
-        {
-          id: 'primary', key: '1', icon: '剑', name: '风鹰剑', short: '风鹰剑', color: '#36dfa0',
-          input: '普攻', useTip: '持续高速游走连击叠【疾风】层数，快剑斩出穿透风波。',
-          ranks: [
-            { label: '疾风快剑', brief: '疾风印记上限升至 8 层，三段刺斩出穿透青蓝风波' },
-            { label: '穿风剑波', brief: '每次快剑附带穿透风波，剑击伤害大幅提升' },
-            { label: '风暴裂空刃', brief: '【超进化】双层巨幅青蓝风波 + 三段引爆 360° 苍穹风暴环', isEvo: true }
-          ],
-          apply: (rank, b) => {
-            b.bladeArc = rank;
-            b.slashDamage = 1 + rank * 0.22;
-            if (rank >= 3) { b.evoBlade = true; b.slashDamage *= 1.2; }
-          }
-        },
-        {
-          id: 'sub', key: '2', icon: '弩', name: '风鹰环弩', short: '环 · 弩', color: '#45c8ff',
-          input: 'E / 自动', useTip: '把敌人引到正面边走边按 E 齐射，风鹰环自动折返切怪。',
-          ranks: [
-            { label: '银环连弩', brief: 'E 风鹰弩 6 箭齐射 + 解锁自动折返「风鹰环」' },
-            { label: '双银穿风', brief: '8 箭宽扇齐射 + 双银风鹰环左右交叉锯割' },
-            { label: '苍穹双环阵', brief: '【超进化】双银风鹰环放大 40% 且沿途连射追踪穿风鹰矢', isEvo: true }
-          ],
-          apply: (rank, b) => {
-            b.boomRank = rank;
-            b.fyRingRank = rank;
-            if (rank >= 3) b.evoRanged = true;
-          }
-        },
-        {
-          id: 'seal', key: '3', icon: '腿', name: '风鹰腿 · 穿风', short: '腿 · 穿风', color: '#7df5eb',
-          input: 'Q / R→Q', useTip: '按 Q 打断红圈并无敌穿梭；发动 R 穿风刺后 4 秒内接 Q 享爆发追击！',
-          ranks: [
-            { label: '旋风四连', brief: 'Q 风鹰腿增至 4 段 + 瞬移射风刃 + R 后 4 秒接 Q 增伤 25%' },
-            { label: '疾影破招', brief: '5 段穿梭 + 破招回血 + R 后接 Q 回能 + 移速攻速提升' },
-            { label: '止于瞬间域', brief: '【超进化】瞬移爆射 6 道风刃 + R 后接 Q 增伤 50%', isEvo: true }
-          ],
-          apply: (rank, b) => {
-            b.punchRank = rank;
-            b.woodWind = rank >= 3 ? 2 : rank >= 1 ? 1 : 0;
-            b.sealTraining = rank;
-            b.riskEnergyMult = 1 + rank * 0.14;
-            if (rank >= 3) b.evoSeal = true;
-          }
-        }
-      ],
-      fusions: {
-        primary_sub:  { id: 'primary_sub',  name: '剑引穿风矢', icon: '箭', color: '#45c8ff', desc: '风鹰剑终结刺命中敌人时，自动朝目标群齐射 3 支追踪穿风鹰矢！' },
-        primary_seal: { id: 'primary_seal', name: '腿影岚风斩', icon: '岚', color: '#36dfa0', desc: 'Q 风鹰腿收招落地瞬间，爆发 360° 苍穹青蓝风刃旋风！' },
-        sub_seal:     { id: 'sub_seal',     name: '双环疾风幕', icon: '迅', color: '#7df5eb', desc: '释放 Q 风鹰腿或瞬移时，同时向外喷射 6 道穿透青蓝穿风刃！' }
-      }
+  const CATEGORY_META = {
+    signature: {
+      id: 'signature',
+      badge: '光影进化匣',
+      title: '本命招式改型 · 三选一',
+      subtitle: '互斥质变流派，三张等值任选其一',
+      accent: '#facc15',
+      themeClass: 'theme-signature'
     },
-
-    heixi: {
-      name: '黑犀侠',
-      element: 'water',
-      ultName: '狂瀑扎',
-      playTip: '硬朗防反重装：按 1/2/3 实时拧转乾坤腰带强化流星枪、水甲盾防反与狂瀑顶。',
-      tracks: [
-        {
-          id: 'primary', key: '1', icon: '枪', name: '流星枪', short: '流星枪', color: '#45b8ff',
-          input: '普攻', useTip: '让敌人排在同一直线枪道上，一次贯穿多个目标。',
-          ranks: [
-            { label: '贯阵长枪', brief: '流星枪射程与枪道加宽，三段重刺射出寒水枪芒' },
-            { label: '寒水连刺', brief: '每次突刺附带穿透寒水枪芒，枪击大幅增伤' },
-            { label: '怒海三叉戟', brief: '【超进化】每次突刺轰出三向扇形枪芒 + 360° 怒海潮汐波', isEvo: true }
-          ],
-          apply: (rank, b) => {
-            b.bladeArc = rank;
-            b.slashDamage = 1 + rank * 0.21;
-            if (rank >= 3) { b.evoBlade = true; b.slashDamage *= 1.2; }
-          }
-        },
-        {
-          id: 'sub', key: '2', icon: '盾', name: '水甲盾 · 寒涡', short: '盾 · 寒涡', color: '#6df5eb',
-          input: 'E / 被动', useTip: '看到敌人出手或弹幕临近时按 E 举盾 1.2 秒触发防反与回能。',
-          ranks: [
-            { label: '犀首铁壁', brief: 'E 水甲盾减 CD + 最大强度 +25 + 展开护体寒水涡' },
-            { label: '防反回春', brief: '水甲防反成功回血 + 护盾吸收大增 + 寒涡扩至 4m' },
-            { label: '绝对防御铠', brief: '【超进化】水甲护盾冷却减半，防反/刷新喷射 4 支追踪冰枪矢', isEvo: true }
-          ],
-          apply: (rank, b, state) => {
-            b.boomRank = rank;
-            b.waterShield = rank;
-            b.auraRank = Math.min(2, rank);
-            if (rank === 1 && state) { state.maxHp += 25; state.hp = Math.min(state.maxHp, state.hp + 25); }
-            if (rank >= 3) b.evoFortress = true;
-          }
-        },
-        {
-          id: 'seal', key: '3', icon: '顶', name: '狂瀑顶 · 狂瀑扎', short: '顶 · 狂瀑', color: '#e8eb38',
-          input: 'Q / R→Q', useTip: '用 Q 霸体冲撞打断重击；发动 R 狂瀑扎后 4 秒内接 Q 享重创追击！',
-          ranks: [
-            { label: '狂瀑双柱', brief: 'Q 狂瀑顶减 CD 喷发 2 道水柱 + R 后 4 秒接 Q 增伤 25%' },
-            { label: '铁顶破阵', brief: '3 道狂瀑水柱 + 破招回血 15 + 减伤 10% + R 后接 Q 回能' },
-            { label: '镇海狂瀑域', brief: '【超进化】推阵距暴增 + R 后接 Q 增伤 50% + 极速充能', isEvo: true }
-          ],
-          apply: (rank, b) => {
-            b.punchRank = rank;
-            b.damageReduction = rank >= 2 ? 0.1 + (rank >= 3 ? 0.08 : 0) : 0;
-            b.sealTraining = rank;
-            b.riskEnergyMult = 1 + rank * 0.14;
-            if (rank >= 3) b.evoSeal = true;
-          }
-        }
-      ],
-      fusions: {
-        primary_sub:  { id: 'primary_sub',  name: '盾反冰枪浪', icon: '浪', color: '#6df5eb', desc: '水甲盾格挡反震或刷新时，立刻向四周轰出 4 支穿透寒水枪芒！' },
-        primary_seal: { id: 'primary_seal', name: '贯冲潮汐斩', icon: '汐', color: '#45b8ff', desc: 'Q 狂瀑顶重撞终点瞬间，自动爆发 360° 怒海流星震波清场！' },
-        sub_seal:     { id: 'sub_seal',     name: '水甲狂瀑涌', icon: '瀑', color: '#e8eb38', desc: '释放 Q 狂瀑顶时立即刷新水甲光盾并回复 12% 必杀能量！' }
-      }
+    signature_evo: {
+      id: 'signature_evo',
+      badge: '光影进化匣 · 超进化',
+      title: '本命终极质变 · 三选一',
+      subtitle: '解锁终极武器与必杀形态，战力跃迁',
+      accent: '#fde047',
+      themeClass: 'theme-signature'
     },
-
-    dihu: {
-      name: '地虎侠',
-      element: 'earth',
-      ultName: '裂地劈',
-      playTip: '虎跃爆发控场：按 1/2/3 实时拧转乾坤腰带强化裂地刀、裂地爪与裂地掌。',
-      tracks: [
-        {
-          id: 'primary', key: '1', icon: '刀', name: '裂地刀', short: '裂地刀', color: '#f5a623',
-          input: '普攻', useTip: '配合虎跃切入破甲敌群，三段双爪猛撕打出高额暴击。',
-          ranks: [
-            { label: '虎啸重斩', brief: '裂地刀范围扩大，三段双爪猛撕斩出金岩刀波' },
-            { label: '金岩连波', brief: '每次普攻附带穿透金岩刀波，近战伤害猛增' },
-            { label: '霸虎千钧斩', brief: '【超进化】双层巨幅金岩刀波 + 三段引爆 360° 裂地地震聚怪', isEvo: true }
-          ],
-          apply: (rank, b) => {
-            b.bladeArc = rank;
-            b.slashDamage = 1 + rank * 0.21;
-            if (rank >= 3) { b.evoBlade = true; b.slashDamage *= 1.2; }
-          }
-        },
-        {
-          id: 'sub', key: '2', icon: '爪', name: '裂地爪 · 厚土', short: '爪 · 厚土', color: '#ffc145',
-          input: 'E / 被动', useTip: '先按 E 疾扑勾扯聚怪并挂破甲，再顺势接 Q 裂地掌一网打尽。',
-          ranks: [
-            { label: '狂虎勾扯', brief: 'E 裂地爪减 CD 破甲升至 35% + 展开厚土流沙环' },
-            { label: '裂岩眩晕', brief: '裂地爪命中触发裂地岩环眩晕回血 + 流沙环扩至 3.8m' },
-            { label: '地裂岩弹雨', brief: '【超进化】虎跃落地与 E/Q 均向外喷射 4 支追踪金岩穿刺弹', isEvo: true }
-          ],
-          apply: (rank, b) => {
-            b.boomRank = rank;
-            b.earthQuake = rank;
-            b.auraRank = Math.min(2, rank);
-            if (rank >= 3) b.evoRanged = true;
-          }
-        },
-        {
-          id: 'seal', key: '3', icon: '掌', name: '裂地掌 · 裂地劈', short: '掌 · 裂地', color: '#ffd97a',
-          input: 'Q / R→Q', useTip: '用 Q 地裂岩刺波打断预警；发动 R 裂地劈后 4 秒内接 Q 增伤回能！',
-          ranks: [
-            { label: '怒掌四波', brief: 'Q 裂地掌推进 4 段金岩波 + R 后 4 秒接 Q 增伤 25%' },
-            { label: '震岳护身', brief: '5 段岩刺波 + 强度 +25 + 破招回血 14 + R 后接 Q 回能' },
-            { label: '裂地峡谷域', brief: '【超进化】岩刺强晕 + R 后接 Q 增伤 50% + 极速充能', isEvo: true }
-          ],
-          apply: (rank, b, state) => {
-            b.punchRank = rank;
-            b.sealTraining = rank;
-            b.riskEnergyMult = 1 + rank * 0.14;
-            if (rank === 2 && state) { state.maxHp += 25; state.hp = Math.min(state.maxHp, state.hp + 25); }
-            if (rank >= 3) b.evoSeal = true;
-          }
-        }
-      ],
-      fusions: {
-        primary_sub:  { id: 'primary_sub',  name: '狂爪接裂斩', icon: '撕', color: '#ffc145', desc: 'E 裂地爪扑撕聚怪命中瞬间，自动衔接一记大范围裂地刀重劈！' },
-        primary_seal: { id: 'primary_seal', name: '怒掌地震环', icon: '震', color: '#f5a623', desc: 'Q 裂地掌轰地瞬间，周身引爆 360° 霸虎裂地聚怪震波！' },
-        sub_seal:     { id: 'sub_seal',     name: '虎跃岩刺雨', icon: '岩', color: '#ffd97a', desc: '释放 Q 裂地掌或腾空虎跃落地时，自动喷射 4 支追踪金岩弹！' }
-      }
+    wuxing: {
+      id: 'wuxing',
+      badge: '光影升级 · 五行',
+      title: '五行光影石 · 三选一',
+      subtitle: '吸收五行光影石与血脉，激活双行共鸣',
+      accent: '#42d9ff',
+      themeClass: 'theme-wuxing'
     },
-
-    xueao: {
-      name: '雪獒侠',
-      element: 'metal',
-      ultName: '震雷削',
-      playTip: '极致重装雷暴：按 1/2/3 实时拧转乾坤腰带强化震雷斧、震雷棍与震雷拳。',
-      tracks: [
-        {
-          id: 'primary', key: '1', icon: '斧', name: '震雷斧', short: '震雷斧', color: '#ffe066',
-          input: '普攻', useTip: '以重斧压制正面近敌，暴击触发连锁金雷电弧清场。',
-          ranks: [
-            { label: '狂雷重斧', brief: '重斧弧度扩大、暴击 +20% + 暴击劈出连锁金雷电弧' },
-            { label: '破防雷芒', brief: '每次挥斧斩出金雷斧芒 + 暴击升至 35% 弹射 3 敌' },
-            { label: '九霄巨斧斩', brief: '【超进化】双层炽金巨幅雷芒 + 三段引爆 360° 九霄天雷环', isEvo: true }
-          ],
-          apply: (rank, b) => {
-            b.bladeArc = rank;
-            b.metalThunder = rank;
-            b.slashDamage = 1 + rank * 0.21;
-            if (rank >= 3) { b.evoBlade = true; b.slashDamage *= 1.2; }
-          }
-        },
-        {
-          id: 'sub', key: '2', icon: '棍', name: '震雷棍 · 獒甲', short: '棍 · 獒甲', color: '#dbeafe',
-          input: 'E / 被动', useTip: '被怪群或弹幕包围时按 E 旋转大风车，一边弹飞弹幕一边转移空位。',
-          ranks: [
-            { label: '旋风银铠', brief: 'E 震雷棍大风车扩大 + 最大强度 +30 减伤 +12% + 雷环' },
-            { label: '雷霆弹幕', brief: '大风车劈出 4 道天雷并弹飞一切弹幕 + 减伤再 +10%' },
-            { label: '雷棍天网阵', brief: '【超进化】大风车持续向四周喷射追踪金雷箭矢并回能', isEvo: true }
-          ],
-          apply: (rank, b, state) => {
-            b.boomRank = rank;
-            b.auraRank = Math.min(2, rank);
-            b.damageReduction = rank >= 2 ? 0.22 : rank >= 1 ? 0.12 : 0;
-            if (rank === 1 && state) { state.maxHp += 30; state.hp = Math.min(state.maxHp, state.hp + 30); }
-            if (rank >= 3) b.evoRanged = true;
-          }
-        },
-        {
-          id: 'seal', key: '3', icon: '拳', name: '震雷拳 · 震雷削', short: '拳 · 震雷', color: '#fbbf24',
-          input: 'Q / R→Q', useTip: '敌人蓄力时按 Q 霸体打断；发动 R 震雷削后 4 秒内接 Q 享重拳爆发！',
-          ranks: [
-            { label: '破天双雷', brief: 'Q 震雷拳减 CD 连劈 2 道金雷柱 + R 后 4 秒接 Q 增伤 25%' },
-            { label: '霸体天罚', brief: '3 道天雷柱 + 破招 2.0× 回血 14 + R 后接 Q 回能' },
-            { label: '九霄裁决域', brief: '【超进化】强晕雷爆 + R 后接 Q 增伤 50% + 极速充能', isEvo: true }
-          ],
-          apply: (rank, b) => {
-            b.punchRank = rank;
-            b.sealTraining = rank;
-            b.riskEnergyMult = 1 + rank * 0.18;
-            if (rank >= 3) b.evoSeal = true;
-          }
-        }
-      ],
-      fusions: {
-        primary_sub:  { id: 'primary_sub',  name: '风车劈雷斧', icon: '霆', color: '#ffe066', desc: 'E 震雷棍大风车旋转期间，自动向四周挥出穿透金雷斧芒！' },
-        primary_seal: { id: 'primary_seal', name: '雷拳九霄斩', icon: '霄', color: '#fbbf24', desc: 'Q 震雷拳轰击落地瞬间，自动触发 360° 震雷斧环形雷爆！' },
-        sub_seal:     { id: 'sub_seal',     name: '五雷轰顶网', icon: '雷', color: '#dbeafe', desc: '释放 Q 震雷拳时额外劈落 5 道连锁九霄天雷并回复 12% 能量！' }
-      }
+    tactical: {
+      id: 'tactical',
+      badge: '光影升级 · 支援',
+      title: 'ERP支援与特训 · 三选一',
+      subtitle: '神山武学、ERP支援与高危过载契约',
+      accent: '#c084fc',
+      themeClass: 'theme-tactical'
+    },
+    rescue: {
+      id: 'rescue',
+      badge: 'ERP 紧急支援',
+      title: '残血急援方案 · 三选一',
+      subtitle: '生命告急！美真与ERP紧急保命反打支援',
+      accent: '#4ade80',
+      themeClass: 'theme-rescue'
     }
   };
 
-  // Backwards-friendly alias for HUD/toast skill titles & combat tips
   const HERO_TRAINING = {
-    yanlong:  { name: '炎龙侠', element: 'fire',  weapon: '烈焰刀', side: '烈焰镖', q: '火焰拳', ult: '封魔斩', play: '在怪群边缘挥刀，按 E 投镖拉扯清远怪，Q 火焰拳打断蓄力；有晶能随时按 1/2/3 拧乾坤转轮！' },
-    fengying: { name: '风鹰侠', element: 'wood',  weapon: '风鹰剑', side: '风鹰弩', q: '风鹰腿', ult: '穿风刺', play: '移动中用 E 风鹰弩穿透敌群，Space 瞬移拉距，Q 风鹰腿追击破招；按 1/2/3 拧乾坤转轮！' },
-    heixi:    { name: '黑犀侠', element: 'water', weapon: '流星枪', side: '水甲盾', q: '狂瀑顶', ult: '狂瀑扎', play: '敌人出手前按 E 举水甲盾防反，再用流星枪贯穿与 Q 狂瀑顶破阵；按 1/2/3 拧乾坤转轮！' },
-    dihu:     { name: '地虎侠', element: 'earth', weapon: '裂地刀', side: '裂地爪', q: '裂地掌', ult: '裂地劈', play: '虎跃越过包围，按 E 裂地爪勾扯破甲，再接 Q 裂地掌震晕全场；按 1/2/3 拧乾坤转轮！' },
-    xueao:    { name: '雪獒侠', element: 'metal', weapon: '震雷斧', side: '震雷棍', q: '震雷拳', ult: '震雷削', play: '重斧压制近敌，被围按 E 震雷棍大风车弹飞弹幕，蓄力时 Q 震雷拳破招；按 1/2/3 拧转轮！' },
-    emperor:  { name: '帝皇侠', element: 'light', weapon: '极光剑', side: '五行极光盾', q: '帝皇战戟·天罚', ult: '五圣必杀·帝皇降魔歼灭斩', play: '五行主宰终极形态！Space 光影折跃贯敌，E 五行极光盾吸弹反激光，Q 战戟裂空唤五行圣枪，R 1.3 秒时停五圣锁杀！' }
+    yanlong:  { name: '炎龙侠', element: 'fire',  weapon: '烈焰刀', side: '烈焰镖', q: '火焰拳', ult: '封魔斩', play: '开启光影进化匣定型本命流派，升级凑五行共鸣与战术契约；按 1/2/3 秒选，R 可重抽！' },
+    fengying: { name: '风鹰侠', element: 'wood',  weapon: '风鹰剑', side: '风鹰弩', q: '风鹰腿', ult: '穿风刺', play: '开启光影进化匣定型风鹰流派，升级凑木火/水木共鸣；按 1/2/3 秒选，R 可重抽！' },
+    heixi:    { name: '黑犀侠', element: 'water', weapon: '流星枪', side: '水甲盾', q: '狂瀑顶', ult: '狂瀑扎', play: '开启光影进化匣定型枪盾流派，升级凑金水/水木共鸣；按 1/2/3 秒选，R 可重抽！' },
+    dihu:     { name: '地虎侠', element: 'earth', weapon: '裂地刀', side: '裂地爪', q: '裂地掌', ult: '裂地劈', play: '开启光影进化匣定型裂地流派，升级凑火土/土金共鸣；按 1/2/3 秒选，R 可重抽！' },
+    xueao:    { name: '雪獒侠', element: 'metal', weapon: '震雷斧', side: '震雷棍', q: '震雷拳', ult: '震雷削', play: '开启光影进化匣定型雷斧/雷棍流派，升级凑土金/金水共鸣；按 1/2/3 秒选，R 可重抽！' },
+    emperor:  { name: '帝皇侠', element: 'light', weapon: '极光剑', side: '五行极光盾', q: '帝皇战戟', ult: '五圣必杀', play: '五行主宰全元素亲和，极光进化匣直接超进化，升级连环觉醒多重五行共鸣！' }
   };
 
-  function getHeroWheel(heroId) {
-    return HERO_WHEELS[heroId] || HERO_WHEELS.yanlong;
+  // =========================================================================
+  // 1. 光影进化匣专属池 A：【本命流派定型】（6 英雄 × 4 张互斥等值改型卡）
+  //    每次 4 选 3 弹出，重抽可换出第 4 张新流派；选定即锁定本命流派！
+  // =========================================================================
+  const HERO_SIGNATURE_STYLES = {
+    yanlong: [
+      {
+        id: 'yl_s_blade', category: 'signature', heroId: 'yanlong', styleKey: 'blade', styleLabel: '狂刀刀芒流',
+        tag: '主武改型', name: '烈焰刀芒', icon: '🗡', color: '#ff6b3d',
+        effect: '每刀发烈焰剑气，攻速+14%且带灼烧',
+        apply(b) {
+          b.bladeArc = Math.max(b.bladeArc, 2);
+          b.slashDamage *= 1.2;
+          b.hasteMult *= 0.86;
+          b.wxFire = Math.max(b.wxFire, 1);
+        }
+      },
+      {
+        id: 'yl_s_boom', category: 'signature', heroId: 'yanlong', styleKey: 'boom', styleLabel: '双镖引爆流',
+        tag: '副武改型', name: '双镖御火', icon: '🪃', color: '#ff9440',
+        effect: 'E掷双烈焰镖，挥刀命中可引爆火环',
+        apply(b) {
+          b.boomRank = Math.max(b.boomRank, 2);
+          b.fusions.primary_sub = true;
+          b.powerMult *= 1.12;
+        }
+      },
+      {
+        id: 'yl_s_bow', category: 'signature', heroId: 'yanlong', styleKey: 'bow', styleLabel: '烈焰弓箭流',
+        tag: '远程改型', name: '烈焰弓诀', icon: '🏹', color: '#fb923c',
+        effect: '烈焰弓齐射三支追踪火矢，远程压制',
+        apply(b) {
+          b.bowRank = Math.max(b.bowRank, 2);
+          b.moveMult *= 1.08;
+          b.powerMult *= 1.1;
+        }
+      },
+      {
+        id: 'yl_s_punch', category: 'signature', heroId: 'yanlong', styleKey: 'punch', styleLabel: '炎拳封魔流',
+        tag: '破招改型', name: '炎拳破阵', icon: '👊', color: '#ef4444',
+        effect: 'Q冲拳连爆火柱并自动旋风斩，回血',
+        apply(b) {
+          b.punchRank = Math.max(b.punchRank, 2);
+          b.fusions.primary_seal = true;
+          b.fusions.sub_seal = true;
+          b.skillCdMult *= 0.88;
+        }
+      }
+    ],
+
+    fengying: [
+      {
+        id: 'fy_s_blade', category: 'signature', heroId: 'fengying', styleKey: 'blade', styleLabel: '瞬影疾剑流',
+        tag: '主武改型', name: '风鹰疾剑', icon: '⚔', color: '#36dfa0',
+        effect: '每剑发青风剑气，叠风上限提至8层',
+        apply(b) {
+          b.bladeArc = Math.max(b.bladeArc, 2);
+          b.hasteMult *= 0.86;
+          b.slashDamage *= 1.18;
+        }
+      },
+      {
+        id: 'fy_s_xbow', category: 'signature', heroId: 'fengying', styleKey: 'xbow', styleLabel: '穿风箭雨流',
+        tag: '副武改型', name: '穿风箭雨', icon: '🏹', color: '#4ade80',
+        effect: 'E风鹰弩暴增箭矢，挥剑连带射风矢',
+        apply(b) {
+          b.boomRank = Math.max(b.boomRank, 2);
+          b.fusions.primary_sub = true;
+          b.powerMult *= 1.12;
+        }
+      },
+      {
+        id: 'fy_s_ring', category: 'signature', heroId: 'fengying', styleKey: 'ring', styleLabel: '双环切割流',
+        tag: '远程改型', name: '双环疾风', icon: '💫', color: '#2dd4bf',
+        effect: '自动双银环折返切割，移速与闪避提',
+        apply(b) {
+          b.fyRingRank = Math.max(b.fyRingRank, 2);
+          b.moveMult *= 1.12;
+          b.dashCdMult *= 0.84;
+        }
+      },
+      {
+        id: 'fy_s_kick', category: 'signature', heroId: 'fengying', styleKey: 'kick', styleLabel: '腿影风暴流',
+        tag: '破招改型', name: '腿影岚斩', icon: '🌪', color: '#22c55e',
+        effect: 'Q瞬踢多段破招，落地掀岚风斩箭幕',
+        apply(b) {
+          b.punchRank = Math.max(b.punchRank, 2);
+          b.fusions.primary_seal = true;
+          b.fusions.sub_seal = true;
+          b.skillCdMult *= 0.88;
+        }
+      }
+    ],
+
+    heixi: [
+      {
+        id: 'hx_s_lance', category: 'signature', heroId: 'heixi', styleKey: 'lance', styleLabel: '狂瀑重枪流',
+        tag: '主武改型', name: '流星贯枪', icon: '🔱', color: '#42b8ff',
+        effect: '枪幅大增每刺发浪芒，贯穿破甲压制',
+        apply(b) {
+          b.bladeArc = Math.max(b.bladeArc, 2);
+          b.slashDamage *= 1.22;
+          b.areaMult *= 1.12;
+        }
+      },
+      {
+        id: 'hx_s_guard', category: 'signature', heroId: 'heixi', styleKey: 'guard', styleLabel: '水甲反击流',
+        tag: '副武改型', name: '水甲反涌', icon: '🛡', color: '#0ea5e9',
+        effect: 'E水甲盾反回血并掀狂瀑浪，获水盾',
+        apply(b) {
+          b.boomRank = Math.max(b.boomRank, 2);
+          b.waterShield = Math.max(b.waterShield, 2);
+          b.fusions.primary_sub = true;
+        }
+      },
+      {
+        id: 'hx_s_aura', category: 'signature', heroId: 'heixi', styleKey: 'aura', styleLabel: '镜水护域流',
+        tag: '防御改型', name: '水甲护域', icon: '🌊', color: '#22d3ee',
+        effect: '周身常驻减速激流环，厚盾减伤+10%',
+        apply(b) {
+          b.auraRank = Math.max(b.auraRank, 2);
+          b.waterShield = Math.max(b.waterShield, 2);
+          b.damageReduction = Math.min(0.68, b.damageReduction + 0.10);
+        }
+      },
+      {
+        id: 'hx_s_ram', category: 'signature', heroId: 'heixi', styleKey: 'ram', styleLabel: '狂瀑冲锋流',
+        tag: '破招改型', name: '狂瀑潮涌', icon: '🌊', color: '#38bdf8',
+        effect: 'Q霸体狂瀑冲锋爆水柱，接潮汐环斩',
+        apply(b) {
+          b.punchRank = Math.max(b.punchRank, 2);
+          b.fusions.primary_seal = true;
+          b.fusions.sub_seal = true;
+          b.skillCdMult *= 0.88;
+        }
+      }
+    ],
+
+    dihu: [
+      {
+        id: 'dh_s_blade', category: 'signature', heroId: 'dihu', styleKey: 'blade', styleLabel: '裂地刀罡流',
+        tag: '主武改型', name: '裂地刀罡', icon: '⚔', color: '#f5a623',
+        effect: '每刀带岩裂刀罡，尾刀引爆全场地裂纹',
+        apply(b) {
+          b.bladeArc = Math.max(b.bladeArc, 2);
+          b.earthQuake = Math.max(b.earthQuake, 1);
+          b.slashDamage *= 1.2;
+        }
+      },
+      {
+        id: 'dh_s_claw', category: 'signature', heroId: 'dihu', styleKey: 'claw', styleLabel: '狂爪聚怪流',
+        tag: '副武改型', name: '裂地狂爪', icon: '🐾', color: '#fb923c',
+        effect: 'E巨幅X爪聚怪破甲留地裂，强化普攻',
+        apply(b) {
+          b.boomRank = Math.max(b.boomRank, 2);
+          b.fusions.primary_sub = true;
+          b.bonusCrit += 0.12;
+        }
+      },
+      {
+        id: 'dh_s_leap', category: 'signature', heroId: 'dihu', styleKey: 'leap', styleLabel: '虎跃岩雨流',
+        tag: '机动改型', name: '虎跃崩山', icon: '🐯', color: '#f97316',
+        effect: '虎跃下砸留地裂，击杀返CD-24%',
+        apply(b) {
+          b.dashCdMult *= 0.76;
+          b.earthQuake = Math.max(b.earthQuake, 2);
+          b.fusions.sub_seal = true;
+        }
+      },
+      {
+        id: 'dh_s_palm', category: 'signature', heroId: 'dihu', styleKey: 'palm', styleLabel: '怒掌震地流',
+        tag: '破招改型', name: '怒掌地裂', icon: '⛰', color: '#eab308',
+        effect: 'Q裂地掌连发岩刺并引爆全场所有地裂纹',
+        apply(b) {
+          b.punchRank = Math.max(b.punchRank, 2);
+          b.fusions.primary_seal = true;
+          b.areaMult *= 1.16;
+        }
+      }
+    ],
+
+    xueao: [
+      {
+        id: 'xa_s_axe', category: 'signature', heroId: 'xueao', styleKey: 'axe', styleLabel: '震雷霸斧流',
+        tag: '主武改型', name: '震雷霸斧', icon: '🪓', color: '#ffe066',
+        effect: '重斧挂感电易伤30%，3段引爆天雷',
+        apply(b) {
+          b.bladeArc = Math.max(b.bladeArc, 2);
+          b.metalThunder = Math.max(b.metalThunder, 1);
+          b.slashDamage *= 1.22;
+        }
+      },
+      {
+        id: 'xa_s_staff', category: 'signature', heroId: 'xueao', styleKey: 'staff', styleLabel: '锁链雷斧流',
+        tag: '副武改型', name: '锁链雷斧', icon: '🪓', color: '#e2e8f0',
+        effect: 'E震雷棍清弹，双锁链雷斧拉扯聚怪',
+        apply(b) {
+          b.boomRank = Math.max(b.boomRank, 2);
+          b.fusions.primary_sub = true;
+          b.powerMult *= 1.12;
+        }
+      },
+      {
+        id: 'xa_s_domain', category: 'signature', heroId: 'xueao', styleKey: 'domain', styleLabel: '金影雷域流',
+        tag: '领域改型', name: '震雷威压', icon: '⚡', color: '#bae6fd',
+        effect: '周身金影雷环持续轰击，暴击引天雷',
+        apply(b) {
+          b.auraRank = Math.max(b.auraRank, 2);
+          b.metalThunder = Math.max(b.metalThunder, 2);
+          b.fusions.sub_seal = true;
+        }
+      },
+      {
+        id: 'xa_s_fist', category: 'signature', heroId: 'xueao', styleKey: 'fist', styleLabel: '九霄雷拳流',
+        tag: '破招改型', name: '九霄雷拳', icon: '⚡', color: '#facc15',
+        effect: 'Q短蓄霸体震雷拳，引爆感电强控破招',
+        apply(b) {
+          b.punchRank = Math.max(b.punchRank, 2);
+          b.fusions.primary_seal = true;
+          b.skillCdMult *= 0.86;
+        }
+      }
+    ],
+
+    emperor: [
+      {
+        id: 'em_s_sword', category: 'signature', heroId: 'emperor', styleKey: 'sword', styleLabel: '极光剑域流',
+        tag: '主武改型', name: '极光剑域', icon: '☀', color: '#fff08a',
+        effect: '每剑发三路五行剑芒，攻速伤害大增',
+        apply(b) {
+          b.bladeArc = Math.max(b.bladeArc, 2);
+          b.hasteMult *= 0.85;
+          b.slashDamage *= 1.22;
+        }
+      },
+      {
+        id: 'em_s_shield', category: 'signature', heroId: 'emperor', styleKey: 'shield', styleLabel: '太极光盾流',
+        tag: '副武改型', name: '太极光盾', icon: '🛡', color: '#fde68a',
+        effect: 'E极光盾强化弹反激光，获再生水盾',
+        apply(b) {
+          b.boomRank = Math.max(b.boomRank, 2);
+          b.waterShield = Math.max(b.waterShield, 2);
+          b.fusions.primary_sub = true;
+        }
+      },
+      {
+        id: 'em_s_arrow', category: 'signature', heroId: 'emperor', styleKey: 'arrow', styleLabel: '五圣神矢流',
+        tag: '远程改型', name: '五圣神矢', icon: '🏹', color: '#fcd34d',
+        effect: '自动齐射五行追踪光矢，周身极光环',
+        apply(b) {
+          b.bowRank = Math.max(b.bowRank, 2);
+          b.auraRank = Math.max(b.auraRank, 2);
+        }
+      },
+      {
+        id: 'em_s_halberd', category: 'signature', heroId: 'emperor', styleKey: 'halberd', styleLabel: '战戟天罚流',
+        tag: '破招改型', name: '帝皇天罚', icon: '⚡', color: '#fef08a',
+        effect: 'Q战戟裂空范围大增，连携全屏天雷斩',
+        apply(b) {
+          b.punchRank = Math.max(b.punchRank, 2);
+          b.fusions.primary_seal = true;
+          b.fusions.sub_seal = true;
+          b.skillCdMult *= 0.86;
+        }
+      }
+    ]
+  };
+
+  // =========================================================================
+  // 2. 光影进化匣专属池 B：【本命终极质变】（第 2 次及以后开匣，6 选 3 等值超进化）
+  //    全部取材原作乾坤腰带（左轮必杀/右轮兵器/中央太极阵）与光影共通技（禅定印/瞬移）
+  // =========================================================================
+  const SIGNATURE_EVOLUTIONS = [
+    {
+      id: 'evo_blade_supreme', category: 'signature_evo', isEvolution: true, maxRank: 1,
+      tag: '右轮极兵', name: '右轮极兵', icon: '☀', color: '#facc15',
+      effect: '终极双倍刀芒，三段爆发360°震荡环',
+      apply(b) {
+        b.bladeArc = Math.max(b.bladeArc, 3);
+        b.evoBlade = true;
+        b.powerMult *= 1.18;
+        b.primaryEvo = b.primaryEvo || 'primary';
+      }
+    },
+    {
+      id: 'evo_ranged_barrage', category: 'signature_evo', isEvolution: true, maxRank: 1,
+      tag: '影石连发', name: '影石连发', icon: '☄', color: '#fb923c',
+      effect: '巨型投射爆裂追踪弹幕，全伤+15%',
+      apply(b) {
+        b.boomRank = Math.max(b.boomRank, 3);
+        b.bowRank = Math.max(b.bowRank, 2);
+        b.evoRanged = true;
+        b.powerMult *= 1.15;
+        b.primaryEvo = b.primaryEvo || 'sub';
+      }
+    },
+    {
+      id: 'evo_fortress_aegis', category: 'signature_evo', isEvolution: true, maxRank: 1,
+      tag: '光影护体', name: '光影护体', icon: '🛡', color: '#38bdf8',
+      effect: '护盾冷却减半，盾破刷新回血并反击',
+      apply(b) {
+        b.waterShield = Math.max(b.waterShield, 3);
+        b.evoFortress = true;
+        b.damageReduction = Math.min(0.68, b.damageReduction + 0.1);
+        b.primaryEvo = b.primaryEvo || 'fortress';
+      }
+    },
+    {
+      id: 'evo_seal_judgment', category: 'signature_evo', isEvolution: true, maxRank: 1,
+      tag: '左轮必杀', name: '左轮必杀', icon: '💥', color: '#f43f5e',
+      effect: 'R后Q增伤50%回能，范围冷却强化',
+      apply(b) {
+        b.punchRank = Math.max(b.punchRank, 3);
+        b.sealTraining = 3;
+        b.evoSeal = true;
+        b.areaMult *= 1.18;
+        b.skillCdMult *= 0.86;
+        b.primaryEvo = b.primaryEvo || 'seal';
+      }
+    },
+    {
+      id: 'evo_taiji_seal', category: 'signature_evo', isEvolution: true, maxRank: 1,
+      tag: '太极封魔', name: '太极封魔', icon: '☯', color: '#fde047',
+      effect: '击杀减E/Q冷却并回能，暴伤+35%',
+      apply(b) {
+        b.killCdRefund = (b.killCdRefund || 0) + 0.35;
+        b.killEnergy = (b.killEnergy || 0) + 4;
+        b.critMultBonus = (b.critMultBonus || 0) + 0.35;
+        b.powerMult *= 1.12;
+        b.primaryEvo = b.primaryEvo || 'seal';
+      }
+    },
+    {
+      id: 'evo_zen_flash', category: 'signature_evo', isEvolution: true, maxRank: 1,
+      tag: '禅定瞬影', name: '禅定瞬影', icon: '✨', color: '#67e8f9',
+      effect: '闪避爆禅定光环清弹幕，连击越打越猛',
+      apply(b) {
+        b.dashNova = (b.dashNova || 0) + 1;
+        b.comboFury = (b.comboFury || 0) + 1;
+        b.dashCdMult *= 0.84;
+        b.primaryEvo = b.primaryEvo || 'primary';
+      }
+    }
+  ];
+
+  // =========================================================================
+  // 3. 普通升级池 A：【五行光影石 & 五村血脉 & 双行共鸣】
+  //    原作五颗光影石（火/木/水/土/金）+ 五行村血脉觉醒（消费新战斗钩子）
+  // =========================================================================
+  const WUXING_CORES = [
+    {
+      id: 'core_fire', category: 'wuxing', element: 'fire', maxRank: 2,
+      tag: '光影石', name: '火影晶石', icon: '🔥', color: '#ff6238',
+      effect: '尾刀留灼烧火圈，全伤害+12%',
+      apply(b) {
+        b.wxFire = Math.min(3, (b.wxFire || 0) + 1);
+        b.powerMult *= 1.12;
+      }
+    },
+    {
+      id: 'core_wood', category: 'wuxing', element: 'wood', maxRank: 2,
+      tag: '光影石', name: '木影晶石', icon: '🍃', color: '#36dfa0',
+      effect: '移速吸晶提升，冲刺齐射青风刃',
+      apply(b) {
+        b.woodWind = Math.min(3, (b.woodWind || 0) + 1);
+      }
+    },
+    {
+      id: 'core_water', category: 'wuxing', element: 'water', maxRank: 2,
+      tag: '光影石', name: '水影晶石', icon: '💧', color: '#42b8ff',
+      effect: '获循环再生水盾，受击震退缓敌',
+      apply(b) {
+        b.waterShield = Math.min(3, (b.waterShield || 0) + 1);
+      }
+    },
+    {
+      id: 'core_earth', category: 'wuxing', element: 'earth', maxRank: 2,
+      tag: '光影石', name: '土影晶石', icon: '🪨', color: '#f5a623',
+      effect: '尾刀与Q震地聚怪，岩裂重击敌',
+      apply(b) {
+        b.earthQuake = Math.min(3, (b.earthQuake || 0) + 1);
+      }
+    },
+    {
+      id: 'core_metal', category: 'wuxing', element: 'metal', maxRank: 2,
+      tag: '光影石', name: '金影晶石', icon: '⚡', color: '#ffe066',
+      effect: '暴击率大增，每次暴击引连锁雷',
+      apply(b) {
+        b.metalThunder = Math.min(3, (b.metalThunder || 0) + 1);
+      }
+    },
+    {
+      id: 'core_fire_blood', category: 'wuxing', element: 'fire', maxRank: 2,
+      tag: '五村血脉', name: '火村血脉', icon: '🔥', color: '#fb7185',
+      effect: '连击每10层增伤提暴，附火影之力',
+      apply(b) {
+        b.wxFire = Math.max(1, b.wxFire || 0);
+        b.comboFury = (b.comboFury || 0) + 1;
+        b.powerMult *= 1.08;
+      }
+    },
+    {
+      id: 'core_wood_blood', category: 'wuxing', element: 'wood', maxRank: 2,
+      tag: '五村血脉', name: '木村血脉', icon: '🍃', color: '#34d399',
+      effect: '闪避爆青风清弹幕，移速与瞬步提升',
+      apply(b) {
+        b.woodWind = Math.max(1, b.woodWind || 0);
+        b.dashNova = (b.dashNova || 0) + 1;
+        b.moveMult *= 1.08;
+      }
+    },
+    {
+      id: 'core_water_blood', category: 'wuxing', element: 'water', maxRank: 2,
+      tag: '五村血脉', name: '水村血脉', icon: '💧', color: '#38bdf8',
+      effect: '受击反震怒涛伤敌，获水盾减伤+6%',
+      apply(b) {
+        b.waterShield = Math.max(1, b.waterShield || 0);
+        b.thornsBlast = (b.thornsBlast || 0) + 1;
+        b.damageReduction = Math.min(0.68, b.damageReduction + 0.06);
+      }
+    },
+    {
+      id: 'core_earth_blood', category: 'wuxing', element: 'earth', maxRank: 2,
+      tag: '五村血脉', name: '土村血脉', icon: '🪨', color: '#fbbf24',
+      effect: '血量越低全伤害越高，震地范围扩大',
+      apply(b) {
+        b.earthQuake = Math.max(1, b.earthQuake || 0);
+        b.lowHpFury = (b.lowHpFury || 0) + 1;
+        b.areaMult *= 1.10;
+      }
+    },
+    {
+      id: 'core_metal_blood', category: 'wuxing', element: 'metal', maxRank: 2,
+      tag: '五村血脉', name: '金村血脉', icon: '⚡', color: '#fde047',
+      effect: '暴击+12%暴伤+40%，附金影之力',
+      apply(b) {
+        b.metalThunder = Math.max(1, b.metalThunder || 0);
+        b.bonusCrit += 0.12;
+        b.critMultBonus = (b.critMultBonus || 0) + 0.40;
+      }
+    }
+  ];
+
+  const WUXING_RESONANCES = [
+    {
+      id: 'res_wood_fire', category: 'wuxing', isResonance: true, maxRank: 1,
+      resonanceKey: 'resWoodFire', requires: ['wood', 'fire'], cycleLabel: '木生火',
+      tag: '双行共鸣', name: '风助炎威', icon: '🔥', color: '#ff8a3d',
+      effect: '风刃附灼烧，冲刺沿途留烈焰火道',
+      apply(b) {
+        b.resWoodFire = true;
+        b.woodWind = Math.max(b.woodWind, 1);
+        b.wxFire = Math.max(b.wxFire, 1);
+      }
+    },
+    {
+      id: 'res_fire_earth', category: 'wuxing', isResonance: true, maxRank: 1,
+      resonanceKey: 'resFireEarth', requires: ['fire', 'earth'], cycleLabel: '火生土',
+      tag: '双行共鸣', name: '炎熔厚土', icon: '🌋', color: '#ff6b35',
+      effect: '地裂喷烈焰回能10，火焰拳巨化',
+      apply(b) {
+        b.resFireEarth = true;
+        b.wxFire = Math.max(b.wxFire, 1);
+        b.earthQuake = Math.max(b.earthQuake, 1);
+      }
+    },
+    {
+      id: 'res_earth_metal', category: 'wuxing', isResonance: true, maxRank: 1,
+      resonanceKey: 'resEarthMetal', requires: ['earth', 'metal'], cycleLabel: '土生金',
+      tag: '双行共鸣', name: '厚土生金', icon: '⚡', color: '#fbbf24',
+      effect: '每次震地引4跳落雷，连锁破敌阵',
+      apply(b) {
+        b.resEarthMetal = true;
+        b.earthQuake = Math.max(b.earthQuake, 1);
+        b.metalThunder = Math.max(b.metalThunder, 1);
+      }
+    },
+    {
+      id: 'res_metal_water', category: 'wuxing', isResonance: true, maxRank: 1,
+      resonanceKey: 'resMetalWater', requires: ['metal', 'water'], cycleLabel: '金生水',
+      tag: '双行共鸣', name: '金雷激瀑', icon: '⛈', color: '#38bdf8',
+      effect: '水盾冷却减半，受击刷新轰5跳雷',
+      apply(b) {
+        b.resMetalWater = true;
+        b.metalThunder = Math.max(b.metalThunder, 1);
+        b.waterShield = Math.max(b.waterShield, 1);
+      }
+    },
+    {
+      id: 'res_water_wood', category: 'wuxing', isResonance: true, maxRank: 1,
+      resonanceKey: 'resWaterWood', requires: ['water', 'wood'], cycleLabel: '水生木',
+      tag: '双行共鸣', name: '水润风行', icon: '🌿', color: '#2dd4bf',
+      effect: '疾风冲刺与水盾反击回复6点生命',
+      apply(b) {
+        b.resWaterWood = true;
+        b.waterShield = Math.max(b.waterShield, 1);
+        b.woodWind = Math.max(b.woodWind, 1);
+      }
+    }
+  ];
+
+  // =========================================================================
+  // 4. 普通升级池 B：【ERP 支援 & 神山武学 & 过载契约】与【ERP 紧急支援】
+  // =========================================================================
+  const RESCUE_CARDS = [
+    {
+      id: 'tac_rescue_heal', category: 'rescue', isRescue: true, maxRank: 2,
+      tag: 'ERP急援', name: '美真急援', icon: '💚', color: '#22c55e',
+      effect: '立刻回血50%并+30上限，减伤8%',
+      apply(b, state) {
+        b.damageReduction = Math.min(0.68, b.damageReduction + 0.08);
+        if (state && typeof state.maxHp === 'number') {
+          state.maxHp += 30;
+          state.hp = Math.min(state.maxHp, (state.hp || 0) + Math.round(state.maxHp * 0.50));
+        }
+      }
+    },
+    {
+      id: 'tac_rescue_wall', category: 'rescue', isRescue: true, maxRank: 2,
+      tag: 'ERP急援', name: '光影护甲', icon: '🛡', color: '#10b981',
+      effect: '回血35%获循环水盾，全减伤+14%',
+      apply(b, state) {
+        b.damageReduction = Math.min(0.68, b.damageReduction + 0.14);
+        b.waterShield = Math.max(b.waterShield, 1);
+        b.riskShieldBonus += 24;
+        if (state && typeof state.maxHp === 'number') {
+          state.hp = Math.min(state.maxHp, (state.hp || 0) + Math.round(state.maxHp * 0.35));
+        }
+      }
+    },
+    {
+      id: 'tac_rescue_counter', category: 'rescue', isRescue: true, maxRank: 2,
+      tag: '绝境反打', name: '意念爆发', icon: '🔥', color: '#34d399',
+      effect: '回血30%直充必杀满能，全伤+18%',
+      apply(b, state) {
+        b.powerMult *= 1.18;
+        if (state && typeof state.maxHp === 'number') {
+          state.hp = Math.min(state.maxHp, (state.hp || 0) + Math.round(state.maxHp * 0.30));
+        }
+        if (state && typeof state.energy === 'number') {
+          state.energy = state.maxEnergy || 100;
+        }
+      }
+    },
+    {
+      id: 'tac_rescue_evade', category: 'rescue', isRescue: true, maxRank: 2,
+      tag: '绝境脱困', name: '瞬移脱险', icon: '💨', color: '#2dd4bf',
+      effect: '回血35%提速16%，闪避冷缩30%',
+      apply(b, state) {
+        b.dashCdMult *= 0.70;
+        b.moveMult *= 1.16;
+        if (state && typeof state.maxHp === 'number') {
+          state.hp = Math.min(state.maxHp, (state.hp || 0) + Math.round(state.maxHp * 0.35));
+        }
+      }
+    },
+    {
+      id: 'tac_rescue_drain', category: 'rescue', isRescue: true, maxRank: 2,
+      tag: '幸福补给', name: '饺子回元', icon: '🥟', color: '#4ade80',
+      effect: '立刻回血30%，击杀异能兽回复生命',
+      apply(b, state) {
+        b.killHeal = (b.killHeal || 0) + 2;
+        if (state && typeof state.maxHp === 'number') {
+          state.hp = Math.min(state.maxHp, (state.hp || 0) + Math.round(state.maxHp * 0.30));
+        }
+      }
+    },
+    {
+      id: 'tac_rescue_thorns', category: 'rescue', isRescue: true, maxRank: 2,
+      tag: '绝境反打', name: '反震铠甲', icon: '⚡', color: '#86efac',
+      effect: '回血30%减伤10%，反震且残血增伤',
+      apply(b, state) {
+        b.damageReduction = Math.min(0.68, b.damageReduction + 0.10);
+        b.thornsBlast = (b.thornsBlast || 0) + 1;
+        b.lowHpFury = (b.lowHpFury || 0) + 1;
+        if (state && typeof state.maxHp === 'number') {
+          state.hp = Math.min(state.maxHp, (state.hp || 0) + Math.round(state.maxHp * 0.30));
+        }
+      }
+    }
+  ];
+
+  const TACTICAL_CARDS = [
+    // 高收益过载/暗影契约（取材原作：强行合体、卫星过载、魔灵石汲能、血脉透支、黑域压迫等）
+    {
+      id: 'tac_risk_glass', category: 'tactical', isRisk: true, maxRank: 1,
+      tag: '过载契约', name: '强行合体', icon: '🔥', color: '#f43f5e',
+      effect: '全伤害+42%，但受击伤害+25%',
+      apply(b) {
+        b.riskDmgMult *= 1.42;
+        b.riskTakenMult *= 1.25;
+      }
+    },
+    {
+      id: 'tac_risk_haste', category: 'tactical', isRisk: true, maxRank: 1,
+      tag: '过载契约', name: '卫星过载', icon: '📡', color: '#fb7185',
+      effect: '攻速冷却+24%，但敌移速+18%',
+      apply(b) {
+        b.riskHasteMult *= 0.76;
+        b.riskCdMult *= 0.76;
+        b.riskEnemySpeedMult *= 1.18;
+      }
+    },
+    {
+      id: 'tac_risk_greed', category: 'tactical', isRisk: true, maxRank: 1,
+      tag: '暗影契约', name: '魔石汲能', icon: '💎', color: '#e879f9',
+      effect: '经验回能+40%，但受击伤害+18%',
+      apply(b) {
+        b.riskXpMult *= 1.40;
+        b.riskEnergyMult *= 1.40;
+        b.riskTakenMult *= 1.18;
+      }
+    },
+    {
+      id: 'tac_risk_crit', category: 'tactical', isRisk: true, maxRank: 1,
+      tag: '过载契约', name: '血脉透支', icon: '⚡', color: '#f97316',
+      effect: '暴击+28%提速18%，上限-15%',
+      apply(b, state) {
+        b.riskCritBonus += 0.28;
+        b.riskMoveMult *= 1.18;
+        if (state && typeof state.maxHp === 'number') {
+          state.maxHp = Math.max(60, Math.round(state.maxHp * 0.85));
+          state.hp = Math.min(state.maxHp, state.hp || state.maxHp);
+        }
+      }
+    },
+    {
+      id: 'tac_risk_fury', category: 'tactical', isRisk: true, maxRank: 1,
+      tag: '暗影契约', name: '黑域战意', icon: '🌑', color: '#ef4444',
+      effect: '残血最高+65%全伤，但受击+15%',
+      apply(b) {
+        b.lowHpFury = (b.lowHpFury || 0) + 1.5;
+        b.riskTakenMult *= 1.15;
+      }
+    },
+    {
+      id: 'tac_risk_critdmg', category: 'tactical', isRisk: true, maxRank: 1,
+      tag: '暗影契约', name: '暗影破甲', icon: '⚔', color: '#f43f5e',
+      effect: '暴伤+75%暴+12%，受击+18%',
+      apply(b) {
+        b.critMultBonus = (b.critMultBonus || 0) + 0.75;
+        b.riskCritBonus += 0.12;
+        b.riskTakenMult *= 1.18;
+      }
+    },
+    {
+      id: 'tac_risk_kill', category: 'tactical', isRisk: true, maxRank: 1,
+      tag: '过载契约', name: '以战养战', icon: '🌀', color: '#fb923c',
+      effect: '击杀减技能CD回能，敌移速+15%',
+      apply(b) {
+        b.killCdRefund = (b.killCdRefund || 0) + 0.45;
+        b.killEnergy = (b.killEnergy || 0) + 5;
+        b.riskEnemySpeedMult *= 1.15;
+      }
+    },
+    {
+      id: 'tac_risk_thorns', category: 'tactical', isRisk: true, maxRank: 1,
+      tag: '过载契约', name: '以伤换伤', icon: '💥', color: '#f59e0b',
+      effect: '受击强力反震伤+25%，受击+15%',
+      apply(b) {
+        b.thornsBlast = (b.thornsBlast || 0) + 2;
+        b.riskDmgMult *= 1.25;
+        b.riskTakenMult *= 1.15;
+      }
+    },
+
+    // 稳健 ERP 支援与神山老人武学（零副作用，与过载契约同台竞争）
+    {
+      id: 'tac_energy', category: 'tactical', maxRank: 2,
+      tag: 'ERP支援', name: '太阳充能', icon: '☀', color: '#38bdf8',
+      effect: '回能+30%冷却-15%，直充40能',
+      apply(b, state) {
+        b.riskEnergyMult *= 1.30;
+        b.skillCdMult *= 0.85;
+        if (state && typeof state.energy === 'number') {
+          state.energy = Math.min(state.maxEnergy || 100, state.energy + 40);
+        }
+      }
+    },
+    {
+      id: 'tac_tempo', category: 'tactical', maxRank: 2,
+      tag: '神山武学', name: '神山步法', icon: '💨', color: '#a78bfa',
+      effect: '提速16%闪避冷缩24%，攻速+8%',
+      apply(b) {
+        b.moveMult *= 1.16;
+        b.dashCdMult *= 0.76;
+        b.hasteMult *= 0.92;
+      }
+    },
+    {
+      id: 'tac_armor', category: 'tactical', maxRank: 2,
+      tag: 'ERP支援', name: '铠甲检修', icon: '🔧', color: '#60a5fa',
+      effect: '生命上限+35回血35，减伤+10%',
+      apply(b, state) {
+        b.damageReduction = Math.min(0.68, b.damageReduction + 0.10);
+        if (state && typeof state.maxHp === 'number') {
+          state.maxHp += 35;
+          state.hp = Math.min(state.maxHp, (state.hp || 0) + 35);
+        }
+      }
+    },
+    {
+      id: 'tac_strike', category: 'tactical', maxRank: 2,
+      tag: '神山武学', name: '神山南拳', icon: '👊', color: '#c084fc',
+      effect: '全伤+22%范围+16%，暴击+8%',
+      apply(b) {
+        b.powerMult *= 1.22;
+        b.areaMult *= 1.16;
+        b.bonusCrit += 0.08;
+      }
+    },
+    {
+      id: 'tac_wuxing_fist', category: 'tactical', maxRank: 2,
+      tag: '神山武学', name: '五行拳意', icon: '☯', color: '#facc15',
+      effect: '连击每10层增伤提暴，攻速+10%',
+      apply(b) {
+        b.comboFury = (b.comboFury || 0) + 1;
+        b.hasteMult *= 0.90;
+      }
+    },
+    {
+      id: 'tac_quiet_breath', category: 'tactical', maxRank: 2,
+      tag: '神山武学', name: '静心屏气', icon: '🧘', color: '#34d399',
+      effect: '击杀异能兽回血，减伤+8%上限+20',
+      apply(b, state) {
+        b.killHeal = (b.killHeal || 0) + 1.5;
+        b.damageReduction = Math.min(0.68, b.damageReduction + 0.08);
+        if (state && typeof state.maxHp === 'number') {
+          state.maxHp += 20;
+          state.hp = Math.min(state.maxHp, (state.hp || 0) + 20);
+        }
+      }
+    },
+    {
+      id: 'tac_zen_dash', category: 'tactical', maxRank: 2,
+      tag: '共通光技', name: '禅定瞬步', icon: '✨', color: '#67e8f9',
+      effect: '闪避爆光环清弹幕，闪避冷缩18%',
+      apply(b) {
+        b.dashNova = (b.dashNova || 0) + 1;
+        b.dashCdMult *= 0.82;
+      }
+    },
+    {
+      id: 'tac_garu_tune', category: 'tactical', maxRank: 2,
+      tag: 'ERP支援', name: '加鲁调校', icon: '⚙', color: '#93c5fd',
+      effect: '击杀回能并缩减E/Q技能冷却',
+      apply(b) {
+        b.killEnergy = (b.killEnergy || 0) + 3.5;
+        b.killCdRefund = (b.killCdRefund || 0) + 0.25;
+      }
+    },
+    {
+      id: 'tac_seal_focus', category: 'tactical', maxRank: 2,
+      tag: '光影武学', name: '封印专精', icon: '🎯', color: '#f472b6',
+      effect: '暴伤+45%暴击+10%范围+12%',
+      apply(b) {
+        b.critMultBonus = (b.critMultBonus || 0) + 0.45;
+        b.bonusCrit += 0.10;
+        b.areaMult *= 1.12;
+      }
+    },
+    {
+      id: 'tac_magnet', category: 'tactical', maxRank: 2,
+      tag: 'ERP支援', name: '光影磁场', icon: '🧲', color: '#2dd4bf',
+      effect: '晶石大吸附，移速+10%经验+20%',
+      apply(b) {
+        b.magnetBonus = (b.magnetBonus || 0) + 3.2;
+        b.moveMult *= 1.10;
+        b.riskXpMult *= 1.20;
+      }
+    }
+  ];
+
+  // Build flat catalog & lookup map
+  const ALL_CARDS = [];
+  for (const hKey of Object.keys(HERO_SIGNATURE_STYLES)) {
+    for (const c of HERO_SIGNATURE_STYLES[hKey]) ALL_CARDS.push(c);
   }
+  for (const c of SIGNATURE_EVOLUTIONS) ALL_CARDS.push(c);
+  for (const c of WUXING_CORES) ALL_CARDS.push(c);
+  for (const c of WUXING_RESONANCES) ALL_CARDS.push(c);
+  for (const c of RESCUE_CARDS) ALL_CARDS.push(c);
+  for (const c of TACTICAL_CARDS) ALL_CARDS.push(c);
+
+  const CARD_BY_ID = {};
+  for (const c of ALL_CARDS) CARD_BY_ID[c.id] = c;
 
   function createEmptyBuild() {
     return {
-      // Qiankun Belt Wheel (3 tracks × 3 ranks + Dual-Track Lv.2 Fusions)
+      // Plan A Equal-Value Category Roguelite State
+      signatureStyle: null,    // null | styleKey (locked on 1st Evo Box)
+      signatureStyleLabel: '',
+      signatureEvoCount: 0,
+      levelPickCount: 0,       // tracks standard level-ups for Wuxing <-> Tactical alternation
+      rerollsLeft: MAX_REROLLS,
+      rerollsMax: MAX_REROLLS,
+      totalPicks: 0,
+      pickedCards: [],
+      recentOfferedIds: [],
+      elements: {},
+      resonances: {},
+
+      // Legacy compatibility fields consumed by game.js / combat-system.js
       wheelRanks: { primary: 0, sub: 0, seal: 0 },
       fusions: { primary_sub: false, primary_seal: false, sub_seal: false },
       primaryEvo: null,
       charges: 0,
       maxCharges: 3,
       totalChargesSpent: 0,
-
-      // Unified combat property flags consumed by game.js & combat-system.js
       ranks: {},
+
       unlockedE: true,
       unlockedQ: true,
       powerMult: 1,
@@ -376,140 +935,434 @@
       moveMult: 1,
       dashCdMult: 1,
       skillCdMult: 1,
-      sealTraining: 0
+      sealTraining: 0,
+      // New combat hooks consumed by game.js & combat-system.js
+      killHeal: 0,
+      killEnergy: 0,
+      killCdRefund: 0,
+      thornsBlast: 0,
+      dashNova: 0,
+      comboFury: 0,
+      lowHpFury: 0,
+      critMultBonus: 0,
+      magnetBonus: 0
     };
   }
 
-  function addWheelCharge(build, amount = 1) {
-    if (!build) return { added: 0, overflow: amount };
-    const before = build.charges || 0;
-    const cap = build.maxCharges || 3;
-    const next = Math.min(cap, before + amount);
-    build.charges = next;
-    return { added: next - before, overflow: Math.max(0, before + amount - cap) };
+  function getHeroSignatureStyles(heroId) {
+    return HERO_SIGNATURE_STYLES[heroId] || HERO_SIGNATURE_STYLES.yanlong;
   }
 
-  function canUpgradeTrack(build, trackId) {
-    if (!build || !build.wheelRanks) return false;
-    if ((build.charges || 0) <= 0) return false;
-    const cur = build.wheelRanks[trackId] || 0;
-    return cur < 3;
-  }
-
-  function hasAnyUpgradableTrack(build) {
-    if (!build || !build.wheelRanks) return false;
-    return build.wheelRanks.primary < 3 || build.wheelRanks.sub < 3 || build.wheelRanks.seal < 3;
-  }
-
-  function upgradeTrack(heroId, trackId, build, state) {
-    const wheel = getHeroWheel(heroId);
-    const track = wheel.tracks.find(t => t.id === trackId);
-    if (!track || !canUpgradeTrack(build, trackId)) return { ok: false };
-
-    const newRank = (build.wheelRanks[trackId] || 0) + 1;
-    build.wheelRanks[trackId] = newRank;
-    build.charges = Math.max(0, (build.charges || 0) - 1);
-    build.totalChargesSpent = (build.totalChargesSpent || 0) + 1;
-    build.ranks[trackId] = newRank;
-
-    track.apply(newRank, build, state);
-
-    const isEvolution = newRank === 3;
-    if (isEvolution && !build.primaryEvo) build.primaryEvo = trackId;
-
-    // Check newly unlocked Dual-Track Lv.2 Skill Combo Fusions!
-    const newlyUnlockedFusions = [];
-    const r = build.wheelRanks;
-    const checks = [
-      ['primary_sub',  r.primary >= 2 && r.sub >= 2],
-      ['primary_seal', r.primary >= 2 && r.seal >= 2],
-      ['sub_seal',     r.sub >= 2 && r.seal >= 2]
-    ];
-    for (const [fKey, met] of checks) {
-      if (met && !build.fusions[fKey]) {
-        build.fusions[fKey] = true;
-        if (wheel.fusions[fKey]) newlyUnlockedFusions.push(wheel.fusions[fKey]);
-      }
+  function getOwnedElements(heroId, build) {
+    const set = new Set();
+    const innate = HERO_INNATE_ELEMENT[heroId] || 'fire';
+    if (innate === 'light') {
+      set.add('fire');
+      set.add('wood');
+      set.add('water');
+      set.add('earth');
+      set.add('metal');
+    } else {
+      set.add(innate);
     }
-
-    const rankInfo = track.ranks[newRank - 1];
-    return { ok: true, track, newRank, rankInfo, isEvolution, newlyUnlockedFusions };
-  }
-
-  function getActiveFusions(heroId, build) {
-    const wheel = getHeroWheel(heroId);
-    const out = [];
-    for (const key of ['primary_sub', 'primary_seal', 'sub_seal']) {
-      if (build.fusions && build.fusions[key] && wheel.fusions[key]) {
-        out.push(wheel.fusions[key]);
-      }
+    if (build) {
+      if (build.wxFire > 0 || (build.elements && build.elements.fire > 0)) set.add('fire');
+      if (build.woodWind > 0 || (build.elements && build.elements.wood > 0)) set.add('wood');
+      if (build.waterShield > 0 || (build.elements && build.elements.water > 0)) set.add('water');
+      if (build.earthQuake > 0 || (build.elements && build.elements.earth > 0)) set.add('earth');
+      if (build.metalThunder > 0 || (build.elements && build.elements.metal > 0)) set.add('metal');
     }
-    return out;
+    return set;
   }
 
-  function getAllFusionStatuses(heroId, build) {
-    const wheel = getHeroWheel(heroId);
-    const r = (build && build.wheelRanks) || { primary: 0, sub: 0, seal: 0 };
-    const pairs = [
-      { key: 'primary_sub',  a: 'primary', b: 'sub' },
-      { key: 'primary_seal', a: 'primary', b: 'seal' },
-      { key: 'sub_seal',     a: 'sub',     b: 'seal' }
-    ];
-    return pairs.map(pair => {
-      const f = wheel.fusions[pair.key];
-      const ta = wheel.tracks.find(t => t.id === pair.a);
-      const tb = wheel.tracks.find(t => t.id === pair.b);
-      const active = !!(build && build.fusions && build.fusions[pair.key]);
-      const progress = Math.min(2, r[pair.a] || 0) + Math.min(2, r[pair.b] || 0);
+  function getReadyResonances(heroId, build) {
+    const owned = getOwnedElements(heroId, build);
+    return WUXING_RESONANCES.filter(r => {
+      if (build && build[r.resonanceKey]) return false;
+      return owned.has(r.requires[0]) && owned.has(r.requires[1]);
+    });
+  }
+
+  function getAllResonanceStatuses(heroId, build) {
+    const owned = getOwnedElements(heroId, build);
+    return WUXING_RESONANCES.map(r => {
+      const active = !!(build && build[r.resonanceKey]);
+      const hasA = owned.has(r.requires[0]);
+      const hasB = owned.has(r.requires[1]);
+      const ready = !active && hasA && hasB;
+      const elA = ELEMENTS[r.requires[0]];
+      const elB = ELEMENTS[r.requires[1]];
       return {
-        ...f,
+        id: r.id,
+        key: r.resonanceKey,
+        name: r.name,
+        icon: r.icon,
+        color: r.color,
+        desc: r.effect,
+        cycleLabel: r.cycleLabel,
+        reqLabel: `${elA.name} + ${elB.name}（${r.cycleLabel}）`,
         active,
-        status: active ? 'active' : progress >= 3 ? 'ready' : 'locked',
-        reqLabel: `${ta.short} Lv.2 + ${tb.short} Lv.2`,
-        progress
+        status: active ? 'active' : ready ? 'ready' : 'locked',
+        progress: (hasA ? 1 : 0) + (hasB ? 1 : 0)
       };
     });
   }
 
+  function getCardRank(build, cardId) {
+    return (build && build.ranks && build.ranks[cardId]) || 0;
+  }
+
+  function pickUniqueWeighted(pool, count, weightFn, rng, avoidIds = new Set()) {
+    const picked = [];
+    const usedIds = new Set();
+
+    function drawFrom(list) {
+      const remaining = list.filter(c => !usedIds.has(c.id));
+      while (picked.length < count && remaining.length > 0) {
+        const weights = remaining.map(item => Math.max(0.05, Number(weightFn(item)) || 1));
+        const total = weights.reduce((a, b) => a + b, 0);
+        let roll = (rng ? rng() : Math.random()) * total;
+        let idx = remaining.length - 1;
+        for (let i = 0; i < remaining.length; i++) {
+          roll -= weights[i];
+          if (roll <= 0) { idx = i; break; }
+        }
+        const chosen = remaining.splice(idx, 1)[0];
+        picked.push(chosen);
+        usedIds.add(chosen.id);
+      }
+    }
+
+    // Prefer cards not in avoidIds first (so rerolls genuinely swap cards!)
+    const fresh = pool.filter(c => !avoidIds.has(c.id));
+    drawFrom(fresh);
+    if (picked.length < count) {
+      drawFrom(pool);
+    }
+    return picked;
+  }
+
+  /**
+   * 决定本次三选一的单一品类（方案 A 核心：同屏三张卡永远同品类等值！）
+   * - source === 'evo_box'（光影进化匣）：
+   *     首次 → 'signature'（本命互斥流派定型 3 选 1）
+   *     后续 → 'signature_evo'（本命终极质变超进化 3 选 1）
+   * - source === 'level'（普通升级）：
+   *     生命 < 55% → 'rescue'（绝境救急 3 选 1）
+   *     否则交替：奇数次普通升级 → 'wuxing'（五行晶核/双行共鸣 3 选 1）
+   *               偶数次普通升级 → 若已有就绪共鸣可给五行，否则 'tactical'（战术/风险契约 3 选 1）
+   */
+  function resolveOfferCategory(heroId, build, state = {}, options = {}) {
+    if (options.forceCategory && CATEGORY_META[options.forceCategory]) {
+      return options.forceCategory;
+    }
+    const safeBuild = build || createEmptyBuild();
+    if (options.source === 'evo_box') {
+      return safeBuild.signatureStyle ? 'signature_evo' : 'signature';
+    }
+    const hpRatio = state && state.maxHp > 0 ? (state.hp / state.maxHp) : 1;
+    if (hpRatio < 0.55) {
+      return 'rescue';
+    }
+    const pickIdx = safeBuild.levelPickCount || 0;
+    // 0 -> wuxing, 1 -> tactical, 2 -> wuxing (usually triggers ready resonance!), 3 -> tactical
+    return (pickIdx % 2 === 0) ? 'wuxing' : 'tactical';
+  }
+
+  function buildCardPresentation(card, categoryId, heroId, build) {
+    const rank = getCardRank(build, card.id);
+    const nextRank = rank + 1;
+    let synergyHint = '';
+    let highlightType = 'normal';
+
+    if (categoryId === 'signature') {
+      synergyHint = `互斥流派 · 选后定型「${card.styleLabel}」`;
+      highlightType = 'exclusive';
+    } else if (categoryId === 'signature_evo') {
+      const stylePrefix = (build && build.signatureStyleLabel) ? `强化「${build.signatureStyleLabel}」· ` : '';
+      synergyHint = `${stylePrefix}终极超进化质变！`;
+      highlightType = 'evolution';
+    } else if (categoryId === 'wuxing') {
+      if (card.isResonance) {
+        const elA = ELEMENTS[card.requires[0]].name;
+        const elB = ELEMENTS[card.requires[1]].name;
+        synergyHint = `⚡ ${elA}+${elB} ${card.cycleLabel} · 共鸣就绪！`;
+        highlightType = 'resonance';
+      } else {
+        const owned = getOwnedElements(heroId, build);
+        const unlocked = WUXING_RESONANCES.find(r =>
+          !(build && build[r.resonanceKey]) &&
+          r.requires.includes(card.element) &&
+          r.requires.some(el => el !== card.element && owned.has(el))
+        );
+        if (unlocked) {
+          const partner = unlocked.requires.find(el => el !== card.element);
+          synergyHint = `联动「${ELEMENTS[partner].name}」→ 解锁【${unlocked.name}】`;
+          highlightType = 'resonance-hint';
+        } else {
+          synergyHint = `五行光影石 Lv.${nextRank} · 凑双行激活共鸣`;
+        }
+      }
+    } else if (categoryId === 'rescue') {
+      synergyHint = '生命告急 · 立刻稳住血线反打';
+      highlightType = 'rescue';
+    } else if (categoryId === 'tactical') {
+      if (card.isRisk) {
+        synergyHint = '高收益风险契约 · 收益伴随代价';
+        highlightType = 'risk';
+      } else {
+        synergyHint = '稳健强力支援 · 零副作用稳定提升';
+        highlightType = 'tactical';
+      }
+    }
+
+    const sourceLabel =
+      categoryId === 'signature' || categoryId === 'signature_evo' ? '铠甲构筑' :
+      categoryId === 'wuxing' ? '五行调谐·自创' :
+      categoryId === 'rescue' ? 'ERP急援' :
+      card.isRisk ? '冒险契约' : '神山·ERP应对';
+
+    return {
+      ...card,
+      category: categoryId,
+      categoryMeta: CATEGORY_META[categoryId],
+      sourceLabel,
+      currentRank: rank,
+      nextRank,
+      synergyHint,
+      highlightType,
+      isResonanceReady: !!card.isResonance,
+      isLowHpRescue: categoryId === 'rescue'
+    };
+  }
+
+  /**
+   * 抽取同品类等值 3 选 1 卡片
+   * 返回 { category, meta, choices: [card0, card1, card2] }
+   */
+  function rollEqualCategoryOffer(heroId, build, state = {}, options = {}) {
+    const safeBuild = build || createEmptyBuild();
+    const recentIds = Array.isArray(safeBuild.recentOfferedIds) ? safeBuild.recentOfferedIds : [];
+    const avoidIds = new Set([...recentIds, ...(options.avoidIds || [])]);
+    const rng = options.rng || Math.random;
+    const category = resolveOfferCategory(heroId, safeBuild, state, options);
+    let rawCards = [];
+
+    if (category === 'signature') {
+      const pool = getHeroSignatureStyles(heroId);
+      rawCards = pickUniqueWeighted(pool, 3, () => 1, rng, avoidIds);
+    } else if (category === 'signature_evo') {
+      let pool = SIGNATURE_EVOLUTIONS.filter(c => getCardRank(safeBuild, c.id) < (c.maxRank || 1));
+      if (pool.length < 3) {
+        // Backfill with unchosen hero styles or remaining evolutions so 3 cards are always valid & impactful
+        const extraStyles = getHeroSignatureStyles(heroId).filter(c => getCardRank(safeBuild, c.id) < 1);
+        pool = [...pool, ...extraStyles, ...SIGNATURE_EVOLUTIONS];
+      }
+      rawCards = pickUniqueWeighted(pool, 3, c => (c.isEvolution ? 2.5 : 1), rng, avoidIds);
+    } else if (category === 'wuxing') {
+      const readyRes = getReadyResonances(heroId, safeBuild);
+      const owned = getOwnedElements(heroId, safeBuild);
+      let cores = WUXING_CORES.filter(c => getCardRank(safeBuild, c.id) < (c.maxRank || 2));
+      if (cores.length < 3) cores = WUXING_CORES;
+
+      // Put up to 2 ready resonances up front (so player sees gleaming dual-element resonance options!)
+      const pickedRes = pickUniqueWeighted(readyRes, Math.min(2, readyRes.length), () => 3, rng, avoidIds);
+      const needCores = 3 - pickedRes.length;
+      const pickedCores = pickUniqueWeighted(cores, needCores, c => {
+        const unlocks = WUXING_RESONANCES.some(r =>
+          !safeBuild[r.resonanceKey] &&
+          r.requires.includes(c.element) &&
+          r.requires.some(el => el !== c.element && owned.has(el))
+        );
+        if (unlocks && !owned.has(c.element)) return 4.2;
+        if (unlocks) return 2.4;
+        return 1;
+      }, rng, avoidIds);
+      rawCards = [...pickedRes, ...pickedCores];
+    } else if (category === 'rescue') {
+      let pool = RESCUE_CARDS.filter(c => getCardRank(safeBuild, c.id) < (c.maxRank || 2));
+      if (pool.length < 3) pool = RESCUE_CARDS;
+      rawCards = pickUniqueWeighted(pool, 3, () => 1, rng, avoidIds);
+    } else {
+      // Tactical & Risk Contracts: 2 Risk Contracts + 1 Tactical Support (or vice versa) for juicy equal-value tension!
+      let riskPool = TACTICAL_CARDS.filter(c => c.isRisk && getCardRank(safeBuild, c.id) < (c.maxRank || 1));
+      let safePool = TACTICAL_CARDS.filter(c => !c.isRisk && getCardRank(safeBuild, c.id) < (c.maxRank || 2));
+      if (safePool.length < 2) safePool = TACTICAL_CARDS.filter(c => !c.isRisk);
+
+      if (riskPool.length >= 2) {
+        const pickedRisk = pickUniqueWeighted(riskPool, 2, () => 1, rng, avoidIds);
+        const pickedSafe = pickUniqueWeighted(safePool, 1, () => 1, rng, avoidIds);
+        rawCards = [pickedSafe[0], pickedRisk[0], pickedRisk[1]].filter(Boolean);
+      } else if (riskPool.length === 1) {
+        const pickedRisk = pickUniqueWeighted(riskPool, 1, () => 1, rng, avoidIds);
+        const pickedSafe = pickUniqueWeighted(safePool, 2, () => 1, rng, avoidIds);
+        rawCards = [pickedSafe[0], pickedRisk[0], pickedSafe[1]].filter(Boolean);
+      } else {
+        rawCards = pickUniqueWeighted(safePool, 3, () => 1, rng, avoidIds);
+      }
+    }
+
+    const choices = rawCards.slice(0, 3).map(c => buildCardPresentation(c, category, heroId, safeBuild));
+    if (build && Array.isArray(build.recentOfferedIds)) {
+      const nextRecent = [...build.recentOfferedIds, ...choices.map(c => c.id)];
+      build.recentOfferedIds = nextRecent.slice(-6);
+    }
+    return {
+      category,
+      meta: CATEGORY_META[category],
+      choices
+    };
+  }
+
+  function applyCardChoice(heroId, cardOrId, build, state = {}, options = {}) {
+    const card = typeof cardOrId === 'string' ? CARD_BY_ID[cardOrId] : (CARD_BY_ID[cardOrId && cardOrId.id] || cardOrId);
+    if (!card || !build) return { ok: false };
+
+    const prevRank = getCardRank(build, card.id);
+    const nextRank = prevRank + 1;
+    build.ranks[card.id] = nextRank;
+    build.totalPicks = (build.totalPicks || 0) + 1;
+
+    if (options.source !== 'evo_box') {
+      build.levelPickCount = (build.levelPickCount || 0) + 1;
+    }
+
+    // Lock hero signature style on 1st Evo Box pick
+    if (card.category === 'signature' && card.styleKey) {
+      if (!build.signatureStyle) {
+        build.signatureStyle = card.styleKey;
+        build.signatureStyleLabel = card.styleLabel || card.name;
+      }
+      build.wheelRanks.primary = Math.min(3, (build.wheelRanks.primary || 0) + 2);
+    } else if (card.category === 'signature_evo' || card.isEvolution) {
+      build.signatureEvoCount = (build.signatureEvoCount || 0) + 1;
+      build.wheelRanks.primary = 3;
+    }
+
+    // Track Wuxing elements & dual-element resonances
+    if (card.element) {
+      build.elements[card.element] = (build.elements[card.element] || 0) + 1;
+    }
+    if (card.isResonance && card.resonanceKey) {
+      build.resonances[card.resonanceKey] = true;
+    }
+
+    card.apply(build, state, nextRank);
+
+    const existing = build.pickedCards.find(p => p.id === card.id);
+    if (existing) {
+      existing.rank = nextRank;
+    } else {
+      build.pickedCards.push({
+        id: card.id,
+        category: card.category,
+        tag: card.tag,
+        name: card.name,
+        icon: card.icon,
+        color: card.color,
+        effect: card.effect,
+        rank: nextRank,
+        isEvolution: !!card.isEvolution,
+        isResonance: !!card.isResonance,
+        isRisk: !!card.isRisk
+      });
+    }
+
+    return {
+      ok: true,
+      card,
+      newRank: nextRank,
+      isEvolution: !!card.isEvolution,
+      isResonance: !!card.isResonance,
+      isRisk: !!card.isRisk,
+      isRescue: !!card.isRescue,
+      readyResonances: getReadyResonances(heroId, build)
+    };
+  }
+
+  function rerollOffer(heroId, build, state = {}, currentOffer = null, options = {}) {
+    if (!build || (build.rerollsLeft || 0) <= 0) {
+      return { ok: false, rerollsLeft: 0, offer: currentOffer };
+    }
+    build.rerollsLeft -= 1;
+    const avoidIds = currentOffer && Array.isArray(currentOffer.choices)
+      ? currentOffer.choices.map(c => c && c.id).filter(Boolean)
+      : [];
+    const offer = rollEqualCategoryOffer(heroId, build, state, {
+      ...options,
+      forceCategory: currentOffer ? currentOffer.category : options.forceCategory,
+      avoidIds
+    });
+    return {
+      ok: true,
+      rerollsLeft: build.rerollsLeft,
+      offer
+    };
+  }
+
+  function skipOffer(build, state = {}, energyGain = 25) {
+    if (!build) return { ok: false, energyGain: 0 };
+    build.skipCount = (build.skipCount || 0) + 1;
+    if (state && typeof state.energy === 'number') {
+      state.energy = Math.min(100, state.energy + energyGain);
+    }
+    return {
+      ok: true,
+      energyGain,
+      skipCount: build.skipCount
+    };
+  }
+
   function getBuildSummaryChips(heroId, build) {
-    const wheel = getHeroWheel(heroId);
-    const chips = [];
-    for (const track of wheel.tracks) {
-      const r = (build && build.wheelRanks && build.wheelRanks[track.id]) || 0;
-      if (r <= 0) continue;
-      chips.push({
-        icon: track.icon,
-        name: track.name,
-        rank: r,
-        isEvo: r >= 3,
-        desc: track.ranks[r - 1].brief
-      });
-    }
-    for (const f of getActiveFusions(heroId, build)) {
-      chips.push({
-        icon: f.icon,
-        name: `连携 · ${f.name}`,
-        rank: 0,
-        isFusion: true,
-        desc: f.desc
-      });
-    }
-    return chips;
+    if (!build || !Array.isArray(build.pickedCards)) return [];
+    return build.pickedCards.map(p => ({
+      icon: p.icon,
+      name: p.isResonance ? `共鸣·${p.name}` : p.name,
+      rank: p.rank,
+      isEvo: !!p.isEvolution,
+      isFusion: !!p.isResonance,
+      isRisk: !!p.isRisk,
+      desc: p.effect
+    }));
+  }
+
+  function hasEmperorEvolutionReady(build) {
+    if (!build) return false;
+    const activeResCount = Object.values(build.resonances || {}).filter(Boolean).length;
+    const hasEvo = !!(build.evoBlade || build.evoRanged || build.evoFortress || build.evoSeal || build.signatureEvoCount >= 1);
+    return hasEvo && (activeResCount >= 1 || (build.totalPicks || 0) >= 5);
+  }
+
+  function getAllFusionStatuses(heroId, build) {
+    return getAllResonanceStatuses(heroId, build);
   }
 
   window.YanlongUpgrades = {
+    MAX_REROLLS,
     ELEMENTS,
-    HERO_WHEELS,
+    HERO_INNATE_ELEMENT,
+    CATEGORY_META,
     HERO_TRAINING,
-    CATALOG: [],
-    getHeroWheel,
+    HERO_SIGNATURE_STYLES,
+    SIGNATURE_EVOLUTIONS,
+    WUXING_CORES,
+    WUXING_RESONANCES,
+    RESCUE_CARDS,
+    TACTICAL_CARDS,
+    CATALOG: ALL_CARDS,
+    CARD_BY_ID,
     createEmptyBuild,
-    addWheelCharge,
-    canUpgradeTrack,
-    hasAnyUpgradableTrack,
-    upgradeTrack,
-    getActiveFusions,
+    getHeroSignatureStyles,
+    getOwnedElements,
+    getReadyResonances,
+    getAllResonanceStatuses,
     getAllFusionStatuses,
-    getBuildSummaryChips
+    resolveOfferCategory,
+    rollEqualCategoryOffer,
+    rerollOffer,
+    skipOffer,
+    applyCardChoice,
+    getBuildSummaryChips,
+    hasEmperorEvolutionReady
   };
 })();

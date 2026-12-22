@@ -311,6 +311,7 @@ body.mode-auto #game-canvas {
 }
 
 .boss-meter {
+  position: relative;
   height: 11px;
   background: rgba(6, 4, 12, 0.9);
   border: 1px solid rgba(255, 130, 170, 0.3);
@@ -322,6 +323,71 @@ body.mode-auto #game-canvas {
   width: 100%;
   background: linear-gradient(90deg, #9d174d, #ff3366, #ff85a1);
   transition: width 0.1s ease-out;
+}
+
+.boss-shield-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.78), rgba(186, 230, 253, 0.95));
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
+  transition: width 0.08s ease-out;
+}
+
+.boss-stagger-wrap {
+  margin-top: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.boss-stagger-meter {
+  height: 6px;
+  background: rgba(10, 8, 18, 0.92);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  overflow: hidden;
+}
+
+.boss-stagger-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #d97706, #fbbf24, #fef08a);
+  transition: width 0.08s ease-out;
+}
+
+.boss-stagger-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fde68a;
+  letter-spacing: 0.4px;
+}
+
+.boss-hud.is-staggered {
+  border-color: #fbbf24;
+  border-top-color: #fde047;
+  box-shadow: 0 0 26px rgba(251, 191, 36, 0.55);
+}
+
+.boss-hud.is-staggered .boss-stagger-fill {
+  background: linear-gradient(90deg, #ef4444, #f97316, #fde047);
+}
+
+.boss-hud.is-warn-gold {
+  border-color: #fbbf24;
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.5);
+}
+
+.boss-hud.is-warn-gold .boss-row span {
+  color: #fde047;
+}
+
+.boss-hud.is-warn-red {
+  border-color: #ff2e63;
+  box-shadow: 0 0 22px rgba(255, 46, 99, 0.5);
+}
+
+.boss-hud.is-warn-red .boss-row span {
+  color: #ff6b8b;
 }
 
 .boss-hud.is-weakened .boss-hp-fill {

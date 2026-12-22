@@ -12,7 +12,7 @@
       shortTitle: '土之地虎铠甲',
       emblem: '虎',
       element: 'earth',
-      tagline: '腾空爆发 · 裂地刀 / 裂地爪 / 裂地掌',
+      tagline: '腾空裂地 · 裂地刀 / 裂地爪 / 地裂引爆',
       accentColor: '#e08a1e',
       glowColor: '#ffc145',
       slashColor: '#f59e24',
@@ -21,17 +21,17 @@
       ultChar: '劈',
       floorChar: '土',
       ultName: '裂 地 劈',
-      maxHp: 108,
-      speed: 5.75,
-      attackCd: 0.27,
-      reach: 3.5,
-      dashCd: 1.12,
-      energyGainMult: 1.00,
+      maxHp: 112,
+      speed: 5.95,
+      attackCd: 0.22,
+      reach: 3.7,
+      dashCd: 1.05,
+      energyGainMult: 1.02,
       skills: {
-        dash:  { name: '腾空虎跃', sub: 'Space · 轻盈高跃越弹聚怪' },
-        e:     { name: '裂地爪扑撕', sub: 'E / 右键 · 疾扑拉扯破甲' },
-        q:     { name: '裂地掌震波', sub: 'Q · 扎马轰地前冲岩刺波' },
-        ult:   { name: '裂地劈 · 必杀', sub: 'R · 贯穿地裂岩柱峡谷' }
+        dash:  { name: '腾空虎跃', sub: 'Space · 高跃下砸留地裂 · 击杀返CD' },
+        e:     { name: '裂地狂爪', sub: 'E / 右键 · 巨幅X爪聚怪破甲+强化普攻' },
+        q:     { name: '裂地掌震波', sub: 'Q · 扎马轰地岩刺+引爆全场地裂' },
+        ult:   { name: '裂地劈 · 必杀', sub: 'R · 熔岩地裂峡谷连环喷发' }
       }
     },
     xueao: {
@@ -40,7 +40,7 @@
       shortTitle: '金之雪獒铠甲',
       emblem: '獒',
       element: 'metal',
-      tagline: '重装雷炮 · 震雷斧 / 震雷棍 / 震雷拳 · 爆发最高',
+      tagline: '雷霆霸斧 · 感电连锁 / 锁链飞斧 / 震雷拳',
       accentColor: '#c4d2e3',
       glowColor: '#ffe570',
       slashColor: '#ffda47',
@@ -50,16 +50,16 @@
       floorChar: '金',
       ultName: '震 雷 削',
       maxHp: 150,
-      speed: 5.15,
-      attackCd: 0.40,
-      reach: 4.15,
-      dashCd: 1.3,
-      energyGainMult: 0.80,
+      speed: 5.45,
+      attackCd: 0.32,
+      reach: 4.2,
+      dashCd: 1.15,
+      energyGainMult: 0.96,
       skills: {
-        dash:  { name: '雷霆重踏', sub: 'Space · 沉稳震步天雷' },
-        e:     { name: '震雷棍旋风', sub: 'E / 右键 · 360°霸体大风车' },
-        q:     { name: '震雷拳重炮', sub: 'Q · 霸体蓄力破招雷爆' },
-        ult:   { name: '震雷削 · 必杀', sub: 'R · 锁敌天雷+巨斧天降' }
+        dash:  { name: '雷霆肩撞', sub: 'Space · 霸体前冲引爆感电' },
+        e:     { name: '锁链震雷斧', sub: 'E / 右键 · 震雷棍清弹+锁链飞斧聚怪' },
+        q:     { name: '震雷破空拳', sub: 'Q · 短蓄霸体前冲破招雷爆' },
+        ult:   { name: '震雷削 · 必杀', sub: 'R · 九霄天雷锁阵+巨斧劈空' }
       }
     }
   };

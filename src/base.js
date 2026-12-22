@@ -112,13 +112,14 @@
     {
       id: 'standard',
       name: '标准突围',
-      tag: '推荐 · 紧张割草',
-      desc: '固定 Boss 11500 血，怪潮贴脸有真实压迫，合理拧动乾坤转轮即可畅快突围。',
-      enemyHpMult: 1.0,
-      enemyDmgMult: 1.15,
-      enemySpeedMult: 1.04,
-      hordeMult: 1.0,
-      bossHp: 11500,
+      tag: '推荐 · 潮汐高压',
+      desc: 'Boss 13000 血，潮汐怪潮配合自爆兽与光环祭司，需走位切后排与破招博弈。',
+      enemyHpMult: 1.12,
+      enemyDmgMult: 1.25,
+      enemySpeedMult: 1.08,
+      hordeMult: 1.12,
+      bossHp: 13000,
+      bossStagger: 100,
       bonusStones: 0,
       rangerSpreadFromStart: false
     },
@@ -126,12 +127,13 @@
       id: 'hard',
       name: '困难影潮',
       tag: '高压 · +1魔灵石',
-      desc: '敌方伤害 1.55×、血量 1.45×、魔蛛兽开局三连散射，Boss 17500 血，通关额外 +1 魔灵石。',
-      enemyHpMult: 1.45,
-      enemyDmgMult: 1.55,
-      enemySpeedMult: 1.14,
-      hordeMult: 1.25,
-      bossHp: 17500,
+      desc: '敌方伤害 1.65×、血量 1.55×、双词缀精英与三连魔蛛，Boss 19500 血，通关 +1 魔灵石。',
+      enemyHpMult: 1.55,
+      enemyDmgMult: 1.65,
+      enemySpeedMult: 1.18,
+      hordeMult: 1.32,
+      bossHp: 19500,
+      bossStagger: 120,
       bonusStones: 1,
       rangerSpreadFromStart: true
     },
@@ -139,12 +141,13 @@
       id: 'nightmare',
       name: '噩梦影界',
       tag: '极限 · +2魔灵石',
-      desc: '敌方伤害 2.15×、血量 1.85×、全员高速围杀，Boss 25000 血，通关额外 +2 魔灵石。',
-      enemyHpMult: 1.85,
-      enemyDmgMult: 2.15,
-      enemySpeedMult: 1.24,
-      hordeMult: 1.45,
-      bossHp: 25000,
+      desc: '敌方伤害 2.35×、血量 2.05×、全员高速潮汐围杀，Boss 28000 血，通关 +2 魔灵石。',
+      enemyHpMult: 2.05,
+      enemyDmgMult: 2.35,
+      enemySpeedMult: 1.28,
+      hordeMult: 1.52,
+      bossHp: 28000,
+      bossStagger: 140,
       bonusStones: 2,
       rangerSpreadFromStart: true
     }
@@ -195,7 +198,7 @@
     // Branch 1: 禅定身法脉 (zen)
     {
       id: 'zen_t1', branch: 'zen', tier: 1, icon: '步', name: '游龙轻身步',
-      maxLevel: 2, cost: 1, requires: null, reqTrialTier: 0,
+      maxLevel: 3, cost: 1, requires: null, reqTrialTier: 0,
       desc: lv => `全铠甲移速 +${(lv + 1) * 7}%、闪避冷却缩短 ${(lv + 1) * 10}%（当前 +${lv * 7}%）。`
     },
     {
@@ -212,7 +215,7 @@
     // Branch 2: 乾坤兵刃脉 (qiankun)
     {
       id: 'qk_t1', branch: 'qiankun', tier: 1, icon: '锋', name: '乾坤铸刃',
-      maxLevel: 2, cost: 1, requires: null, reqTrialTier: 0,
+      maxLevel: 3, cost: 1, requires: null, reqTrialTier: 0,
       desc: lv => `全武装基础伤害 +${(lv + 1) * 10}%、技能范围 +${(lv + 1) * 6}%（当前 +${lv * 10}%）。`
     },
     {
@@ -229,7 +232,7 @@
     // Branch 3: 封魔太极脉 (taiji)
     {
       id: 'tj_t1', branch: 'taiji', tier: 1, icon: '铠', name: '光影固本',
-      maxLevel: 2, cost: 1, requires: null, reqTrialTier: 0,
+      maxLevel: 3, cost: 1, requires: null, reqTrialTier: 0,
       desc: lv => `全铠甲最大强度 +${(lv + 1) * 20}、晶石磁吸范围 +${((lv + 1) * 1.4).toFixed(1)}m（当前 +${lv * 20}）。`
     },
     {
@@ -285,13 +288,92 @@
     { id: 'boss',         spriteKey: 'boss',         name: '黑魔兽',       tier: '终极 Boss', desc: '第一部终极融合暗影大 Boss，半血狂暴，满足条件可召唤帝皇侠以五行必杀封印。' }
   ];
 
+  // ---- 五行血脉 + 光影石收集 + 帝皇终极试炼（局外长线解锁体系）----
+  const BLOODLINE_MILESTONES = [6, 14, 24, 36];
+
+  const BLOODLINES = [
+    {
+      id: 'fire',
+      heroId: 'yanlong',
+      name: '火之血脉',
+      stoneName: '火影石',
+      armorName: '炎龙侠',
+      elementLabel: '火',
+      color: '#ff5232',
+      arenaId: 'plaza',
+      arenaName: '晴空都市广场',
+      trialBossName: '火之镜像 · 炎龙幻影',
+      guardianName: '火影石守护精英'
+    },
+    {
+      id: 'wood',
+      heroId: 'fengying',
+      name: '木之血脉',
+      stoneName: '木影石',
+      armorName: '风鹰侠',
+      elementLabel: '木',
+      color: '#22c55e',
+      arenaId: 'plaza',
+      arenaName: '晴空都市广场',
+      trialBossName: '木之镜像 · 风鹰幻影',
+      guardianName: '木影石守护精英'
+    },
+    {
+      id: 'water',
+      heroId: 'heixi',
+      name: '水之血脉',
+      stoneName: '水影石',
+      armorName: '黑犀侠',
+      elementLabel: '水',
+      color: '#38bdf8',
+      arenaId: 'harbor',
+      arenaName: '黄昏集装箱码头',
+      trialBossName: '水之镜像 · 黑犀幻影',
+      guardianName: '水影石守护精英'
+    },
+    {
+      id: 'earth',
+      heroId: 'dihu',
+      name: '土之血脉',
+      stoneName: '土影石',
+      armorName: '地虎侠',
+      elementLabel: '土',
+      color: '#f59e0b',
+      arenaId: 'plaza',
+      arenaName: '晴空都市广场',
+      trialBossName: '土之镜像 · 地虎幻影',
+      guardianName: '土影石守护精英'
+    },
+    {
+      id: 'metal',
+      heroId: 'xueao',
+      name: '金之血脉',
+      stoneName: '金影石',
+      armorName: '雪獒侠',
+      elementLabel: '金',
+      color: '#e2e8f0',
+      arenaId: 'shadow_realm',
+      arenaName: '暗红影界结界',
+      trialBossName: '金之镜像 · 雪獒幻影',
+      guardianName: '金影石守护精英'
+    }
+  ];
+
+  const VALID_BLOODLINE_IDS = BLOODLINES.map(b => b.id);
+
   // Keep legacy TALENTS array empty/optional for backwards compat while keeping old saves working
   const TALENTS = [];
 
   function createDefaultSave() {
     return {
+      saveVersion: 3,
       stones: 3,
       skillTreeSpent: 0,
+      bloodlineInvestedPeak: 0,
+      bloodlines: ['fire'],
+      lightStones: ['fire'],
+      emperorUnlocked: false,
+      devUnlockAll: false,
       trialClearedTier: 0,
       selectedTrialTier: 1,
       bestTrialSec: 0,
@@ -335,6 +417,25 @@
       if (typeof memoryFallback.skillTreeSpent !== 'number' || Number.isNaN(memoryFallback.skillTreeSpent)) {
         memoryFallback.skillTreeSpent = parsed.insightSpent || 0;
       }
+      // Smooth migration for legacy saves lacking bloodlines / lightStones / emperorUnlocked
+      const sanitizeElemList = (list) => {
+        const set = new Set(['fire']);
+        if (Array.isArray(list)) {
+          for (const id of list) {
+            if (VALID_BLOODLINE_IDS.includes(id)) set.add(id);
+          }
+        }
+        return Array.from(set);
+      };
+      memoryFallback.bloodlines = sanitizeElemList(parsed.bloodlines);
+      memoryFallback.lightStones = sanitizeElemList(parsed.lightStones);
+      memoryFallback.emperorUnlocked = !!parsed.emperorUnlocked;
+      memoryFallback.devUnlockAll = !!parsed.devUnlockAll;
+      const peak = typeof parsed.bloodlineInvestedPeak === 'number' && !Number.isNaN(parsed.bloodlineInvestedPeak)
+        ? parsed.bloodlineInvestedPeak
+        : 0;
+      memoryFallback.bloodlineInvestedPeak = Math.max(peak, memoryFallback.skillTreeSpent || 0);
+      memoryFallback.saveVersion = 3;
       if (typeof memoryFallback.trialClearedTier !== 'number') memoryFallback.trialClearedTier = 0;
       if (!ARENAS.some(a => a.id === memoryFallback.selectedArena)) memoryFallback.selectedArena = 'plaza';
       if (!DIFFICULTIES.some(d => d.id === memoryFallback.selectedDifficulty)) memoryFallback.selectedDifficulty = 'standard';
@@ -387,10 +488,152 @@
     const node = SKILL_TREE.find(n => n.id === nodeId);
     save.stones -= node.cost;
     save.skillTreeSpent = (save.skillTreeSpent || 0) + node.cost;
+    save.bloodlineInvestedPeak = Math.max(save.bloodlineInvestedPeak || 0, save.skillTreeSpent);
     if (!save.skillTree) save.skillTree = {};
     save.skillTree[nodeId] = (save.skillTree[nodeId] || 0) + 1;
     writeSave(save);
     return { ok: true, node, newLevel: save.skillTree[nodeId] };
+  }
+
+  function getBloodlineByHero(heroId) {
+    return BLOODLINES.find(b => b.heroId === heroId) || null;
+  }
+
+  function getBloodlineById(elementId) {
+    return BLOODLINES.find(b => b.id === elementId) || null;
+  }
+
+  function getBloodlineMilestoneState(save) {
+    const invested = Math.max(save.bloodlineInvestedPeak || 0, save.skillTreeSpent || 0);
+    const unlockedSlots = BLOODLINE_MILESTONES.filter(m => invested >= m).length;
+    const bloodlines = Array.isArray(save.bloodlines) ? save.bloodlines : ['fire'];
+    const lightStones = Array.isArray(save.lightStones) ? save.lightStones : ['fire'];
+    const usedSlots = Math.max(0, bloodlines.filter(id => id !== 'fire').length);
+    const lockedBloodlines = BLOODLINES.filter(b => !bloodlines.includes(b.id));
+    const availableChoices = Math.max(0, Math.min(lockedBloodlines.length, unlockedSlots - usedSlots));
+    const nextMilestone = BLOODLINE_MILESTONES.find(m => invested < m) || null;
+    const allBloodlinesUnlocked = BLOODLINES.every(b => bloodlines.includes(b.id));
+    const allLightStonesUnlocked = BLOODLINES.every(b => lightStones.includes(b.id));
+    const canEmperorTrial = allBloodlinesUnlocked && allLightStonesUnlocked;
+    return {
+      invested,
+      milestones: BLOODLINE_MILESTONES.slice(),
+      unlockedSlots,
+      usedSlots,
+      availableChoices,
+      nextMilestone,
+      allBloodlinesUnlocked,
+      allLightStonesUnlocked,
+      canEmperorTrial,
+      emperorUnlocked: !!(save.emperorUnlocked || save.devUnlockAll)
+    };
+  }
+
+  function getHeroUnlockState(save, heroId) {
+    if (heroId === 'emperor') {
+      const ms = getBloodlineMilestoneState(save);
+      const unlocked = !!(save.devUnlockAll || save.emperorUnlocked);
+      const reason = unlocked
+        ? ''
+        : ms.canEmperorTrial
+          ? '已集齐五血脉与五光影石，请前往神山血脉树开启【帝皇侠终极试炼】'
+          : '需集齐五行血脉 + 五颗光影石，并通关【帝皇侠终极试炼】';
+      return {
+        heroId,
+        isEmperor: true,
+        unlocked,
+        hasBloodline: ms.allBloodlinesUnlocked || !!save.devUnlockAll,
+        hasLightStone: ms.allLightStonesUnlocked || !!save.devUnlockAll,
+        canEmperorTrial: ms.canEmperorTrial,
+        bloodline: null,
+        reason
+      };
+    }
+    const bl = getBloodlineByHero(heroId);
+    if (!bl) {
+      return { heroId, isEmperor: false, unlocked: true, hasBloodline: true, hasLightStone: true, bloodline: null, reason: '' };
+    }
+    const hasBloodline = !!(save.devUnlockAll || (Array.isArray(save.bloodlines) && save.bloodlines.includes(bl.id)));
+    const hasLightStone = !!(save.devUnlockAll || (Array.isArray(save.lightStones) && save.lightStones.includes(bl.id)));
+    const unlocked = hasBloodline && hasLightStone;
+    let reason = '';
+    if (!hasBloodline) {
+      reason = `未解锁①【${bl.name}】（神山血脉树达里程碑后开启血脉试炼）`;
+    } else if (!hasLightStone) {
+      reason = `未获得②【${bl.stoneName}】（前往【${bl.arenaName}】实战争夺光影石）`;
+    }
+    return {
+      heroId,
+      isEmperor: false,
+      unlocked,
+      hasBloodline,
+      hasLightStone,
+      bloodline: bl,
+      reason
+    };
+  }
+
+  function canStartBloodlineTrial(save, elementId) {
+    const bl = getBloodlineById(elementId);
+    if (!bl) return { ok: false, reason: '未知血脉' };
+    if (Array.isArray(save.bloodlines) && save.bloodlines.includes(elementId)) {
+      return { ok: false, reason: `已拥有【${bl.name}】资格` };
+    }
+    const ms = getBloodlineMilestoneState(save);
+    if (ms.availableChoices <= 0) {
+      const target = ms.nextMilestone || BLOODLINE_MILESTONES[BLOODLINE_MILESTONES.length - 1];
+      return { ok: false, reason: `神山血脉树累计投入达 ${target} 魔灵石后可开启（当前 ${ms.invested}/${target}）` };
+    }
+    return { ok: true, reason: '', bloodline: bl };
+  }
+
+  function grantBloodline(save, elementId) {
+    const bl = getBloodlineById(elementId);
+    if (!bl) return { ok: false, newlyGranted: false };
+    if (!Array.isArray(save.bloodlines)) save.bloodlines = ['fire'];
+    const newlyGranted = !save.bloodlines.includes(elementId);
+    if (newlyGranted) save.bloodlines.push(elementId);
+    writeSave(save);
+    return { ok: true, newlyGranted, bloodline: bl };
+  }
+
+  function grantLightStone(save, elementId) {
+    const bl = getBloodlineById(elementId);
+    if (!bl) return { ok: false, newlyGranted: false };
+    if (!Array.isArray(save.lightStones)) save.lightStones = ['fire'];
+    const newlyGranted = !save.lightStones.includes(elementId);
+    if (newlyGranted) save.lightStones.push(elementId);
+    writeSave(save);
+    return { ok: true, newlyGranted, bloodline: bl };
+  }
+
+  function canStartEmperorTrial(save) {
+    const ms = getBloodlineMilestoneState(save);
+    if (!ms.canEmperorTrial) {
+      return { ok: false, reason: '需先集齐五条五行血脉与五颗光影石' };
+    }
+    return { ok: true, reason: '' };
+  }
+
+  function grantEmperorUnlock(save) {
+    const newlyGranted = !save.emperorUnlocked;
+    save.emperorUnlocked = true;
+    writeSave(save);
+    return { ok: true, newlyGranted };
+  }
+
+  function getPendingLightStoneForArena(save, arenaId) {
+    if (!save || save.devUnlockAll) return null;
+    const bloodlines = Array.isArray(save.bloodlines) ? save.bloodlines : ['fire'];
+    const lightStones = Array.isArray(save.lightStones) ? save.lightStones : ['fire'];
+    return BLOODLINES.find(b => b.arenaId === arenaId && bloodlines.includes(b.id) && !lightStones.includes(b.id)) || null;
+  }
+
+  function toggleDevUnlockAll(save, forceVal) {
+    const next = typeof forceVal === 'boolean' ? forceVal : !save.devUnlockAll;
+    save.devUnlockAll = next;
+    writeSave(save);
+    return next;
   }
 
   function respecSkillTree(save) {
@@ -449,14 +692,28 @@
     TRIAL_TIERS,
     SKILL_BRANCHES,
     SKILL_TREE,
+    BLOODLINES,
+    BLOODLINE_MILESTONES,
     BESTIARY,
     TALENTS,
+    createDefaultSave,
     loadSave,
     writeSave,
     recordKill,
     canUnlockSkillNode,
     upgradeSkillNode,
     respecSkillTree,
+    getBloodlineByHero,
+    getBloodlineById,
+    getBloodlineMilestoneState,
+    getHeroUnlockState,
+    canStartBloodlineTrial,
+    grantBloodline,
+    grantLightStone,
+    canStartEmperorTrial,
+    grantEmperorUnlock,
+    getPendingLightStoneForArena,
+    toggleDevUnlockAll,
     getTalentBonuses
   };
 })();

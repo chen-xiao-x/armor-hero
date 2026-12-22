@@ -5,10 +5,10 @@
 
   // ---- 1. Hard Balance Caps (transparently surfaced in Pause Live Stats Panel) ----
   const CAPS = {
-    power: 3.4,
+    power: 2.85,
     hasteFloor: 0.54,
     area: 1.85,
-    damageReduction: 0.72,
+    damageReduction: 0.58,
     shieldCdFloor: 5.5,
     shieldAbsorbBase: 45,
     shieldAbsorbPerRank: 15
@@ -112,8 +112,8 @@
     const tier = getPassiveTier(state.level);
     const passiveDr = (hid === 'heixi' && tier >= 2) ? 0.08 : (hid === 'emperor' ? 0.35 : 0);
 
-    // Smooth auto-level baseline scaling (no stat cards needed!)
-    const levelPower = 1 + Math.max(0, (state.level || 1) - 1) * 0.055;
+    // Smooth auto-level baseline scaling (tightened to prevent raw stat inflation over build synergy)
+    const levelPower = 1 + Math.max(0, (state.level || 1) - 1) * 0.035;
 
     // Solar Overclock (晨曦超频: positive reward when Solar >= threshold, never forces de-transform!)
     const ocThreshold = tb.overclockThreshold || 70;
@@ -122,12 +122,20 @@
     const ocHaste = state.emperorActive ? 0.80 : (isOverclocked ? 0.87 : 1.0);
 
     // 1) Power multiplier (scales basic, E, Q, R, passive weapons & fusions!)
+    const comboStacks = Math.min(6, Math.floor((state.combo || 0) / 10));
+    const comboPowerMult = (b.comboFury > 0) ? (1 + comboStacks * 0.05 * b.comboFury) : 1.0;
+    const missingHpRatio = (state.maxHp > 0 && typeof state.hp === 'number')
+      ? clamp(1 - state.hp / state.maxHp, 0, 0.85)
+      : 0;
+    const lowHpPowerMult = (b.lowHpFury > 0) ? (1 + missingHpRatio * 0.65 * b.lowHpFury) : 1.0;
     const rawPower =
       (b.powerMult || 1.0) *
       levelPower *
       ocPower *
       (tb.damageMult || 1.0) *
-      (b.riskDmgMult || 1.0);
+      (b.riskDmgMult || 1.0) *
+      comboPowerMult *
+      lowHpPowerMult;
     const power = Math.min(CAPS.power, rawPower);
 
     // 2) Basic slash mastery multiplier
@@ -160,20 +168,23 @@
       (tb.moveMult || 1.0) *
       (state.emperorActive ? 1.15 : 1.0);
 
-    // 7) Crit chance (with Zen Crit Burst & Grandmaster Xueao!)
+    // 7) Crit chance (with Zen Crit Burst, Combo Fury & Grandmaster Xueao!)
     const windCrit = hid === 'fengying' ? (p.windStacks || 0) * 0.04 : 0;
+    const comboCrit = (b.comboFury > 0) ? (comboStacks * 0.06 * b.comboFury) : 0;
     const zenGuaranteedCrit = (tb.zenCritBurst && (state.zenTimer > 0 || (state.zenSlowTimer || 0) > 0)) ? 1.0 : 0;
     const gmXueaoCrit = tb.gmXueao ? 0.20 : 0;
     const critChance = clamp(
       (b.metalThunder >= 2 ? 0.35 : b.metalThunder >= 1 ? 0.20 : 0) +
       (b.riskCritBonus || 0) +
       (b.bonusCrit || 0) +
+      comboCrit +
       windCrit +
       gmXueaoCrit +
       zenGuaranteedCrit +
       (state.emperorActive ? 0.35 : 0),
       0, 1
     );
+    const critMult = 1.75 + (b.critMultBonus || 0);
 
     // 8) Damage reduction
     const rawDr = (b.damageReduction || 0) + passiveDr;
@@ -191,7 +202,7 @@
       gmXueaoEnergy *
       (1 + (b.metalThunder >= 3 ? 0.2 : 0));
 
-    const magnetR = 5.6 + (b.woodWind || 0) * 1.1 + (tb.bonusMagnet || 0);
+    const magnetR = 5.6 + (b.woodWind || 0) * 1.1 + (b.magnetBonus || 0) + (tb.bonusMagnet || 0);
 
     return {
       power,
@@ -205,7 +216,7 @@
       areaCapped: rawArea >= CAPS.area - 0.001,
       moveSpeed,
       critChance,
-      critMult: 1.75,
+      critMult,
       damageReduction,
       drCapped: rawDr >= CAPS.damageReduction - 0.001,
       energyMult,

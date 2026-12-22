@@ -40,52 +40,46 @@ function test(name, fn) {
   console.log(`  [PASS] ${name}`);
 }
 
-console.log('Running Qiankun Wheel & Single-Currency Shenshan Skill Tree tests...');
+console.log('Running Upgrade Integration (Plan A), Shenshan Skill Tree & CombatSystem tests...');
 
-test('All 5 heroes have 3 tracks x 3 ranks with combat tips and 3 fusions', () => {
-  for (const hid of ['yanlong', 'fengying', 'heixi', 'dihu', 'xueao']) {
-    const w = U.getHeroWheel(hid);
-    assert.equal(w.tracks.length, 3, `${hid} tracks`);
-    for (const tr of w.tracks) {
-      assert.equal(tr.ranks.length, 3, `${hid}.${tr.id} ranks`);
-      assert.ok(tr.useTip && tr.useTip.length > 6, `${hid}.${tr.id} useTip`);
-      assert.ok(tr.input && tr.input.length > 0, `${hid}.${tr.id} input`);
-    }
-    assert.ok(w.fusions.primary_sub && w.fusions.primary_seal && w.fusions.sub_seal);
+test('All 5 heroes + Emperor have 4 signature styles + 4 super evolutions + 5 WuXing resonances', () => {
+  for (const hid of ['yanlong', 'fengying', 'heixi', 'dihu', 'xueao', 'emperor']) {
+    const styles = U.getHeroSignatureStyles(hid);
+    assert.equal(styles.length, 4, `${hid} has 4 equal-value signature styles`);
   }
+  assert.ok(U.SIGNATURE_EVOLUTIONS.length >= 6);
+  assert.equal(U.WUXING_RESONANCES.length, 5);
 });
 
-test('Charge cap (max 3), Lv.3 Super Evolution, and Dual-Track Lv.2 Fusions work cleanly', () => {
+test('Equal-value offer flow: Evo Box lock -> Evo Box super evolution -> WuXing resonance -> Risk Contract', () => {
   const build = U.createEmptyBuild();
+  const state = { hp: 110, maxHp: 110, energy: 35, maxEnergy: 100 };
   assert.equal(build.unlockedE, true);
   assert.equal(build.unlockedQ, true);
+  assert.equal(build.rerollsLeft, 2);
 
-  const r1 = U.addWheelCharge(build, 5);
-  assert.equal(r1.added, 3);
-  assert.equal(r1.overflow, 2);
-  assert.equal(build.charges, 3);
+  const evo1 = U.rollEqualCategoryOffer('yanlong', build, state, { source: 'evo_box', rng: () => 0.1 });
+  assert.equal(evo1.category, 'signature');
+  assert.equal(U.applyCardChoice('yanlong', evo1.choices[0], build, state, { source: 'evo_box' }).ok, true);
+  assert.ok(build.signatureStyle);
 
-  assert.equal(U.upgradeTrack('yanlong', 'primary', build, {}).ok, true);
-  assert.equal(U.upgradeTrack('yanlong', 'primary', build, {}).ok, true);
-  assert.equal(U.upgradeTrack('yanlong', 'sub', build, {}).ok, true);
-  assert.equal(build.charges, 0);
-  assert.equal(build.fusions.primary_sub, false);
-
-  U.addWheelCharge(build, 3);
-  const resFusion = U.upgradeTrack('yanlong', 'sub', build, {});
-  assert.equal(resFusion.ok, true);
-  assert.equal(build.fusions.primary_sub, true);
-  assert.equal(resFusion.newlyUnlockedFusions.length, 1);
-
-  const resEvo = U.upgradeTrack('yanlong', 'primary', build, {});
+  const evo2 = U.rollEqualCategoryOffer('yanlong', build, state, { source: 'evo_box', rng: () => 0.1 });
+  assert.equal(evo2.category, 'signature_evo');
+  const resEvo = U.applyCardChoice('yanlong', evo2.choices[0], build, state, { source: 'evo_box' });
   assert.equal(resEvo.isEvolution, true);
-  assert.equal(build.evoBlade, true);
-  assert.equal(build.primaryEvo, 'primary');
 
-  const resSeal = U.upgradeTrack('yanlong', 'seal', build, {});
-  assert.equal(resSeal.ok, true);
-  assert.equal(build.sealTraining, 1);
-  assert.equal(build.punchRank, 1);
+  assert.equal(U.applyCardChoice('yanlong', 'core_wood', build, state, { source: 'level' }).ok, true);
+  const wxOffer = U.rollEqualCategoryOffer('yanlong', build, state, { source: 'level', forceCategory: 'wuxing', rng: () => 0.1 });
+  const resCard = wxOffer.choices.find(c => c.id === 'res_wood_fire');
+  assert.ok(resCard, 'WuXing offer surfaces ready Wood+Fire resonance');
+  assert.equal(U.applyCardChoice('yanlong', resCard, build, state, { source: 'level' }).isResonance, true);
+  assert.equal(build.resWoodFire, true);
+
+  const tb = B.getTalentBonuses(B.loadSave(), 'yanlong');
+  const beforeStats = C.computeStats(R.HEROES.yanlong, build, { level: 3, solar: 50, player: {} }, tb, null);
+  U.applyCardChoice('yanlong', 'tac_risk_glass', build, state, { source: 'level' });
+  const afterStats = C.computeStats(R.HEROES.yanlong, build, { level: 3, solar: 50, player: {} }, tb, null);
+  assert.ok(afterStats.power > beforeStats.power * 1.3, 'Risk Contract scales live ArmorCombat power');
 });
 
 test('Standalone Shenshan map & single-currency (Shadow Stones) Skill Tree with free respec', () => {
