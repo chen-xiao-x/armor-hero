@@ -50,9 +50,9 @@
     },
     wuxing: {
       id: 'wuxing',
-      badge: '光影升级 · 五行',
-      title: '五行光影石 · 三选一',
-      subtitle: '吸收五行光影石与血脉，激活双行共鸣',
+      badge: '局内调谐 · 五行',
+      title: '五行调谐 · 三选一',
+      subtitle: '调谐五行元素晶能，凑双行触发共鸣（局内自创规则）',
       accent: '#42d9ff',
       themeClass: 'theme-wuxing'
     },
@@ -435,7 +435,7 @@
   const WUXING_CORES = [
     {
       id: 'core_fire', category: 'wuxing', element: 'fire', maxRank: 2,
-      tag: '光影石', name: '火影晶石', icon: '🔥', color: '#ff6238',
+      tag: '元素调谐', name: '赤炎晶能', icon: '🔥', color: '#ff6238',
       effect: '尾刀留灼烧火圈，全伤害+12%',
       apply(b) {
         b.wxFire = Math.min(3, (b.wxFire || 0) + 1);
@@ -444,7 +444,7 @@
     },
     {
       id: 'core_wood', category: 'wuxing', element: 'wood', maxRank: 2,
-      tag: '光影石', name: '木影晶石', icon: '🍃', color: '#36dfa0',
+      tag: '元素调谐', name: '青风晶能', icon: '🍃', color: '#36dfa0',
       effect: '移速吸晶提升，冲刺齐射青风刃',
       apply(b) {
         b.woodWind = Math.min(3, (b.woodWind || 0) + 1);
@@ -452,7 +452,7 @@
     },
     {
       id: 'core_water', category: 'wuxing', element: 'water', maxRank: 2,
-      tag: '光影石', name: '水影晶石', icon: '💧', color: '#42b8ff',
+      tag: '元素调谐', name: '碧涛晶能', icon: '💧', color: '#42b8ff',
       effect: '获循环再生水盾，受击震退缓敌',
       apply(b) {
         b.waterShield = Math.min(3, (b.waterShield || 0) + 1);
@@ -460,7 +460,7 @@
     },
     {
       id: 'core_earth', category: 'wuxing', element: 'earth', maxRank: 2,
-      tag: '光影石', name: '土影晶石', icon: '🪨', color: '#f5a623',
+      tag: '元素调谐', name: '裂岩晶能', icon: '🪨', color: '#f5a623',
       effect: '尾刀与Q震地聚怪，岩裂重击敌',
       apply(b) {
         b.earthQuake = Math.min(3, (b.earthQuake || 0) + 1);
@@ -468,7 +468,7 @@
     },
     {
       id: 'core_metal', category: 'wuxing', element: 'metal', maxRank: 2,
-      tag: '光影石', name: '金影晶石', icon: '⚡', color: '#ffe066',
+      tag: '元素调谐', name: '金雷晶能', icon: '⚡', color: '#ffe066',
       effect: '暴击率大增，每次暴击引连锁雷',
       apply(b) {
         b.metalThunder = Math.min(3, (b.metalThunder || 0) + 1);
@@ -476,8 +476,8 @@
     },
     {
       id: 'core_fire_blood', category: 'wuxing', element: 'fire', maxRank: 2,
-      tag: '五村血脉', name: '火村血脉', icon: '🔥', color: '#fb7185',
-      effect: '连击每10层增伤提暴，附火影之力',
+      tag: '战法调谐', name: '烈焰连击', icon: '🔥', color: '#fb7185',
+      effect: '连击每10层增伤提暴，附烈焰调谐',
       apply(b) {
         b.wxFire = Math.max(1, b.wxFire || 0);
         b.comboFury = (b.comboFury || 0) + 1;
@@ -486,7 +486,7 @@
     },
     {
       id: 'core_wood_blood', category: 'wuxing', element: 'wood', maxRank: 2,
-      tag: '五村血脉', name: '木村血脉', icon: '🍃', color: '#34d399',
+      tag: '战法调谐', name: '疾风清弹', icon: '🍃', color: '#34d399',
       effect: '闪避爆青风清弹幕，移速与瞬步提升',
       apply(b) {
         b.woodWind = Math.max(1, b.woodWind || 0);
@@ -496,7 +496,7 @@
     },
     {
       id: 'core_water_blood', category: 'wuxing', element: 'water', maxRank: 2,
-      tag: '五村血脉', name: '水村血脉', icon: '💧', color: '#38bdf8',
+      tag: '战法调谐', name: '怒涛反震', icon: '💧', color: '#38bdf8',
       effect: '受击反震怒涛伤敌，获水盾减伤+6%',
       apply(b) {
         b.waterShield = Math.max(1, b.waterShield || 0);
@@ -506,7 +506,7 @@
     },
     {
       id: 'core_earth_blood', category: 'wuxing', element: 'earth', maxRank: 2,
-      tag: '五村血脉', name: '土村血脉', icon: '🪨', color: '#fbbf24',
+      tag: '战法调谐', name: '厚土背水', icon: '🪨', color: '#fbbf24',
       effect: '血量越低全伤害越高，震地范围扩大',
       apply(b) {
         b.earthQuake = Math.max(1, b.earthQuake || 0);
@@ -516,8 +516,8 @@
     },
     {
       id: 'core_metal_blood', category: 'wuxing', element: 'metal', maxRank: 2,
-      tag: '五村血脉', name: '金村血脉', icon: '⚡', color: '#fde047',
-      effect: '暴击+12%暴伤+40%，附金影之力',
+      tag: '战法调谐', name: '金雷暴击', icon: '⚡', color: '#fde047',
+      effect: '暴击+12%暴伤+40%，附金雷调谐',
       apply(b) {
         b.metalThunder = Math.max(1, b.metalThunder || 0);
         b.bonusCrit += 0.12;
@@ -1100,7 +1100,7 @@
           synergyHint = `联动「${ELEMENTS[partner].name}」→ 解锁【${unlocked.name}】`;
           highlightType = 'resonance-hint';
         } else {
-          synergyHint = `五行光影石 Lv.${nextRank} · 凑双行激活共鸣`;
+          synergyHint = `五行调谐 Lv.${nextRank} · 凑双行激活共鸣`;
         }
       }
     } else if (categoryId === 'rescue') {
