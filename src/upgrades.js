@@ -34,53 +34,53 @@
   const CATEGORY_META = {
     signature: {
       id: 'signature',
-      badge: '光影进化匣',
-      title: '本命招式改型 · 三选一',
-      subtitle: '互斥质变流派，三张等值任选其一',
+      badge: '光影召唤帖',
+      title: '兵器专精 · 三选一',
+      subtitle: '择一主修路数，强化核心招式',
       accent: '#facc15',
       themeClass: 'theme-signature'
     },
     signature_evo: {
       id: 'signature_evo',
-      badge: '光影进化匣 · 超进化',
-      title: '本命终极质变 · 三选一',
-      subtitle: '解锁终极武器与必杀形态，战力跃迁',
+      badge: '乾坤腰带 · 升阶',
+      title: '终极武装 · 三选一',
+      subtitle: '唤醒高阶武装与封印技形态',
       accent: '#fde047',
       themeClass: 'theme-signature'
     },
     wuxing: {
       id: 'wuxing',
-      badge: '局内调谐 · 五行',
-      title: '五行调谐 · 三选一',
-      subtitle: '调谐五行元素晶能，凑双行触发共鸣（局内自创规则）',
+      badge: '五行晶石',
+      title: '五行之力 · 三选一',
+      subtitle: '汇聚五行光能，相生双行可触发共鸣',
       accent: '#42d9ff',
       themeClass: 'theme-wuxing'
     },
     tactical: {
       id: 'tactical',
-      badge: '光影升级 · 支援',
-      title: 'ERP支援与特训 · 三选一',
-      subtitle: '神山武学、ERP支援与高危过载契约',
+      badge: 'ERP 支援',
+      title: '战技与支援 · 三选一',
+      subtitle: '神山武学、ERP 补给或高危过载',
       accent: '#c084fc',
       themeClass: 'theme-tactical'
     },
     rescue: {
       id: 'rescue',
-      badge: 'ERP 紧急支援',
-      title: '残血急援方案 · 三选一',
-      subtitle: '生命告急！美真与ERP紧急保命反打支援',
+      badge: '美真紧急支援',
+      title: '险境急援 · 三选一',
+      subtitle: '铠甲能量告警，择一方案稳住战局',
       accent: '#4ade80',
       themeClass: 'theme-rescue'
     }
   };
 
   const HERO_TRAINING = {
-    yanlong:  { name: '炎龙侠', element: 'fire',  weapon: '烈焰刀', side: '烈焰镖', q: '火焰拳', ult: '封魔斩', play: '开启光影进化匣定型本命流派，升级凑五行共鸣与战术契约；按 1/2/3 秒选，R 可重抽！' },
-    fengying: { name: '风鹰侠', element: 'wood',  weapon: '风鹰剑', side: '风鹰弩', q: '风鹰腿', ult: '穿风刺', play: '开启光影进化匣定型风鹰流派，升级凑木火/水木共鸣；按 1/2/3 秒选，R 可重抽！' },
-    heixi:    { name: '黑犀侠', element: 'water', weapon: '流星枪', side: '水甲盾', q: '狂瀑顶', ult: '狂瀑扎', play: '开启光影进化匣定型枪盾流派，升级凑金水/水木共鸣；按 1/2/3 秒选，R 可重抽！' },
-    dihu:     { name: '地虎侠', element: 'earth', weapon: '裂地刀', side: '裂地爪', q: '裂地掌', ult: '裂地劈', play: '开启光影进化匣定型裂地流派，升级凑火土/土金共鸣；按 1/2/3 秒选，R 可重抽！' },
-    xueao:    { name: '雪獒侠', element: 'metal', weapon: '震雷斧', side: '震雷棍', q: '震雷拳', ult: '震雷削', play: '开启光影进化匣定型雷斧/雷棍流派，升级凑土金/金水共鸣；按 1/2/3 秒选，R 可重抽！' },
-    emperor:  { name: '帝皇侠', element: 'light', weapon: '极光剑', side: '五行极光盾', q: '帝皇战戟', ult: '五圣必杀', play: '五行主宰全元素亲和，极光进化匣直接超进化，升级连环觉醒多重五行共鸣！' }
+    yanlong:  { name: '炎龙侠', element: 'fire',  weapon: '烈焰刀', side: '烈焰镖', q: '火焰拳', ult: '封魔斩', play: '拾取光影补给箱选择主修兵器，升级汇聚五行共鸣；1/2/3 秒选，R 重抽。' },
+    fengying: { name: '风鹰侠', element: 'wood',  weapon: '风鹰剑', side: '风鹰弩', q: '风鹰腿', ult: '穿风刺', play: '拾取光影补给箱选择主修路数，升级汇聚木火/水木共鸣；1/2/3 秒选，R 重抽。' },
+    heixi:    { name: '黑犀侠', element: 'water', weapon: '流星枪', side: '水甲盾', q: '狂瀑顶', ult: '狂瀑扎', play: '拾取光影补给箱选择枪盾路数，升级汇聚金水/水木共鸣；1/2/3 秒选，R 重抽。' },
+    dihu:     { name: '地虎侠', element: 'earth', weapon: '裂地刀', side: '裂地爪', q: '裂地掌', ult: '裂地劈', play: '拾取光影补给箱选择裂地路数，升级汇聚火土/土金共鸣；1/2/3 秒选，R 重抽。' },
+    xueao:    { name: '雪獒侠', element: 'metal', weapon: '震雷斧', side: '震雷棍', q: '震雷拳', ult: '震雷削', play: '拾取光影补给箱选择雷斧/雷棍路数，升级汇聚土金/金水共鸣；1/2/3 秒选，R 重抽。' },
+    emperor:  { name: '帝皇侠', element: 'light', weapon: '极光剑', side: '极光盾', q: '帝皇战戟', ult: '五圣必杀', play: '五行合一，拾取补给直接激活高阶极光武装，升级连环触发多重五行共鸣。' }
   };
 
   // =========================================================================

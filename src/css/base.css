@@ -1,0 +1,78 @@
+/* ============================================================================
+ * src/css/base.css — 基础排版、等宽数字、滚动条与层级对齐
+ * ============================================================================ */
+
+body {
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background: var(--bg-void);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 所有数值类元素强制等宽对齐，防止战斗跳字抖动 */
+#hp-text,
+#energy-text,
+#solar-text,
+#clock-time,
+#clock-meta,
+#combo-count,
+#hud-stones,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 统一层级映射，确保老样式不破坏 7 级 Z-Index 规范 */
+#game-canvas { z-index: var(--z-canvas) !important; }
+#low-hp-vignette,
+#hpbar-layer,
+#offscreen-layer,
+#float-layer,
+#zen-overlay { z-index: var(--z-world-ui) !important; }
+
+.top-bar,
+.skill-deck,
+#touch-zone-left,
+#minimap-wrap,
+#erp-mission-bar { z-index: var(--z-hud) !important; }
+
+#toast-banner,
+#ult-callout,
+#combo-badge,
+#erp-comm-bar { z-index: var(--z-toast) !important; }
+
+#start-overlay,
+#base-overlay,
+#result-overlay { z-index: var(--z-screen) !important; }
+
+#pause-overlay,
+#deploy-drawer,
+#settings-drawer,
+#studio-drawer { z-index: var(--z-drawer) !important; }
+
+#upgrade-overlay { z-index: var(--z-modal) !important; }
+#rotate-prompt { z-index: var(--z-system) !important; }
+
+/* 细窄战术滚动条 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(6, 9, 15, 0.45);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 179, 214, 0.28);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--hero-accent);
+}
+
+/* 触控模式自动隐藏 PC 键位提示 */
+body[data-input="touch"] kbd,
+body[data-input="touch"] .hotkey-hint,
+body[data-input="touch"] .lobby-shortcuts,
+body[data-input="touch"] .skill-key {
+  display: none !important;
+}

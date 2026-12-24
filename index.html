@@ -11,7 +11,16 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23d9262e'/%3E%3Cpolygon points='5,10 16,14 27,10 23,20 16,24 9,20' fill='%231e80ff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/qiankun.css">
+  <link rel="stylesheet" href="src/ui.css">
+  <link rel="stylesheet" href="src/css/tokens.css">
+  <link rel="stylesheet" href="src/css/base.css">
+  <link rel="stylesheet" href="src/css/components.css">
+  <link rel="stylesheet" href="src/css/hud.css">
+  <link rel="stylesheet" href="src/css/screens.css">
+  <link rel="stylesheet" href="src/css/features.css">
+  <link rel="stylesheet" href="src/css/responsive.css">
   <script src="vendor/three.js" defer></script>
+  <script src="src/ui-shell.js" defer></script>
   <script src="src/audio.js" defer></script>
   <script src="src/vfx.js" defer></script>
   <script src="src/combat-system.js" defer></script>
@@ -74,14 +83,22 @@
             <div id="boss-hp-fill" class="boss-hp-fill"></div>
             <div id="boss-shield-fill" class="boss-shield-fill"></div>
           </div>
-          <div class="boss-stagger-wrap">
+          <div class="boss-stagger-wrap" data-tip-title="首领韧性条" data-tip="Q 破招打断金光招式、完美闪避与重击可削减韧性；归零后首领倒地 3.5 秒，所受伤害大幅提升。">
             <div class="boss-stagger-meter"><div id="boss-stagger-fill" class="boss-stagger-fill"></div></div>
-            <span id="boss-stagger-label" class="boss-stagger-label">韧性 100/100 (Q破招/闪避/重击削韧)</span>
+            <span id="boss-stagger-label" class="boss-stagger-label">韧性 100/100</span>
           </div>
         </div>
       </div>
 
       <div class="top-actions" id="top-actions">
+        <button id="btn-hud-menu" class="hud-menu-trigger" type="button" aria-label="打开战斗菜单" aria-expanded="false" title="菜单 (Esc)">☰</button>
+        <div id="hud-menu-pop" class="hud-menu-pop" hidden role="menu">
+          <button id="btn-hud-menu-pause" type="button" role="menuitem">暂停战斗</button>
+          <button id="btn-hud-menu-build" type="button" role="menuitem">查看构筑</button>
+          <button id="btn-hud-menu-settings" type="button" role="menuitem">战斗设置</button>
+          <button id="btn-hud-menu-lobby" type="button" role="menuitem">返回大厅</button>
+        </div>
+        <!-- 兼容旧脚本绑定的隐藏代理按钮 -->
         <button id="btn-pause-quick" class="hud-btn touch-quick-btn" type="button" hidden>暂停</button>
         <button id="btn-fullscreen-toggle" class="hud-btn touch-quick-btn" type="button" hidden>全屏</button>
         <button id="btn-landscape-toggle" class="hud-btn touch-quick-btn" type="button" hidden>横屏</button>
@@ -89,13 +106,22 @@
         <div id="top-actions-group" class="top-actions-group">
           <button id="btn-pause" class="hud-btn" type="button" title="按 P / Esc 打开暂停与实时战力面板">暂停</button>
           <button id="btn-base" class="hud-btn" type="button">光影基地 <b id="hud-stones" class="stone-badge">2石</b></button>
-          <button id="btn-studio" class="hud-btn" type="button">角色检视台</button>
+          <button id="btn-studio" class="hud-btn dev-only" type="button">角色检视台</button>
           <button id="btn-bgm" class="hud-btn" type="button">音乐开</button>
           <button id="btn-sound" class="hud-btn" type="button">音效开</button>
           <button id="btn-restart" class="hud-btn" type="button">重来</button>
         </div>
       </div>
     </header>
+
+    <!-- Unified Hover (Desktop) / Long-Press (Mobile) Smart Tooltip Popover -->
+    <div id="armor-tooltip" class="armor-tooltip" hidden role="tooltip" aria-hidden="true">
+      <div class="at-head">
+        <strong id="armor-tooltip-title"></strong>
+        <span id="armor-tooltip-meta"></span>
+      </div>
+      <p id="armor-tooltip-body"></p>
+    </div>
 
     <div id="toast-banner" class="toast-banner is-hidden" role="status" aria-live="polite"></div>
     <div id="ult-callout" class="ult-callout" aria-hidden="true">封 魔 斩</div>
@@ -177,7 +203,7 @@
       <div id="radar-jam-mask" class="radar-jam-mask" hidden>ERP 干扰</div>
     </div>
 
-    <!-- Start Lobby (特摄出击大厅：左侧铠甲立绘展示 + 右侧出战配置) -->
+    <!-- Start Lobby (Step 1：选择出战铠甲 → 下一步进入全屏战场选择) -->
     <section id="start-overlay" class="overlay-backdrop start-lobby" aria-labelledby="start-title">
       <div class="lobby-shell">
         <header class="lobby-head">
@@ -185,99 +211,255 @@
             <span class="lobby-crest" aria-hidden="true">铠</span>
             <div class="lobby-title-wrap">
               <h1 id="start-title">铠甲勇士<i>·</i>影界突围</h1>
-              <p class="lobby-sub"><span class="start-tag">3D 五行动作肉鸽</span><span class="lobby-sub-hint">五行铠甲 · 三大章节 · 150 秒封印首领</span></p>
+              <p class="lobby-sub"><span class="start-tag">ERP 实验室</span><span class="lobby-sub-hint">五行铠甲 · 封印异能兽</span></p>
             </div>
           </div>
-          <div class="start-util-btns">
-            <button id="btn-start-skills" class="hud-btn is-gold-btn" type="button">神山血脉树 <b id="lobby-stone-badge" class="stone-inline-badge">3石</b></button>
+          <nav class="lobby-nav" aria-label="主导航">
+            <button id="btn-nav-lobby" class="lobby-nav-btn is-selected" type="button" data-nav-screen="lobby">选择铠甲</button>
+            <button id="btn-nav-base" class="lobby-nav-btn" type="button" data-nav-screen="base">光影基地 <b id="lobby-stone-badge" class="stone-inline-badge">3石</b></button>
+            <button id="btn-nav-settings" class="lobby-nav-btn" type="button" aria-label="打开设置">设置</button>
+            <button id="btn-start-studio" class="lobby-nav-btn dev-only" type="button">开发检视台</button>
+          </nav>
+          <!-- 兼容旧脚本的隐藏代理按钮 -->
+          <div class="start-util-btns" hidden>
+            <button id="btn-start-skills" class="hud-btn" type="button">神山血脉树</button>
             <button id="btn-start-base" class="hud-btn" type="button">魔灵图鉴</button>
-            <button id="btn-start-studio" class="hud-btn" type="button">角色检视台</button>
           </div>
         </header>
 
-        <div class="start-body">
-          <div class="start-col start-col-hero">
+        <div class="lobby-grid">
+          <!-- 左栏：角色完整预览 -->
+          <div class="lobby-col lobby-col-preview">
             <div id="hero-preview-card" class="hero-preview-card" aria-live="polite"></div>
           </div>
 
-          <div class="start-col start-col-setup">
-            <div class="start-group">
-              <div class="start-label" data-step="01">选择合体铠甲</div>
-              <div id="hero-select-grid" class="hero-select-grid" role="radiogroup" aria-label="选择出战铠甲">
-                <button class="hero-pick is-selected" type="button" data-hero="yanlong">
-                  <span class="hp-art"><img alt="" draggable="false"></span>
-                  <span class="hp-badge">炎</span>
-                  <strong>炎龙侠</strong>
-                  <small>火 · 均衡</small>
-                </button>
-                <button class="hero-pick" type="button" data-hero="fengying">
-                  <span class="hp-art"><img alt="" draggable="false"></span>
-                  <span class="hp-badge">鹰</span>
-                  <strong>风鹰侠</strong>
-                  <small>木 · 瞬移</small>
-                </button>
-                <button class="hero-pick" type="button" data-hero="heixi">
-                  <span class="hp-art"><img alt="" draggable="false"></span>
-                  <span class="hp-badge">犀</span>
-                  <strong>黑犀侠</strong>
-                  <small>水 · 防反</small>
-                </button>
-                <button class="hero-pick" type="button" data-hero="dihu">
-                  <span class="hp-art"><img alt="" draggable="false"></span>
-                  <span class="hp-badge">虎</span>
-                  <strong>地虎侠</strong>
-                  <small>土 · 爆发</small>
-                </button>
-                <button class="hero-pick" type="button" data-hero="xueao">
-                  <span class="hp-art"><img alt="" draggable="false"></span>
-                  <span class="hp-badge">獒</span>
-                  <strong>雪獒侠</strong>
-                  <small>金 · 雷炮</small>
-                </button>
-                <button class="hero-pick is-emperor-pick" type="button" data-hero="emperor">
-                  <span class="hp-art"><img alt="" draggable="false"></span>
-                  <span class="hp-badge">帝</span>
-                  <strong>帝皇侠</strong>
-                  <small>五行 · 终极</small>
-                </button>
+          <!-- 右栏：Step 1 选择合体铠甲 + 进入下一步选战场 -->
+          <div class="lobby-col lobby-col-roster">
+            <div class="lobby-section-title">
+              <span><em class="step-badge">STEP 1/2</em> 选择合体铠甲</span>
+              <small>五行 + 终极</small>
+            </div>
+            <div id="hero-select-grid" class="hero-select-grid" role="radiogroup" aria-label="选择出战铠甲">
+              <button class="hero-pick is-selected" type="button" data-hero="yanlong">
+                <span class="hp-art"><img alt="" draggable="false"></span>
+                <span class="hp-badge">炎</span>
+                <strong>炎龙侠</strong>
+                <small>火 · 均衡</small>
+              </button>
+              <button class="hero-pick" type="button" data-hero="fengying">
+                <span class="hp-art"><img alt="" draggable="false"></span>
+                <span class="hp-badge">鹰</span>
+                <strong>风鹰侠</strong>
+                <small>木 · 瞬移</small>
+              </button>
+              <button class="hero-pick" type="button" data-hero="heixi">
+                <span class="hp-art"><img alt="" draggable="false"></span>
+                <span class="hp-badge">犀</span>
+                <strong>黑犀侠</strong>
+                <small>水 · 防反</small>
+              </button>
+              <button class="hero-pick" type="button" data-hero="dihu">
+                <span class="hp-art"><img alt="" draggable="false"></span>
+                <span class="hp-badge">虎</span>
+                <strong>地虎侠</strong>
+                <small>土 · 爆发</small>
+              </button>
+              <button class="hero-pick" type="button" data-hero="xueao">
+                <span class="hp-art"><img alt="" draggable="false"></span>
+                <span class="hp-badge">獒</span>
+                <strong>雪獒侠</strong>
+                <small>金 · 雷炮</small>
+              </button>
+              <button class="hero-pick is-emperor-pick" type="button" data-hero="emperor">
+                <span class="hp-art"><img alt="" draggable="false"></span>
+                <span class="hp-badge">帝</span>
+                <strong>帝皇侠</strong>
+                <small>五行 · 终极</small>
+              </button>
+            </div>
+            <div class="roster-next-bar">
+              <div class="roster-next-meta">
+                <span>已选铠甲</span>
+                <strong id="deploy-summary-hero">炎龙侠 · 火 · 均衡</strong>
               </div>
+              <button id="btn-start-play" class="btn-primary btn-start-launch" type="button">炎龙侠 · 下一步：选择战场 →</button>
             </div>
-            <div class="start-group">
-              <div class="start-label" data-step="02">选择出击地图</div>
-              <div id="arena-select-strip" class="arena-select-strip arena-grid-4" role="radiogroup" aria-label="选择出击地图"></div>
-            </div>
-            <div class="start-group" id="mode-select-group">
-              <div class="start-label" data-step="03">战斗模式</div>
-              <div id="mode-select-row" class="mode-select-row" role="radiogroup" aria-label="选择战斗模式">
-                <button class="mode-pill is-selected" type="button" data-run-mode="standard"><strong>章节战役</strong><span>150s 封印首领</span></button>
-                <button class="mode-pill" type="button" data-run-mode="bossrush"><strong>Boss 车轮战</strong><span>3 晶开局连战</span></button>
-                <button class="mode-pill" type="button" data-run-mode="endless"><strong>无尽影潮</strong><span>首领轮换刷石</span></button>
-              </div>
-            </div>
-            <div class="start-group" id="trial-tier-group" hidden>
-              <div class="start-label" data-step="03">神山试炼境界（独立特训地图）</div>
-              <div id="trial-tier-row" class="diff-select-row" role="radiogroup" aria-label="选择神山试炼境界"></div>
-            </div>
-            <div class="start-group" id="diff-select-group">
-              <div class="start-label" data-step="04">难度档位</div>
-              <div id="diff-select-row" class="diff-select-row" role="radiogroup" aria-label="选择难度档位"></div>
-            </div>
-            <button id="btn-start-play" class="btn-primary btn-start-launch" type="button">炎龙铠甲 · 合体突围</button>
           </div>
         </div>
 
         <div class="start-key-strip" aria-label="键鼠快捷键">
           <span><kbd>WASD</kbd> 移动</span>
-          <span><kbd>1 / 2 / 3</kbd> 三选一秒选</span>
-          <span><kbd>Space</kbd> 瞬步</span>
-          <span><kbd>E / 右键</kbd> 副武装</span>
-          <span><kbd>Q</kbd> 破招</span>
-          <span><kbd>R</kbd> 必杀 / 重抽</span>
-          <span><kbd>Tab</kbd> 自动/手动</span>
-          <span><kbd>P</kbd> 暂停</span>
+          <span><kbd>Space</kbd> 闪避</span>
+          <span><kbd>E</kbd> 武器技</span>
+          <span><kbd>Q</kbd> 封印技</span>
+          <span><kbd>R</kbd> 必杀</span>
+          <span><kbd>1-3</kbd> 选卡</span>
+          <span><kbd>Tab</kbd> 切手控</span>
+          <span class="tip-hint-badge" data-tip-title="悬停 / 长按详情" data-tip="桌面端将鼠标悬停在技能、铠甲、强化卡或状态图标上，手机端长按 0.35 秒，即可查看完整数值与机制说明。">ⓘ 悬停/长按看详情</span>
         </div>
       </div>
     </section>
+
+    <!-- Step 2：独立全屏战场选择画面（先选人物 → 再选地图出击） -->
+    <section id="map-select-overlay" class="overlay-backdrop map-select-screen" hidden role="dialog" aria-modal="true" aria-labelledby="map-select-title">
+      <div class="map-select-shell">
+        <header class="map-select-head">
+          <div class="map-head-left">
+            <span class="map-head-kicker">STEP 2 / 2 · ERP 战区部署</span>
+            <h2 id="map-select-title">选择出击战场</h2>
+          </div>
+          <div class="map-head-right">
+            <div id="map-selected-hero-pill" class="map-hero-pill">出战铠甲：炎龙侠</div>
+            <div id="map-progress-pill" class="map-progress-pill">主线解锁 1 / 3</div>
+            <button id="btn-close-map-select" class="hud-btn" type="button">← 重选铠甲</button>
+          </div>
+        </header>
+
+        <div id="map-stage-cards" class="map-stage-cards" role="radiogroup" aria-label="出击战场大卡片选择"></div>
+
+        <footer class="map-select-foot">
+          <div class="map-foot-controls">
+            <div class="map-foot-group" id="map-foot-mode-wrap">
+              <span class="map-foot-label">模式</span>
+              <div id="map-foot-modes" class="map-foot-pills"></div>
+            </div>
+            <div class="map-foot-group" id="map-foot-trial-wrap" hidden>
+              <span class="map-foot-label">试炼境界</span>
+              <div id="map-foot-trials" class="map-foot-pills"></div>
+            </div>
+            <div class="map-foot-group" id="map-foot-diff-wrap">
+              <span class="map-foot-label">难度</span>
+              <div id="map-foot-diffs" class="map-foot-pills"></div>
+            </div>
+          </div>
+          <div class="map-foot-cta">
+            <button id="btn-map-launch" class="btn-primary map-launch-btn" type="button">合体出击 →</button>
+          </div>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ERP 卫星轨道光柱投射 + 悬浮光影石变身过场 -->
+    <div id="henshin-overlay" class="henshin-overlay" hidden aria-hidden="true">
+      <div class="henshin-stars"></div>
+      <div class="henshin-grid-floor"></div>
+
+      <!-- 阶段1：ERP 卫星轨道锁定 -->
+      <div class="henshin-sat-wrap">
+        <svg class="henshin-sat-svg" viewBox="0 0 320 120" fill="none" aria-hidden="true">
+          <!-- 左太阳能翼 -->
+          <g class="sat-wing-l">
+            <polygon points="10,44 106,36 106,82 10,74" fill="url(#satPanel)" stroke="#38bdf8" stroke-width="1.6"/>
+            <line x1="34" y1="42" x2="34" y2="76" stroke="#7dd3fc" stroke-opacity="0.45"/>
+            <line x1="58" y1="40" x2="58" y2="78" stroke="#7dd3fc" stroke-opacity="0.45"/>
+            <line x1="82" y1="38" x2="82" y2="80" stroke="#7dd3fc" stroke-opacity="0.45"/>
+            <line x1="10" y1="59" x2="106" y2="59" stroke="#7dd3fc" stroke-opacity="0.5"/>
+          </g>
+          <!-- 右太阳能翼 -->
+          <g class="sat-wing-r">
+            <polygon points="214,36 310,44 310,74 214,82" fill="url(#satPanel)" stroke="#38bdf8" stroke-width="1.6"/>
+            <line x1="238" y1="38" x2="238" y2="80" stroke="#7dd3fc" stroke-opacity="0.45"/>
+            <line x1="262" y1="40" x2="262" y2="78" stroke="#7dd3fc" stroke-opacity="0.45"/>
+            <line x1="286" y1="42" x2="286" y2="76" stroke="#7dd3fc" stroke-opacity="0.45"/>
+            <line x1="214" y1="59" x2="310" y2="59" stroke="#7dd3fc" stroke-opacity="0.5"/>
+          </g>
+          <!-- ERP 卫星核心发射舱 -->
+          <polygon points="122,28 198,28 210,59 198,88 122,88 110,59" fill="#0f172a" stroke="#e2e8f0" stroke-width="2"/>
+          <polygon points="134,36 186,36 194,59 186,80 134,80 126,59" fill="#1e293b" stroke="var(--henshin-c1, #f97316)" stroke-width="1.5"/>
+          <circle cx="160" cy="59" r="14" fill="var(--henshin-c1, #f97316)" fill-opacity="0.28" stroke="var(--henshin-c1, #f97316)" stroke-width="2"/>
+          <circle cx="160" cy="59" r="6" fill="#ffffff"/>
+          <!-- 底部光影发射器 -->
+          <polygon points="146,88 174,88 168,108 152,108" fill="var(--henshin-c1, #f97316)"/>
+          <defs>
+            <linearGradient id="satPanel" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0c4a6e" stop-opacity="0.9"/>
+              <stop offset="100%" stop-color="#0284c7" stop-opacity="0.55"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="henshin-sat-telemetry">
+          <span id="henshin-sat-code">ERP-SAT // ORBIT LOCK 100%</span>
+          <small id="henshin-sat-sub">光影石能量通道已开启 · 准备光柱投射</small>
+        </div>
+      </div>
+
+      <!-- 阶段2：卫星高能光柱 & 悬浮光影石核心 -->
+      <div class="henshin-beam-core"></div>
+      <div class="henshin-beam-outer"></div>
+      <div class="henshin-shock-ring"></div>
+
+      <div class="henshin-stone-stage">
+        <div class="henshin-stone-orbit"></div>
+        <div class="henshin-stone-gem">
+          <span id="henshin-stone-glyph">火</span>
+        </div>
+        <div id="henshin-stone-name" class="henshin-stone-label">火影石 · 光影共鸣</div>
+      </div>
+
+      <!-- 阶段3：铠甲合体亮相 -->
+      <div class="henshin-hero-reveal">
+        <img id="henshin-hero-img" alt="" draggable="false">
+        <div class="henshin-callout-wrap">
+          <span id="henshin-callout-sub">ERP SATELLITE PROJECTION // ARMOR ON</span>
+          <strong id="henshin-callout-title">炎 龙 铠 甲 · 合 体 ！</strong>
+        </div>
+      </div>
+
+      <div class="henshin-flash"></div>
+      <button id="btn-henshin-skip" class="henshin-skip-btn" type="button">点击 / Space 跳过</button>
+    </div>
+
+    <!-- 出击设置抽屉（地图 / 模式 / 试炼 / 难度） -->
+    <div id="deploy-drawer" class="ui-drawer-backdrop" hidden role="dialog" aria-modal="true" aria-label="出击设置">
+      <div class="ui-drawer-panel">
+        <div class="ui-drawer-head">
+          <h2>出击设置</h2>
+          <button id="btn-close-deploy" class="hud-btn" type="button">完成</button>
+        </div>
+        <div class="ui-drawer-body">
+          <div class="start-group">
+            <div class="start-label" data-step="01">选择出击地图</div>
+            <div id="arena-select-strip" class="arena-select-strip arena-grid-4" role="radiogroup" aria-label="选择出击地图"></div>
+          </div>
+          <div class="start-group" id="mode-select-group">
+            <div class="start-label" data-step="02">战斗模式</div>
+            <div id="mode-select-row" class="mode-select-row" role="radiogroup" aria-label="选择战斗模式">
+              <button class="mode-pill is-selected" type="button" data-run-mode="standard"><strong>章节战役</strong><span>150s 封印首领</span></button>
+              <button class="mode-pill" type="button" data-run-mode="bossrush"><strong>Boss 车轮战</strong><span>3 晶开局连战</span></button>
+              <button class="mode-pill" type="button" data-run-mode="endless"><strong>无尽影潮</strong><span>首领轮换刷石</span></button>
+            </div>
+          </div>
+          <div class="start-group" id="trial-tier-group" hidden>
+            <div class="start-label" data-step="02">神山试炼境界（独立特训地图）</div>
+            <div id="trial-tier-row" class="diff-select-row" role="radiogroup" aria-label="选择神山试炼境界"></div>
+          </div>
+          <div class="start-group" id="diff-select-group">
+            <div class="start-label" data-step="03">难度档位</div>
+            <div id="diff-select-row" class="diff-select-row" role="radiogroup" aria-label="选择难度档位"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 通用设置抽屉（音频 / 操控 / 雷达 / 屏幕） -->
+    <div id="settings-drawer" class="ui-drawer-backdrop" hidden role="dialog" aria-modal="true" aria-label="系统设置">
+      <div class="ui-drawer-panel">
+        <div class="ui-drawer-head">
+          <h2>系统设置</h2>
+          <button id="btn-close-settings" class="hud-btn" type="button">关闭</button>
+        </div>
+        <div class="ui-drawer-body">
+          <div class="settings-grid">
+            <button id="btn-settings-bgm" class="hud-btn" type="button">背景音乐：开</button>
+            <button id="btn-settings-sfx" class="hud-btn" type="button">战斗音效：开</button>
+            <button id="btn-settings-control" class="hud-btn" type="button">操控：自动挥刀</button>
+            <button id="btn-settings-radar" class="hud-btn" type="button">战场雷达：开</button>
+            <button id="btn-settings-fullscreen" class="hud-btn" type="button">切换全屏</button>
+            <button id="btn-settings-landscape" class="hud-btn" type="button">切换横屏</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Module 1: High-Contrast 3-Slot Roguelite Upgrade Modal -->
     <section id="upgrade-overlay" class="overlay-backdrop upgrade-overlay" hidden aria-labelledby="upgrade-title" role="dialog" aria-modal="true">
@@ -286,8 +468,8 @@
           <div class="rc-head-left">
             <span id="upgrade-source-badge" class="rc-source-badge">光影升级</span>
             <div class="rc-head-titles">
-              <h2 id="upgrade-title">光影进化 · 三选一</h2>
-              <p id="upgrade-subtitle" class="rc-subtitle">同品类等值强化，三张任选其一</p>
+              <h2 id="upgrade-title">光影强化 · 三选一</h2>
+              <p id="upgrade-subtitle" class="rc-subtitle">择一强化招式或五行之力</p>
             </div>
           </div>
           <div class="rc-head-right">
@@ -318,82 +500,119 @@
       </div>
     </section>
 
-    <!-- Pause & Live Combat Stats Overlay -->
-    <section id="pause-overlay" class="overlay-backdrop" hidden aria-labelledby="pause-title">
+    <!-- Pause Side Drawer (桌面右侧 420px / 手机底部 75%，三标签：构筑 / 数据 / 设置) -->
+    <section id="pause-overlay" class="overlay-backdrop" hidden aria-labelledby="pause-title" role="dialog" aria-modal="true">
       <div class="modal-box pause-modal">
         <div class="pause-head">
           <div>
-            <h2 id="pause-title">战斗暂停 · 实时战力与五行共鸣</h2>
+            <h2 id="pause-title">战斗暂停</h2>
             <p id="pause-meta" class="modal-lead"></p>
           </div>
-          <button id="btn-pause-resume-x" class="hud-btn" type="button">继续 (Esc)</button>
+          <button id="btn-pause-resume-x" class="hud-btn" type="button" style="min-height:36px;padding:0 12px;">继续</button>
         </div>
 
-        <div id="pause-stats-grid" class="pause-stats-grid" aria-label="实时战力属性"></div>
-
-        <div class="pause-section">
-          <h3>五行相生 · 双行共鸣图鉴</h3>
-          <div id="pause-recipes-grid" class="recipe-grid"></div>
-        </div>
-
-        <div class="pause-section">
-          <h3>本局已选卡片与实战指引</h3>
-          <div id="pause-build-list" class="pause-build-list"></div>
-        </div>
-
-        <div class="pause-toggles">
-          <button id="btn-pause-bgm" class="hud-btn" type="button">音乐：开</button>
-          <button id="btn-pause-sfx" class="hud-btn" type="button">音效：开</button>
-          <button id="btn-pause-control" class="hud-btn" type="button">操控：自动挥刀</button>
-        </div>
-
-        <div class="modal-actions">
+        <div class="pause-top-actions">
           <button id="btn-pause-resume" class="btn-primary" type="button">继续突围</button>
-          <button id="btn-pause-restart" class="btn-secondary" type="button">重新开局</button>
-          <button id="btn-pause-menu" class="btn-secondary" type="button">返回选人界面</button>
+          <button id="btn-pause-restart" class="btn-secondary" type="button">重新开始</button>
+          <button id="btn-pause-menu" class="btn-secondary" type="button">返回大厅</button>
+        </div>
+
+        <div class="pause-tabs" role="tablist" aria-label="暂停信息标签">
+          <button class="tab-pill is-active" type="button" role="tab" data-pause-tab="build" aria-selected="true">构筑</button>
+          <button class="tab-pill" type="button" role="tab" data-pause-tab="stats" aria-selected="false">数据</button>
+          <button class="tab-pill" type="button" role="tab" data-pause-tab="settings" aria-selected="false">设置</button>
+        </div>
+
+        <div id="pause-tab-build" class="pause-tab-panel" role="tabpanel">
+          <div class="pause-section">
+            <h3>五行相生 · 双行共鸣</h3>
+            <div id="pause-recipes-grid" class="recipe-grid"></div>
+          </div>
+          <div class="pause-section">
+            <h3>已选强化与武装</h3>
+            <div id="pause-build-list" class="pause-build-list"></div>
+          </div>
+        </div>
+
+        <div id="pause-tab-stats" class="pause-tab-panel" role="tabpanel" hidden>
+          <div id="pause-stats-grid" class="pause-stats-grid" aria-label="实时战力属性"></div>
+        </div>
+
+        <div id="pause-tab-settings" class="pause-tab-panel" role="tabpanel" hidden>
+          <div class="settings-grid">
+            <button id="btn-pause-bgm" class="hud-btn" type="button">音乐：开</button>
+            <button id="btn-pause-sfx" class="hud-btn" type="button">音效：开</button>
+            <button id="btn-pause-control" class="hud-btn" type="button">操控：自动挥刀</button>
+            <button id="btn-pause-radar" class="hud-btn" type="button">战场雷达：开</button>
+            <button id="btn-pause-fullscreen" class="hud-btn" type="button">切换全屏</button>
+            <button id="btn-pause-landscape" class="hud-btn" type="button">切换横屏</button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- End Overlay -->
-    <section id="result-overlay" class="overlay-backdrop" hidden aria-labelledby="result-title">
-      <div class="modal-box modal-wide">
-        <h2 id="result-title">魔灵石已封印！</h2>
-        <p id="result-copy" class="modal-lead"></p>
-        <div class="result-stats">
-          <div class="stat-cell"><small>本局等级</small><strong id="res-level">LV.1</strong></div>
-          <div class="stat-cell"><small>击败 / 封印魔灵石</small><strong id="res-kills">0 / 0</strong></div>
-          <div class="stat-cell"><small>用时 / 完美闪避</small><strong id="res-time">00:00</strong></div>
+    <!-- Seal Report Result Overlay (战报三栏桌面 / 单列手机，突出两主操作 + 更多) -->
+    <section id="result-overlay" class="overlay-backdrop" hidden aria-labelledby="result-title" role="dialog" aria-modal="true">
+      <div class="modal-box modal-wide result-report">
+        <div class="result-grid">
+          <div class="result-col">
+            <h2 id="result-title">魔灵石已封印！</h2>
+            <p id="result-copy" class="modal-lead"></p>
+            <button id="btn-result-dps-toggle" class="hud-btn" type="button" style="min-height:36px;">展开详细战报 ▾</button>
+            <div id="result-dps-wrap" hidden>
+              <div id="result-dps" class="result-dps" aria-label="伤害构成统计"></div>
+            </div>
+          </div>
+
+          <div class="result-col">
+            <div class="lobby-section-title"><span>核心战绩</span></div>
+            <div class="result-stats">
+              <div class="stat-cell"><small>本局等级</small><strong id="res-level">LV.1</strong></div>
+              <div class="stat-cell"><small>击败 / 封印魔灵石</small><strong id="res-kills">0 / 0</strong></div>
+              <div class="stat-cell"><small>用时 / 完美闪避</small><strong id="res-time">00:00</strong></div>
+            </div>
+          </div>
+
+          <div class="result-col">
+            <div class="lobby-section-title"><span>构筑时间线</span></div>
+            <div id="result-build" class="result-build"></div>
+          </div>
         </div>
-        <div id="result-dps" class="result-dps" aria-label="伤害构成统计"></div>
-        <div id="result-build" class="result-build"></div>
-        <div class="modal-actions">
-          <button id="btn-replay" class="btn-primary" type="button">再战一局 · 换条流派</button>
-          <button id="btn-result-menu" class="btn-secondary" type="button">返回大厅 · 换铠甲/关卡</button>
-          <button id="btn-result-base" class="btn-secondary" type="button">光影基地</button>
-          <button id="btn-result-studio" class="btn-secondary" type="button">角色检视台</button>
+
+        <div class="result-footer">
+          <div class="result-primary-actions">
+            <button id="btn-replay" class="btn-primary" type="button">再战一局</button>
+            <button id="btn-result-menu" class="btn-secondary" type="button">返回大厅</button>
+          </div>
+          <div class="result-more-wrap">
+            <button id="btn-result-more" class="hud-btn" type="button">更多 ▾</button>
+            <div id="result-more-pop" class="result-more-pop" hidden>
+              <button id="btn-result-base" class="hud-btn" type="button">光影基地</button>
+              <button id="btn-result-studio" class="hud-btn dev-only" type="button">开发检视台</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Light-Shadow Base & Shenshan Visual Martial Skill Tree Modal (Single Currency: 魔灵石) -->
-    <section id="base-overlay" class="overlay-backdrop" hidden aria-labelledby="base-title">
+    <!-- Light-Shadow Base (统一三标签：铠甲 / 图鉴 / 试炼) -->
+    <section id="base-overlay" class="overlay-backdrop" hidden aria-labelledby="base-title" role="dialog" aria-modal="true">
       <div class="base-modal base-modal-wide">
         <div class="base-head">
           <div>
-            <h2 id="base-title">ERP 光影基地 · 神山血脉树</h2>
-            <p class="modal-lead">消耗「魔灵石」点亮血脉武学（累计投入 6/14/24/36 石解锁血脉试炼），夺回对应光影石即可正式解锁铠甲；集齐五行开启帝皇终极试炼。</p>
+            <h2 id="base-title">光影基地</h2>
+            <p class="modal-lead">管理血脉解锁、魔灵石图鉴与神山试炼记录。</p>
           </div>
           <div class="base-right">
-            <button id="btn-dev-unlock-all" class="hud-btn dev-unlock-btn" type="button" title="开发验收开关：一键解锁/恢复五行血脉、光影石与帝皇侠">测试：一键全解锁</button>
+            <button id="btn-dev-unlock-all" class="hud-btn dev-unlock-btn dev-only" type="button" title="开发验收开关：一键解锁/恢复五行血脉、光影石与帝皇侠">测试：一键全解锁</button>
             <span class="stone-pill">魔灵石 <strong id="base-stones">3</strong></span>
             <button id="btn-base-close" class="hud-btn" type="button">返回</button>
           </div>
         </div>
         <div class="base-tabs" role="tablist">
-          <button class="tab-pill is-active" type="button" data-base-tab="talents">神山血脉树</button>
-          <button class="tab-pill" type="button" data-base-tab="bestiary">魔灵石图鉴</button>
-          <button class="tab-pill" type="button" data-base-tab="arenas">出击地图</button>
+          <button class="tab-pill is-active" type="button" role="tab" data-base-tab="talents" aria-selected="true">铠甲</button>
+          <button class="tab-pill" type="button" role="tab" data-base-tab="bestiary" aria-selected="false">图鉴</button>
+          <button class="tab-pill" type="button" role="tab" data-base-tab="arenas" aria-selected="false">试炼</button>
         </div>
         <div id="base-records-bar" class="base-records-bar"></div>
         <div id="base-panel-talents" class="skill-tree-panel"></div>

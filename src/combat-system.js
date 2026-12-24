@@ -5,13 +5,13 @@
 
   // ---- 1. Hard Balance Caps (transparently surfaced in Pause Live Stats Panel) ----
   const CAPS = {
-    power: 2.15,
-    hasteFloor: 0.72,
-    area: 1.55,
-    damageReduction: 0.42,
-    shieldCdFloor: 8.5,
-    shieldAbsorbBase: 28,
-    shieldAbsorbPerRank: 10
+    power: 1.95,
+    hasteFloor: 0.78,
+    area: 1.48,
+    damageReduction: 0.38,
+    shieldCdFloor: 9.5,
+    shieldAbsorbBase: 24,
+    shieldAbsorbPerRank: 9
   };
 
   // ---- 2. Five-Hero + Emperor Innate 3-Tier Elemental Passives ----
@@ -139,20 +139,20 @@
     const power = Math.min(CAPS.power, rawPower);
 
     // 2) Basic slash mastery multiplier
-    const slashPower = Math.min(1.85, (b.slashDamage || 1.0) * (state.emperorActive ? 1.18 : 1.0));
+    const slashPower = Math.min(1.68, (b.slashDamage || 1.0) * (state.emperorActive ? 1.15 : 1.0));
 
     // 3) Global Haste / Cooldown multiplier (lower = faster)
     const rawHaste =
       (comboTier ? comboTier.hasteMult : 1.0) *
       ocHaste *
       (b.hasteMult || 1.0) *
-      (b.bladeArc >= 3 ? 0.86 : 1.0) *
-      (b.woodWind >= 2 ? 0.88 : 1.0) *
+      (b.bladeArc >= 3 ? 0.90 : 1.0) *
+      (b.woodWind >= 2 ? 0.90 : 1.0) *
       (b.riskHasteMult || 1.0);
     const haste = Math.max(CAPS.hasteFloor, rawHaste);
 
-    // 4) Skill Cooldown multiplier (+45% base cooldown & 0.85 floor so skills require tactical timing)
-    const cdMult = Math.max(0.85, 1.45 * (b.hasteMult || 1.0) * (b.riskCdMult || 1.0) * (b.skillCdMult || 1.0));
+    // 4) Skill Cooldown multiplier (+65% base cooldown & 0.95 floor so E/Q skills require real tactical pacing)
+    const cdMult = Math.max(0.95, 1.65 * (b.hasteMult || 1.0) * (b.riskCdMult || 1.0) * (b.skillCdMult || 1.0));
 
     // 5) Area / Range multiplier
     const rawArea = (b.areaMult || 1.0) * (tb.areaMult || 1.0) * (state.emperorActive ? 1.28 : 1.0);
@@ -190,18 +190,18 @@
     const rawDr = (b.damageReduction || 0) + passiveDr;
     const damageReduction = clamp(rawDr, 0, CAPS.damageReduction);
 
-    // 9) Energy gain & Magnet
-    const ocEnergy = isOverclocked ? (tb.gmYanlong ? 1.35 : 1.12) : 1.0;
-    const gmXueaoEnergy = tb.gmXueao ? 1.25 : 1.0;
+    // 9) Energy gain & Magnet (tightened so R Ultimate feels earned rather than spammable)
+    const ocEnergy = isOverclocked ? (tb.gmYanlong ? 1.25 : 1.08) : 1.0;
+    const gmXueaoEnergy = tb.gmXueao ? 1.18 : 1.0;
     const energyMult =
-      0.78 *
+      0.56 *
       (heroCfg.energyGainMult || 1.0) *
       (tb.energyMult || 1.0) *
       (comboTier ? comboTier.energyMult : 1.0) *
       (b.riskEnergyMult || 1.0) *
       ocEnergy *
       gmXueaoEnergy *
-      (1 + (b.metalThunder >= 3 ? 0.2 : 0));
+      (1 + (b.metalThunder >= 3 ? 0.15 : 0));
 
     const magnetR = 5.6 + (b.woodWind || 0) * 1.1 + (b.magnetBonus || 0) + (tb.bonusMagnet || 0);
 

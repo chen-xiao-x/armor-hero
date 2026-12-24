@@ -1,0 +1,119 @@
+/* ============================================================================
+ * src/css/responsive.css — 唯一双端平衡响应式层
+ * ----------------------------------------------------------------------------
+ * 统一由 body[data-bp] + body[data-orientation] + body[data-input] 驱动
+ * 覆盖：PC 1920x1080 / PC 1280x720 / 手机横屏 844x390 / 手机竖屏 390x844
+ * ============================================================================ */
+
+/* 1. 窄桌面 / 平板 (tablet & desktop-sm) */
+body[data-bp="tablet"] .lobby-grid {
+  grid-template-columns: 1fr 1fr !important;
+  grid-template-rows: 1fr;
+}
+
+body[data-bp="tablet"] .roster-next-bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+body[data-bp="tablet"] .roster-next-bar .btn-start-launch {
+  width: 100% !important;
+  min-width: 0;
+}
+
+/* 2. 手机横屏 / 软横屏紧凑态 (低高度 <= 500px 或 is-compact-ui) */
+body.is-compact-ui[data-orientation="landscape"] .lobby-shell {
+  padding: max(8px, var(--safe-top)) max(12px, var(--safe-right)) max(8px, var(--safe-bottom)) max(12px, var(--safe-left)) !important;
+  gap: 8px !important;
+}
+
+body.is-compact-ui[data-orientation="landscape"] .lobby-head {
+  padding: 6px 12px !important;
+}
+
+body.is-compact-ui[data-orientation="landscape"] .lobby-sub {
+  display: none !important;
+}
+
+body.is-compact-ui[data-orientation="landscape"] .lobby-grid {
+  grid-template-columns: 0.96fr 1.18fr !important;
+  gap: 10px !important;
+}
+
+body.is-compact-ui[data-orientation="landscape"] .hero-select-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+
+body.is-compact-ui[data-orientation="landscape"] .roster-next-bar {
+  padding-top: 8px;
+  gap: 8px;
+}
+
+body.is-compact-ui[data-orientation="landscape"] .btn-start-launch {
+  min-height: 40px !important;
+  min-width: 180px !important;
+  font-size: 13px !important;
+  padding: 0 14px !important;
+}
+
+/* 手机横屏三选一：紧凑 3 列，确保一屏放得下 */
+body.is-compact-ui[data-orientation="landscape"] #upgrade-cards {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+
+/* 3. 手机竖屏 (mobile-portrait) */
+body[data-bp="mobile-portrait"] .lobby-shell {
+  overflow-y: auto;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  padding: max(12px, var(--safe-top)) 12px max(16px, var(--safe-bottom)) 12px !important;
+}
+
+body[data-bp="mobile-portrait"] .lobby-head {
+  flex-direction: column;
+  align-items: stretch !important;
+  gap: 8px;
+}
+
+body[data-bp="mobile-portrait"] .lobby-nav {
+  justify-content: space-between;
+}
+
+body[data-bp="mobile-portrait"] .lobby-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+}
+
+body[data-bp="mobile-portrait"] .hero-select-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+body[data-bp="mobile-portrait"] .roster-next-bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+body[data-bp="mobile-portrait"] .roster-next-bar .btn-start-launch {
+  width: 100% !important;
+  min-width: 0;
+}
+
+body[data-bp="mobile-portrait"] #upgrade-cards {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+body[data-bp="mobile-portrait"] .ui-drawer .ui-drawer-panel,
+body[data-bp="mobile-portrait"] .pause-drawer-panel {
+  width: 100% !important;
+  max-width: 100% !important;
+}

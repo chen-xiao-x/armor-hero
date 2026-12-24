@@ -1,0 +1,1078 @@
+/* ============================================================================
+ * src/ui.css — 《铠甲勇士·影界突围》统一界面视觉系统
+ * ----------------------------------------------------------------------------
+ * 混合风格：ERP 战术终端 + 光影铠甲金属
+ * 加载于 src/style.css 与 src/qiankun.css 之后，统一视觉变量、面板、布局与断点
+ * ============================================================================ */
+
+:root {
+  --ui-bg: #070b12;
+  --ui-surface: #101925;
+  --ui-surface-strong: #162235;
+  --ui-surface-soft: rgba(16, 25, 37, 0.84);
+  --ui-line: rgba(213, 226, 242, 0.18);
+  --ui-line-strong: rgba(213, 226, 242, 0.34);
+  --ui-text: #f3f6fb;
+  --ui-text-muted: #96a7bd;
+  --ui-gold: #f4c85b;
+  --ui-gold-soft: rgba(244, 200, 91, 0.18);
+  --ui-danger: #ff3d68;
+  --ui-danger-soft: rgba(255, 61, 104, 0.18);
+  --ui-info: #61d4ee;
+  --ui-info-soft: rgba(97, 212, 238, 0.16);
+  --ui-success: #66e1a2;
+  --ui-void: #b366ff;
+  --ui-void-soft: rgba(179, 102, 255, 0.18);
+  --hero-accent: #e0242c;
+  --hero-accent-soft: rgba(224, 36, 44, 0.22);
+
+  --ui-radius: 12px;
+  --ui-radius-sm: 8px;
+  --ui-pad: 16px;
+  --ui-gap: 12px;
+  --ui-btn-h: 44px;
+  --ui-font: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+}
+
+/* 铠甲专属强调色（仅覆盖 --hero-accent 与 --hero-accent-soft） */
+body[data-hero="yanlong"] {
+  --hero-accent: #e0242c;
+  --hero-accent-soft: rgba(224, 36, 44, 0.22);
+}
+body[data-hero="fengying"] {
+  --hero-accent: #38d7a1;
+  --hero-accent-soft: rgba(56, 215, 161, 0.22);
+}
+body[data-hero="heixi"] {
+  --hero-accent: #42b8ff;
+  --hero-accent-soft: rgba(66, 184, 255, 0.22);
+}
+body[data-hero="dihu"] {
+  --hero-accent: #f0a830;
+  --hero-accent-soft: rgba(240, 168, 48, 0.22);
+}
+body[data-hero="xueao"] {
+  --hero-accent: #d8e4f5;
+  --hero-accent-soft: rgba(216, 228, 245, 0.20);
+}
+body[data-hero="emperor"] {
+  --hero-accent: #f4c85b;
+  --hero-accent-soft: rgba(244, 200, 91, 0.24);
+}
+
+/* 全局基础与防溢出 */
+html, body {
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  font-family: var(--ui-font);
+  overflow-x: hidden;
+}
+
+body:not([data-dev="1"]) .dev-only {
+  display: none !important;
+}
+
+/* ============================================================================
+ * 1. 三种统一面板与交互状态
+ * ============================================================================ */
+.panel-solid {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  padding: var(--ui-pad);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+
+.panel-glass {
+  background: var(--ui-surface-soft);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  padding: 12px 14px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.panel-accent {
+  background: var(--ui-surface-strong);
+  border: 1px solid var(--hero-accent);
+  border-radius: var(--ui-radius);
+  padding: var(--ui-pad);
+  box-shadow: 0 0 0 1px var(--hero-accent-soft), 0 10px 28px rgba(0, 0, 0, 0.38);
+}
+
+/* 统一按钮与交互态 */
+.ui-btn,
+.hud-btn,
+.btn-primary,
+.btn-secondary,
+.tab-pill {
+  min-height: var(--ui-btn-h);
+  border-radius: var(--ui-radius-sm);
+  font-family: var(--ui-font);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--hero-accent), color-mix(in srgb, var(--hero-accent) 72%, #000));
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #fff;
+  box-shadow: 0 6px 18px var(--hero-accent-soft);
+}
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.btn-primary:active:not(:disabled),
+.btn-primary.is-pressed {
+  transform: translateY(1px) scale(0.985);
+}
+
+.btn-secondary,
+.hud-btn {
+  background: var(--ui-surface-strong);
+  border: 1px solid var(--ui-line);
+  color: var(--ui-text);
+  padding: 0 14px;
+}
+.btn-secondary:hover:not(:disabled),
+.hud-btn:hover:not(:disabled) {
+  border-color: var(--ui-line-strong);
+  background: #1c2b42;
+}
+
+.is-selected {
+  border-color: var(--hero-accent) !important;
+  box-shadow: 0 0 0 1px var(--hero-accent-soft) !important;
+}
+.is-locked {
+  opacity: 0.62;
+  filter: grayscale(0.75);
+}
+.is-disabled,
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.is-warning {
+  border-color: var(--ui-danger) !important;
+  color: var(--ui-danger) !important;
+}
+
+button:focus-visible,
+[role="button"]:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--ui-info);
+  outline-offset: 2px;
+}
+
+/* ============================================================================
+ * 2. 出击大厅（三栏桌面 / 两栏小桌面 / 单列手机）
+ * ============================================================================ */
+#start-overlay.start-lobby {
+  background: radial-gradient(circle at 24% 28%, var(--hero-accent-soft), transparent 52%), var(--ui-bg);
+  padding: 16px 20px;
+  align-items: stretch;
+  justify-content: center;
+  overflow-y: auto;
+}
+
+.lobby-shell {
+  width: min(1440px, 100%);
+  max-height: calc(100vh - 32px);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  padding: 16px 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+/* 顶部导航：仅保留品牌 + 出击 / 光影基地 / 设置 */
+.lobby-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ui-line);
+  flex-shrink: 0;
+}
+
+.lobby-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lobby-crest {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--hero-accent);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.lobby-title-wrap h1 {
+  margin: 0;
+  font-size: clamp(22px, 2.2vw, 30px);
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+.lobby-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ui-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lobby-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lobby-nav-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--ui-radius-sm);
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ui-text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.lobby-nav-btn:hover {
+  color: var(--ui-text);
+  background: rgba(255, 255, 255, 0.05);
+}
+.lobby-nav-btn.is-selected {
+  color: var(--ui-text);
+  background: var(--ui-surface-strong);
+  border-color: var(--hero-accent);
+}
+
+.stone-inline-badge {
+  background: var(--ui-gold-soft);
+  color: var(--ui-gold);
+  border: 1px solid rgba(244, 200, 91, 0.35);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* 大厅主体：大桌面三栏（40% / 30% / 30%） */
+.lobby-grid {
+  display: grid;
+  grid-template-columns: 40% 30% 30%;
+  gap: 16px;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.lobby-col {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 左栏：角色大预览 */
+.lobby-col-preview .hero-preview-card {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 360px;
+  background: var(--ui-surface-strong);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  padding: var(--ui-pad);
+  overflow-y: auto;
+}
+
+/* 中栏：铠甲列表 */
+.lobby-col-roster {
+  background: var(--ui-surface-strong);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  padding: var(--ui-pad);
+  overflow-y: auto;
+}
+
+.lobby-section-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ui-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.lobby-section-title small {
+  font-size: 12px;
+  color: var(--ui-text-muted);
+  font-weight: 500;
+}
+
+#hero-select-grid.hero-select-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+#hero-select-grid .hero-pick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 10px;
+  min-height: 112px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-text);
+  text-align: center;
+  cursor: pointer;
+}
+#hero-select-grid .hero-pick.is-selected {
+  background: color-mix(in srgb, var(--hero-accent-soft) 55%, var(--ui-surface));
+  border-color: var(--hero-accent);
+  box-shadow: inset 0 -3px 0 var(--hero-accent);
+}
+#hero-select-grid .hero-pick.is-emperor-pick {
+  border-color: rgba(244, 200, 91, 0.45);
+}
+#hero-select-grid .hero-pick.is-emperor-pick.is-selected {
+  border-color: var(--ui-gold);
+  box-shadow: inset 0 -3px 0 var(--ui-gold);
+}
+#hero-select-grid .hero-pick strong {
+  font-size: 15px;
+}
+#hero-select-grid .hero-pick small {
+  font-size: 12px;
+  color: var(--ui-text-muted);
+}
+
+/* 右栏：出击摘要 + 更改设置 + 开始突围 */
+.lobby-col-deploy {
+  justify-content: space-between;
+}
+
+.deploy-summary-card {
+  flex: 1 1 auto;
+  background: var(--ui-surface-strong);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  padding: var(--ui-pad);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.deploy-summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.deploy-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-sm);
+}
+.deploy-summary-row span {
+  font-size: 13px;
+  color: var(--ui-text-muted);
+}
+.deploy-summary-row strong {
+  font-size: 14px;
+  color: var(--ui-text);
+  text-align: right;
+}
+
+.deploy-summary-desc {
+  margin: auto 0 0;
+  padding: 10px 12px;
+  border-radius: var(--ui-radius-sm);
+  background: rgba(97, 212, 238, 0.08);
+  border: 1px solid rgba(97, 212, 238, 0.22);
+  color: var(--ui-info);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.deploy-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-start-launch {
+  width: 100%;
+  min-height: 54px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.start-key-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: center;
+  padding-top: 10px;
+  border-top: 1px solid var(--ui-line);
+  font-size: 12px;
+  color: var(--ui-text-muted);
+  flex-shrink: 0;
+}
+
+/* ============================================================================
+ * 3. 出击设置抽屉 & 通用设置抽屉
+ * ============================================================================ */
+.ui-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(4, 8, 15, 0.72);
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+}
+.ui-drawer-backdrop[hidden] {
+  display: none !important;
+}
+
+.ui-drawer-panel {
+  width: min(480px, 100%);
+  height: 100%;
+  background: var(--ui-surface);
+  border-left: 1px solid var(--ui-line-strong);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  box-shadow: -16px 0 40px rgba(0, 0, 0, 0.55);
+}
+
+.ui-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ui-line);
+}
+.ui-drawer-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.ui-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1 1 auto;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+.settings-grid button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+}
+
+/* ============================================================================
+ * 4. 光影基地（铠甲 / 图鉴 / 试炼 三标签）
+ * ============================================================================ */
+#base-overlay .base-modal {
+  width: min(1160px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+
+#base-overlay .base-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ui-line);
+}
+
+#base-overlay .base-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#base-overlay .base-tabs .tab-pill {
+  padding: 0 18px;
+  background: var(--ui-surface-strong);
+  border: 1px solid var(--ui-line);
+  color: var(--ui-text-muted);
+}
+#base-overlay .base-tabs .tab-pill.is-active,
+#base-overlay .base-tabs .tab-pill.is-selected {
+  color: var(--ui-text);
+  border-color: var(--hero-accent);
+  background: color-mix(in srgb, var(--hero-accent-soft) 50%, var(--ui-surface-strong));
+}
+
+#base-panel-talents[hidden],
+#base-panel-bestiary[hidden],
+#base-panel-arenas[hidden] {
+  display: none !important;
+}
+
+#base-panel-talents,
+#base-panel-bestiary,
+#base-panel-arenas {
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-right: 4px;
+}
+
+.hp-dual-locks,
+.hp-lock-badge {
+  white-space: nowrap;
+}
+
+#base-panel-bestiary.bestiary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+#base-panel-arenas.arenas-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* ============================================================================
+ * 5. 战斗 HUD（低干扰上下文显示）
+ * ============================================================================ */
+header.top-bar {
+  padding: 12px 16px;
+  align-items: flex-start;
+  pointer-events: none;
+}
+header.top-bar > * {
+  pointer-events: auto;
+}
+
+/* 左上玩家资源 */
+.hero-hud {
+  background: var(--ui-surface-soft);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  padding: 10px 12px;
+  backdrop-filter: blur(8px);
+}
+
+/* 太阳光影默认隐藏，仅在超频 / 帝皇侠 / data-solar="1" 时显示 */
+body:not([data-solar="1"]):not([data-hero="emperor"]) .solar-row,
+body:not([data-solar="1"]):not([data-hero="emperor"]) .solar-meter {
+  display: none !important;
+}
+
+/* 顶部中央：Boss 出现时替换普通时钟，避免叠放 */
+body[data-boss="1"] .match-clock {
+  display: none !important;
+}
+
+#boss-hud.boss-hud {
+  background: var(--ui-surface-soft);
+  border: 1px solid var(--ui-danger);
+  border-radius: var(--ui-radius);
+  padding: 10px 14px;
+  min-width: min(460px, 56vw);
+  box-shadow: 0 8px 24px rgba(255, 61, 104, 0.22);
+}
+
+/* 右上角：统一单一圆形菜单按钮，隐藏旧多按钮条 */
+.top-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#top-actions-group.top-actions-group {
+  display: none !important;
+}
+#btn-pause-quick,
+#btn-fullscreen-toggle,
+#btn-landscape-toggle,
+#btn-mobile-menu {
+  display: none !important;
+}
+
+.hud-menu-trigger {
+  width: 46px;
+  height: 46px;
+  min-height: 46px;
+  border-radius: 999px;
+  background: var(--ui-surface-soft);
+  border: 1px solid var(--ui-line-strong);
+  color: var(--ui-text);
+  font-size: 20px;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+.hud-menu-trigger:hover {
+  border-color: var(--hero-accent);
+}
+
+.hud-menu-pop {
+  position: absolute;
+  top: 54px;
+  right: 0;
+  width: 176px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  z-index: 60;
+}
+.hud-menu-pop[hidden] {
+  display: none !important;
+}
+.hud-menu-pop button {
+  width: 100%;
+  min-height: 40px;
+  text-align: left;
+  padding: 0 12px;
+  background: var(--ui-surface-strong);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-text);
+  font-size: 14px;
+  cursor: pointer;
+}
+.hud-menu-pop button:hover {
+  border-color: var(--hero-accent);
+}
+
+/* 雷达按 data-radar 控制显示 */
+body[data-radar="0"] #minimap-wrap {
+  display: none !important;
+}
+
+/* 事件提示层：通讯不遮挡 Boss 条，最多两行 */
+#erp-comm-bar.erp-comm-bar {
+  max-width: min(520px, 68vw);
+  background: var(--ui-surface-soft);
+  border: 1px solid rgba(97, 212, 238, 0.35);
+  border-radius: var(--ui-radius-sm);
+  padding: 8px 12px;
+}
+#erp-comm-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 技能栏：干净聚焦，悬停显示名称 */
+.skill-deck {
+  gap: 10px;
+}
+.skill-slot {
+  min-width: 56px;
+  min-height: 56px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface-soft);
+  border: 1px solid var(--ui-line-strong);
+}
+
+/* ============================================================================
+ * 6. 三选一升级弹层
+ * ============================================================================ */
+#upgrade-overlay .rc-modal {
+  width: min(1020px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+
+#upgrade-cards.rc-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  overflow-y: auto;
+  padding: 4px 2px;
+}
+
+#upgrade-overlay .rc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ui-line);
+  flex-shrink: 0;
+}
+
+/* ============================================================================
+ * 7. 暂停侧边抽屉（桌面右侧 420px / 手机底部 75%）
+ * ============================================================================ */
+#pause-overlay {
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 0;
+  background: rgba(4, 8, 15, 0.68);
+}
+
+#pause-overlay .pause-modal {
+  width: min(420px, 100%);
+  max-width: 100%;
+  height: 100%;
+  max-height: 100vh;
+  margin: 0;
+  border-radius: 0;
+  border: none;
+  border-left: 1px solid var(--ui-line-strong);
+  background: var(--ui-surface);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+
+.pause-top-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.pause-top-actions button {
+  min-height: 40px;
+  font-size: 13px;
+  padding: 0 8px;
+}
+
+.pause-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.pause-tabs .tab-pill {
+  min-height: 38px;
+  background: var(--ui-surface-strong);
+  border: 1px solid var(--ui-line);
+  color: var(--ui-text-muted);
+}
+.pause-tabs .tab-pill.is-active {
+  color: var(--ui-text);
+  border-color: var(--hero-accent);
+  background: color-mix(in srgb, var(--hero-accent-soft) 45%, var(--ui-surface-strong));
+}
+
+.pause-tab-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pause-tab-panel[hidden] {
+  display: none !important;
+}
+
+/* ============================================================================
+ * 8. 封印报告（战报三栏桌面 / 单列手机）
+ * ============================================================================ */
+#result-overlay .modal-box.result-report {
+  width: min(1040px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1.15fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.result-col {
+  background: var(--ui-surface-strong);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.result-stats {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.result-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-line);
+  flex-wrap: wrap;
+}
+
+.result-primary-actions {
+  display: flex;
+  gap: 10px;
+  flex: 1 1 auto;
+}
+.result-primary-actions button {
+  flex: 1 1 180px;
+}
+
+.result-more-wrap {
+  position: relative;
+}
+.result-more-pop {
+  position: absolute;
+  bottom: 52px;
+  right: 0;
+  min-width: 164px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-sm);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  z-index: 40;
+}
+.result-more-pop[hidden] {
+  display: none !important;
+}
+
+/* ============================================================================
+ * 9. 四档响应式断点
+ * ============================================================================ */
+
+/* 小桌面 901–1279px：两栏大厅 */
+@media (max-width: 1279px) and (min-width: 901px) {
+  .lobby-grid {
+    grid-template-columns: 46% 54%;
+  }
+}
+
+/* 平板 / 横屏手机 601–900px */
+@media (max-width: 900px) and (min-width: 601px) {
+  .lobby-shell {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .lobby-grid {
+    grid-template-columns: 46% 54%;
+    gap: 12px;
+  }
+  .lobby-col-deploy {
+    grid-column: 2;
+  }
+  .start-key-strip {
+    display: none;
+  }
+  #base-panel-bestiary.bestiary-grid,
+  #base-panel-arenas.arenas-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .result-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* 竖屏手机 ≤600px：单列滚动大厅 + 横向铠甲列 + 底部抽屉 + 2x2 技能网格 */
+@media (max-width: 600px) {
+  #start-overlay.start-lobby {
+    padding: 8px;
+    align-items: flex-start;
+  }
+  .lobby-shell {
+    max-height: none;
+    padding: 12px;
+    gap: 12px;
+  }
+  .lobby-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .lobby-nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .lobby-nav-btn {
+    justify-content: center;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .lobby-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .lobby-col-preview .hero-preview-card {
+    min-height: 240px;
+  }
+  /* 手机横向滚动铠甲列 */
+  #hero-select-grid.hero-select-grid {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 10px;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+  #hero-select-grid .hero-pick {
+    flex: 0 0 116px;
+    scroll-snap-align: center;
+  }
+  .start-key-strip {
+    display: none;
+  }
+
+  /* 手机底部抽屉（出击设置 / 通用设置 / 暂停） */
+  .ui-drawer-backdrop {
+    align-items: flex-end;
+  }
+  .ui-drawer-panel {
+    width: 100%;
+    height: auto;
+    max-height: 82vh;
+    border-left: none;
+    border-top: 1px solid var(--ui-line-strong);
+    border-radius: 16px 16px 0 0;
+  }
+
+  #pause-overlay {
+    align-items: flex-end;
+  }
+  #pause-overlay .pause-modal {
+    width: 100%;
+    height: 75vh;
+    border-left: none;
+    border-top: 1px solid var(--ui-line-strong);
+    border-radius: 16px 16px 0 0;
+  }
+
+  /* 手机三选一：纵向滚动卡片 + 固定底部操作 */
+  #upgrade-cards.rc-cards {
+    grid-template-columns: 1fr;
+  }
+  #upgrade-overlay .rc-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #upgrade-overlay .rc-hotkeys {
+    display: none;
+  }
+  #upgrade-overlay .rc-foot-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  /* 手机基地图鉴 2 列、试炼 1 列 */
+  #base-panel-bestiary.bestiary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #base-panel-arenas.arenas-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* 手机结算单列 */
+  .result-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* 手机竖屏右下角 2x2 技能网格 */
+  .skill-deck {
+    position: fixed;
+    right: 12px;
+    bottom: 14px;
+    left: auto;
+    transform: none;
+    display: grid;
+    grid-template-columns: repeat(2, 56px);
+    grid-template-rows: repeat(2, 56px);
+    gap: 10px;
+  }
+  .skill-slot {
+    width: 56px;
+    height: 56px;
+    padding: 4px;
+  }
+  .skill-slot small {
+    display: none;
+  }
+}

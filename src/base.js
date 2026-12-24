@@ -6,45 +6,73 @@
   const ARENAS = [
     {
       id: 'plaza',
-      name: '晴空都市广场',
-      tag: '第1章 · 影霸入侵',
-      desc: '第 1 章【影霸入侵 · 宿敌觉醒】：土影石波动与繁殖穴全城短暂停电，关底迎战张健黑化宿敌「黑暗炎龙」。',
+      stageNo: '第 1 关',
+      name: '幸福市广场',
+      tag: '第一章 · 影霸来袭',
+      desc: '影霸放出异能兽突袭市区，中途全城断电，关底迎战张健黑化的「黑暗炎龙」。',
       unlockCost: 0,
-      chapterName: '第1章 · 影霸入侵',
+      themeKey: 'plaza',
+      accent: '#38bdf8',
+      accent2: '#ef4444',
+      eventBadge: '全城断电 · 黑暗炎龙',
+      rewardHint: '通关解锁第 2 关',
+      chapterName: '第一章 · 幸福市广场',
       midEventKind: 'blackout_surge',
       finalBossKind: 'dark_yanlong',
       finalBossName: '黑暗炎龙'
     },
     {
       id: 'harbor',
-      name: '黄昏集装箱码头',
-      tag: '第2章 · 界王老巢',
-      desc: '第 2 章【界王老巢 · 卫星劫持】：75 秒触发「ERP 卫星遭界王篡改」雷达失灵，关底迎战合体首领「界王兽」。',
+      stageNo: '第 2 关',
+      name: '北郊码头',
+      tag: '第二章 · 界王伏击',
+      desc: '界王在集装箱港区设伏，中途干扰 ERP 卫星导致雷达失灵，关底决战「界王兽」。',
       unlockCost: 0,
-      chapterName: '第2章 · 界王老巢',
+      unlockAfter: 'plaza',
+      unlockReq: '通关第 1 关「幸福市广场」解锁',
+      themeKey: 'harbor',
+      accent: '#f97316',
+      accent2: '#a855f7',
+      eventBadge: '卫星干扰 · 界王兽',
+      rewardHint: '通关解锁第 3 关',
+      chapterName: '第二章 · 北郊码头',
       midEventKind: 'erp_jam',
       finalBossKind: 'jiewang',
       finalBossName: '界王兽'
     },
     {
       id: 'shadow_realm',
-      name: '暗红影界结界',
-      tag: '第3章 · 暗影五护法',
-      desc: '第 3 章【暗影五护法 · 终极封印】：暗影侵蚀与远古恶兽威压，终极决战「黑魔兽」可触发帝皇侠降临！',
-      unlockCost: 2,
-      chapterName: '第3章 · 暗影五护法',
+      stageNo: '第 3 关',
+      name: '暗影黑域',
+      tag: '第三章 · 五护法',
+      desc: '暗影五护法合体召唤远古恶兽，终极决战「黑魔兽」，满足条件可召唤帝皇侠降临。',
+      unlockCost: 0,
+      unlockAfter: 'harbor',
+      unlockReq: '通关第 2 关「北郊码头」解锁',
+      themeKey: 'shadow_realm',
+      accent: '#f43f5e',
+      accent2: '#facc15',
+      eventBadge: '暗影蚀月 · 黑魔兽',
+      rewardHint: '最终决战 · 高额魔灵石',
+      chapterName: '第三章 · 暗影黑域',
       midEventKind: 'mid_boss_jiewang',
       finalBossKind: 'boss',
       finalBossName: '黑魔兽'
     },
     {
       id: 'virtual_room',
-      name: '神山云海练武台',
-      tag: '专属特训 · 赢魔灵石',
-      desc: '神山老人亲手开辟的云海太极练武空间！独立三境试炼，神山老人坐镇高台指点并在最终境亲身印证，赢取魔灵石并解锁高阶武学！',
+      stageNo: '特训',
+      name: '神山练武场',
+      tag: '神山特训 · 赢魔灵石',
+      desc: '神山老人开辟的练武空间，共三境考核，通关可拿魔灵石并解锁高阶武学。',
       unlockCost: 0,
       isTrialMap: true,
-      chapterName: '神山云海练武台',
+      themeKey: 'virtual_room',
+      accent: '#facc15',
+      accent2: '#22d3ee',
+      eventBadge: '三境考核 · 神山老人',
+      rewardHint: '常驻开放 · 解锁高阶武学',
+      chapterName: '神山练武场',
       midEventKind: 'trial',
       finalBossKind: 'shenshan_master',
       finalBossName: '神山老人'
@@ -111,166 +139,166 @@
   const DIFFICULTIES = [
     {
       id: 'standard',
-      name: '标准突围',
-      tag: '推荐 · 潮汐高压',
-      desc: 'Boss 13000 血，潮汐怪潮配合自爆兽与光环祭司，需走位切后排与破招博弈。',
-      enemyHpMult: 1.12,
-      enemyDmgMult: 1.25,
-      enemySpeedMult: 1.08,
-      hordeMult: 1.12,
-      bossHp: 13000,
-      bossStagger: 100,
+      name: '普通',
+      tag: '标准实战',
+      desc: '异能兽血量扎实、攻击有威胁，需善用走位、Q 破招与技能冷却节奏。首领 19000 血。',
+      enemyHpMult: 1.25,
+      enemyDmgMult: 1.48,
+      enemySpeedMult: 1.12,
+      hordeMult: 1.18,
+      bossHp: 19000,
+      bossStagger: 120,
       bonusStones: 0,
       rangerSpreadFromStart: false
     },
     {
       id: 'hard',
-      name: '困难影潮',
-      tag: '高压 · +1魔灵石',
-      desc: '敌方伤害 1.65×、血量 1.55×、双词缀精英与三连魔蛛，Boss 19500 血，通关 +1 魔灵石。',
-      enemyHpMult: 1.55,
-      enemyDmgMult: 1.65,
-      enemySpeedMult: 1.18,
-      hordeMult: 1.32,
-      bossHp: 19500,
-      bossStagger: 120,
+      name: '困难',
+      tag: '高伤 · +1石',
+      desc: '敌方伤害 1.95×、血量 1.78×，精英与远程齐射压迫极强。首领 28000 血，通关 +1 魔灵石。',
+      enemyHpMult: 1.78,
+      enemyDmgMult: 1.95,
+      enemySpeedMult: 1.22,
+      hordeMult: 1.38,
+      bossHp: 28000,
+      bossStagger: 145,
       bonusStones: 1,
       rangerSpreadFromStart: true
     },
     {
       id: 'nightmare',
-      name: '噩梦影界',
-      tag: '极限 · +2魔灵石',
-      desc: '敌方伤害 2.35×、血量 2.05×、全员高速潮汐围杀，Boss 28000 血，通关 +2 魔灵石。',
-      enemyHpMult: 2.05,
-      enemyDmgMult: 2.35,
-      enemySpeedMult: 1.28,
-      hordeMult: 1.52,
-      bossHp: 28000,
-      bossStagger: 140,
+      name: '噩梦',
+      tag: '极限 · +2石',
+      desc: '敌方伤害 2.65×、血量 2.38×，稍有失误即破防。首领 40000 血，通关 +2 魔灵石。',
+      enemyHpMult: 2.38,
+      enemyDmgMult: 2.65,
+      enemySpeedMult: 1.32,
+      hordeMult: 1.56,
+      bossHp: 40000,
+      bossStagger: 175,
       bonusStones: 2,
       rangerSpreadFromStart: true
     }
   ];
 
-  // ---- 神山云海练武台 · 三阶试炼（统一产出魔灵石，零双货币！）----
+  // ---- 神山练武场 · 三境考核 ----
   const TRIAL_TIERS = [
     {
       tier: 1,
-      name: '初境 · 禅定身法',
-      tag: '推荐新手',
+      name: '第一境 · 身法',
+      tag: '入门考核',
       firstStones: 3,
       repeatStones: 1,
-      enemyScale: 0.85,
-      unlockNote: '首通解锁技能树 T2 质变节点',
-      desc: '三段紧凑特训（禅定身法 → 乾坤破势 → 宗师印证），约 65 秒，练就精准闪避与破招节奏。'
+      enemyScale: 0.95,
+      unlockNote: '首通解锁二阶武学',
+      desc: '练习闪避时机与破招节奏，约 65 秒完成。'
     },
     {
       tier: 2,
-      name: '精进 · 乾坤破势',
-      tag: '进阶突破',
+      name: '第二境 · 破招',
+      tag: '进阶考核',
       firstStones: 4,
       repeatStones: 2,
-      enemyScale: 1.22,
-      unlockNote: '首通解锁技能树 T3 绝学奥义节点',
-      desc: '高压虚拟重甲与弹幕幻影夹击，考验双轨技能连携与 Q 破招打断，丰厚魔灵石产出。'
+      enemyScale: 1.35,
+      unlockNote: '首通解锁三阶武学',
+      desc: '重甲异能兽与远程围攻，考验 Q 破招打断与走位。'
     },
     {
       tier: 3,
-      name: '宗师 · 太极印证',
-      tag: '巅峰试炼',
+      name: '第三境 · 宗师',
+      tag: '巅峰考核',
       firstStones: 5,
       repeatStones: 2,
-      enemyScale: 1.58,
-      unlockNote: '首通解锁「五铠本命宗师技」',
-      desc: '神山老人亲身下场全力印证！唯有熟练运用禅定闪避、乾坤连携与必杀封印方能登峰造极。'
+      enemyScale: 1.72,
+      unlockNote: '首通解锁五铠宗师技',
+      desc: '与神山老人正面切磋，检验综合实战能力。'
     }
   ];
 
-  // ---- 神山武学技能树（三脉分支 T1 -> T2 -> T3 + 五铠本命宗师节点，免费随时洗点）----
+  // ---- 神山武学（三脉 + 五铠宗师技）----
   const SKILL_BRANCHES = [
-    { id: 'zen',     name: '禅定身法脉', color: '#45c8ff', subtitle: '身法机动 · 禅定印时停' },
-    { id: 'qiankun', name: '乾坤兵刃脉', color: '#ff8a38', subtitle: '腰带晶能 · 技能连携极境' },
-    { id: 'taiji',   name: '封魔太极脉', color: '#ffe066', subtitle: '铠甲强度 · 破招与晨曦超频' }
+    { id: 'zen',     name: '身法', color: '#45c8ff', subtitle: '移速 · 禅定印' },
+    { id: 'qiankun', name: '兵器', color: '#ff8a38', subtitle: '攻击 · 范围' },
+    { id: 'taiji',   name: '护甲', color: '#ffe066', subtitle: '血量 · 破招' }
   ];
 
   const SKILL_TREE = [
-    // Branch 1: 禅定身法脉 (zen)
+    // Branch 1: 身法 (zen)
     {
-      id: 'zen_t1', branch: 'zen', tier: 1, icon: '步', name: '游龙轻身步',
+      id: 'zen_t1', branch: 'zen', tier: 1, icon: '步', name: '轻身步',
       maxLevel: 3, cost: 1, requires: null, reqTrialTier: 0,
-      desc: lv => `全铠甲移速 +${(lv + 1) * 7}%、闪避冷却缩短 ${(lv + 1) * 10}%（当前 +${lv * 7}%）。`
+      desc: lv => `移速 +${(lv + 1) * 7}%、闪避冷却 -${(lv + 1) * 10}%（当前 +${lv * 7}%）。`
     },
     {
-      id: 'zen_t2', branch: 'zen', tier: 2, icon: '禅', name: '禅定微境',
+      id: 'zen_t2', branch: 'zen', tier: 2, icon: '禅', name: '禅定印',
       maxLevel: 1, cost: 2, requires: 'zen_t1', reqTrialTier: 1,
-      desc: () => '领悟原剧共通技【禅定印】：完美闪避自动触发 1.8 秒局部时间静止，轻松反打！'
+      desc: () => '完美闪避触发 1.8 秒「禅定印」局部定身。'
     },
     {
-      id: 'zen_t3', branch: 'zen', tier: 3, icon: '瞬', name: '止于瞬间',
+      id: 'zen_t3', branch: 'zen', tier: 3, icon: '瞬', name: '刹那破绽',
       maxLevel: 1, cost: 2, requires: 'zen_t2', reqTrialTier: 2,
-      desc: () => '禅定微境期间全攻击必暴击（1.75×），且触发完美闪避额外 +15% 必杀能量！'
+      desc: () => '禅定印期间攻击必暴击（1.75×），完美闪避额外 +12% 必杀能量。'
     },
 
-    // Branch 2: 乾坤兵刃脉 (qiankun)
+    // Branch 2: 兵器 (qiankun)
     {
-      id: 'qk_t1', branch: 'qiankun', tier: 1, icon: '锋', name: '乾坤铸刃',
+      id: 'qk_t1', branch: 'qiankun', tier: 1, icon: '锋', name: '铸刃',
       maxLevel: 3, cost: 1, requires: null, reqTrialTier: 0,
-      desc: lv => `全武装基础伤害 +${(lv + 1) * 10}%、技能范围 +${(lv + 1) * 6}%（当前 +${lv * 10}%）。`
+      desc: lv => `全伤害 +${(lv + 1) * 10}%、攻击范围 +${(lv + 1) * 6}%（当前 +${lv * 10}%）。`
     },
     {
-      id: 'qk_t2', branch: 'qiankun', tier: 2, icon: '核', name: '开局蓄核',
+      id: 'qk_t2', branch: 'qiankun', tier: 2, icon: '核', name: '初聚光能',
       maxLevel: 1, cost: 2, requires: 'qk_t1', reqTrialTier: 1,
-      desc: () => '每局出击腰带自带 1 颗「光影晶能」，落地即可按 1/2/3 拧转乾坤转轮！'
+      desc: () => '开局自带 1 颗升级晶能，落地立刻三选一。'
     },
     {
-      id: 'qk_t3', branch: 'qiankun', tier: 3, icon: '鸣', name: '双轨共鸣极',
+      id: 'qk_t3', branch: 'qiankun', tier: 3, icon: '鸣', name: '兵器精通',
       maxLevel: 1, cost: 2, requires: 'qk_t2', reqTrialTier: 2,
-      desc: () => '双轨道 Lv.2 技能连携融合技伤害 +40%，且全战局光影晶能充能效率 +20%！'
+      desc: () => '双元素共鸣伤害 +40%，必杀充能效率 +18%。'
     },
 
-    // Branch 3: 封魔太极脉 (taiji)
+    // Branch 3: 护甲 (taiji)
     {
-      id: 'tj_t1', branch: 'taiji', tier: 1, icon: '铠', name: '光影固本',
+      id: 'tj_t1', branch: 'taiji', tier: 1, icon: '铠', name: '强甲',
       maxLevel: 3, cost: 1, requires: null, reqTrialTier: 0,
-      desc: lv => `全铠甲最大强度 +${(lv + 1) * 20}、晶石磁吸范围 +${((lv + 1) * 1.4).toFixed(1)}m（当前 +${lv * 20}）。`
+      desc: lv => `最大血量 +${(lv + 1) * 20}、拾取范围 +${((lv + 1) * 1.4).toFixed(1)}m（当前 +${lv * 20}）。`
     },
     {
-      id: 'tj_t2', branch: 'taiji', tier: 2, icon: '破', name: '破魔霸体',
+      id: 'tj_t2', branch: 'taiji', tier: 2, icon: '破', name: '破招回能',
       maxLevel: 1, cost: 2, requires: 'tj_t1', reqTrialTier: 1,
-      desc: () => 'Q 封印技成功打断红圈蓄力时，回复 20 点铠甲强度并立刻 +28% 必杀能量！'
+      desc: () => 'Q 破招打断红圈蓄力时，回血 20 点并 +22% 必杀能量。'
     },
     {
-      id: 'tj_t3', branch: 'taiji', tier: 3, icon: '曦', name: '晨曦恒燃',
+      id: 'tj_t3', branch: 'taiji', tier: 3, icon: '阳', name: '聚阳',
       maxLevel: 1, cost: 2, requires: 'tj_t2', reqTrialTier: 2,
-      desc: () => '太阳光影「晨曦超频」门槛由 70% 降至 55%，且必杀封印精英额外回满太阳能量！'
+      desc: () => '太阳强化触发门槛由 70% 降至 55%，必杀封印精英回满太阳值。'
     },
 
-    // Tier 4: 五铠本命宗师终极节点（通过宗师试炼解锁，对应当前铠甲生效）
+    // Tier 4: 五铠宗师技
     {
-      id: 'gm_yanlong', branch: 'master', tier: 4, heroOnly: 'yanlong', icon: '炎', name: '宗师 · 晨曦不灭',
+      id: 'gm_yanlong', branch: 'master', tier: 4, heroOnly: 'yanlong', icon: '炎', name: '炎龙·烈焰不熄',
       maxLevel: 1, cost: 3, requires: null, reqTrialTier: 3,
-      desc: () => '【炎龙专属】晨曦超频期间必杀充能效率 +35%，封魔斩额外扩大 25% 灼烧焦土！'
+      desc: () => '炎龙专属：太阳强化时必杀充能 +30%，封魔斩灼烧范围 +25%。'
     },
     {
-      id: 'gm_fengying', branch: 'master', tier: 4, heroOnly: 'fengying', icon: '鹰', name: '宗师 · 疾风双闪',
+      id: 'gm_fengying', branch: 'master', tier: 4, heroOnly: 'fengying', icon: '鹰', name: '风鹰·疾风双闪',
       maxLevel: 1, cost: 3, requires: null, reqTrialTier: 3,
-      desc: () => '【风鹰专属】Space 疾风瞬移改为 2 层充能，极速穿阵且每次瞬移附带穿风刃！'
+      desc: () => '风鹰专属：Space 瞬移拥有 2 层充能，每次瞬移附带穿风刃。'
     },
     {
-      id: 'gm_heixi', branch: 'master', tier: 4, heroOnly: 'heixi', icon: '犀', name: '宗师 · 镜水反震',
+      id: 'gm_heixi', branch: 'master', tier: 4, heroOnly: 'heixi', icon: '犀', name: '黑犀·水甲反震',
       maxLevel: 1, cost: 3, requires: null, reqTrialTier: 3,
-      desc: () => '【黑犀专属】水甲盾格挡反震范围 +45%，防反瞬间清扫全场弹幕并回血 18 点！'
+      desc: () => '黑犀专属：水甲盾反震范围 +45%，防反瞬间清弹幕并回血 18 点。'
     },
     {
-      id: 'gm_dihu', branch: 'master', tier: 4, heroOnly: 'dihu', icon: '虎', name: '宗师 · 裂地连震',
+      id: 'gm_dihu', branch: 'master', tier: 4, heroOnly: 'dihu', icon: '虎', name: '地虎·裂地连震',
       maxLevel: 1, cost: 3, requires: null, reqTrialTier: 3,
-      desc: () => '【地虎专属】腾空虎跃落地自动轰出破甲裂地岩环，拉拢周围异能兽并重伤！'
+      desc: () => '地虎专属：虎跃落地自动震出破甲岩环，拉拢并重创周围异能兽。'
     },
     {
-      id: 'gm_xueao', branch: 'master', tier: 4, heroOnly: 'xueao', icon: '獒', name: '宗师 · 九霄雷体',
+      id: 'gm_xueao', branch: 'master', tier: 4, heroOnly: 'xueao', icon: '獒', name: '雪獒·惊雷重击',
       maxLevel: 1, cost: 3, requires: null, reqTrialTier: 3,
-      desc: () => '【雪獒专属】常驻暴击率 +20% 且暴击必劈连锁金雷，彻底化解雪獒高耗能短板！'
+      desc: () => '雪獒专属：常驻暴击率 +20%，暴击必落连锁金雷。'
     }
   ];
 
@@ -301,9 +329,9 @@
       elementLabel: '火',
       color: '#ff5232',
       arenaId: 'plaza',
-      arenaName: '晴空都市广场',
-      trialBossName: '火之镜像 · 炎龙幻影',
-      guardianName: '火影石守护精英'
+      arenaName: '幸福市广场',
+      trialBossName: '炎龙幻影',
+      guardianName: '火影石守护兽'
     },
     {
       id: 'wood',
@@ -314,9 +342,9 @@
       elementLabel: '木',
       color: '#22c55e',
       arenaId: 'plaza',
-      arenaName: '晴空都市广场',
-      trialBossName: '木之镜像 · 风鹰幻影',
-      guardianName: '木影石守护精英'
+      arenaName: '幸福市广场',
+      trialBossName: '风鹰幻影',
+      guardianName: '木影石守护兽'
     },
     {
       id: 'water',
@@ -327,9 +355,9 @@
       elementLabel: '水',
       color: '#38bdf8',
       arenaId: 'harbor',
-      arenaName: '黄昏集装箱码头',
-      trialBossName: '水之镜像 · 黑犀幻影',
-      guardianName: '水影石守护精英'
+      arenaName: '北郊码头',
+      trialBossName: '黑犀幻影',
+      guardianName: '水影石守护兽'
     },
     {
       id: 'earth',
@@ -340,9 +368,9 @@
       elementLabel: '土',
       color: '#f59e0b',
       arenaId: 'plaza',
-      arenaName: '晴空都市广场',
-      trialBossName: '土之镜像 · 地虎幻影',
-      guardianName: '土影石守护精英'
+      arenaName: '幸福市广场',
+      trialBossName: '地虎幻影',
+      guardianName: '土影石守护兽'
     },
     {
       id: 'metal',
@@ -353,9 +381,9 @@
       elementLabel: '金',
       color: '#e2e8f0',
       arenaId: 'shadow_realm',
-      arenaName: '暗红影界结界',
-      trialBossName: '金之镜像 · 雪獒幻影',
-      guardianName: '金影石守护精英'
+      arenaName: '暗影黑域',
+      trialBossName: '雪獒幻影',
+      guardianName: '金影石守护兽'
     }
   ];
 
@@ -385,7 +413,8 @@
       bestCombo: 0,
       bestKills: 0,
       selectedDifficulty: 'standard',
-      unlockedArenas: ['plaza', 'harbor', 'virtual_room'],
+      unlockedArenas: ['plaza', 'virtual_room'],
+      clearedArenas: [],
       selectedArena: 'plaza',
       talents: { vitality: 0, charge: 0, power: 0, magnet: 0 },
       skillTree: {},
@@ -407,7 +436,8 @@
         talents: { ...def.talents, ...(parsed.talents || {}) },
         skillTree: { ...(parsed.skillTree || {}) },
         bestiary: { ...(parsed.bestiary || {}) },
-        unlockedArenas: Array.isArray(parsed.unlockedArenas) ? [...parsed.unlockedArenas] : ['plaza', 'harbor', 'virtual_room']
+        unlockedArenas: Array.isArray(parsed.unlockedArenas) ? [...parsed.unlockedArenas] : ['plaza', 'virtual_room'],
+        clearedArenas: Array.isArray(parsed.clearedArenas) ? [...parsed.clearedArenas] : []
       };
       if (!memoryFallback.unlockedArenas.includes('virtual_room')) memoryFallback.unlockedArenas.push('virtual_room');
       // Seamless migration from old dual-currency saves: merge any leftover insightPoints into stones!
@@ -437,7 +467,9 @@
       memoryFallback.bloodlineInvestedPeak = Math.max(peak, memoryFallback.skillTreeSpent || 0);
       memoryFallback.saveVersion = 3;
       if (typeof memoryFallback.trialClearedTier !== 'number') memoryFallback.trialClearedTier = 0;
-      if (!ARENAS.some(a => a.id === memoryFallback.selectedArena)) memoryFallback.selectedArena = 'plaza';
+      if (!ARENAS.some(a => a.id === memoryFallback.selectedArena) || !isArenaUnlocked(memoryFallback, memoryFallback.selectedArena)) {
+        memoryFallback.selectedArena = 'plaza';
+      }
       if (!DIFFICULTIES.some(d => d.id === memoryFallback.selectedDifficulty)) memoryFallback.selectedDifficulty = 'standard';
       return memoryFallback;
     } catch {
@@ -629,6 +661,48 @@
     return BLOODLINES.find(b => b.arenaId === arenaId && bloodlines.includes(b.id) && !lightStones.includes(b.id)) || null;
   }
 
+  function isArenaUnlocked(save, arenaId) {
+    const ar = ARENAS.find(a => a.id === arenaId);
+    if (!ar) return false;
+    if (!ar.unlockAfter) return true;
+    if (save && save.devUnlockAll) return true;
+    const cleared = (save && Array.isArray(save.clearedArenas)) ? save.clearedArenas : [];
+    return cleared.includes(ar.unlockAfter);
+  }
+
+  function isArenaCleared(save, arenaId) {
+    if (!save || !Array.isArray(save.clearedArenas)) return false;
+    return save.clearedArenas.includes(arenaId);
+  }
+
+  function recordArenaClear(save, arenaId) {
+    if (!save) return { newlyCleared: false, newlyUnlockedArenas: [] };
+    if (!Array.isArray(save.clearedArenas)) save.clearedArenas = [];
+    if (!Array.isArray(save.unlockedArenas)) save.unlockedArenas = ['plaza', 'virtual_room'];
+    const newlyCleared = !save.clearedArenas.includes(arenaId);
+    if (newlyCleared) save.clearedArenas.push(arenaId);
+    const newlyUnlockedArenas = [];
+    for (const ar of ARENAS) {
+      if (ar.unlockAfter === arenaId) {
+        if (!save.unlockedArenas.includes(ar.id)) {
+          save.unlockedArenas.push(ar.id);
+          newlyUnlockedArenas.push(ar);
+        } else if (newlyCleared) {
+          newlyUnlockedArenas.push(ar);
+        }
+      }
+    }
+    writeSave(save);
+    return { newlyCleared, newlyUnlockedArenas };
+  }
+
+  function getStoryArenaProgress(save) {
+    const storyArenas = ARENAS.filter(a => !a.isTrialMap);
+    const clearedCount = storyArenas.filter(a => isArenaCleared(save, a.id)).length;
+    const unlockedCount = storyArenas.filter(a => isArenaUnlocked(save, a.id)).length;
+    return { total: storyArenas.length, clearedCount, unlockedCount };
+  }
+
   function toggleDevUnlockAll(save, forceVal) {
     const next = typeof forceVal === 'boolean' ? forceVal : !save.devUnlockAll;
     save.devUnlockAll = next;
@@ -713,6 +787,10 @@
     canStartEmperorTrial,
     grantEmperorUnlock,
     getPendingLightStoneForArena,
+    isArenaUnlocked,
+    isArenaCleared,
+    recordArenaClear,
+    getStoryArenaProgress,
     toggleDevUnlockAll,
     getTalentBonuses
   };

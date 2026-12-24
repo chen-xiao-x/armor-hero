@@ -1,0 +1,311 @@
+/* ============================================================================
+ * src/css/screens.css — 主大厅特摄游戏化重构 & 弹窗视觉统一
+ * ============================================================================ */
+
+/* ==================== 1. 主大厅 (#start-overlay) ==================== */
+#start-overlay.start-lobby {
+  background:
+    radial-gradient(ellipse 65% 60% at 24% 48%, color-mix(in srgb, var(--hero-accent) 26%, transparent), transparent 68%),
+    radial-gradient(ellipse 50% 50% at 85% 80%, rgba(56, 189, 248, 0.12), transparent 70%),
+    linear-gradient(180deg, #0b101b 0%, #070a12 100%) !important;
+  backdrop-filter: none !important;
+}
+
+/* 彻底隐藏大厅顶栏残留的重复旧按钮 */
+.lobby-head .start-util-btns,
+#btn-start-skills,
+#btn-start-base {
+  display: none !important;
+}
+
+.lobby-shell {
+  width: min(1280px, 100%) !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  padding: max(14px, var(--safe-top)) max(22px, var(--safe-right)) max(12px, var(--safe-bottom)) max(22px, var(--safe-left)) !important;
+  display: grid !important;
+  grid-template-rows: auto 1fr auto !important;
+  gap: 14px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* 顶栏：干净利落的游戏导航条 */
+.lobby-head {
+  padding: 10px 18px !important;
+  background: linear-gradient(90deg, rgba(16, 23, 38, 0.92), rgba(11, 16, 28, 0.85)) !important;
+  border: 2px solid rgba(255, 255, 255, 0.10) !important;
+  border-bottom: 2px solid var(--hero-accent) !important;
+  border-radius: 0 !important;
+  clip-path: var(--clip-sm);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+.lobby-crest {
+  border-radius: 0 !important;
+  clip-path: var(--clip-xs) !important;
+  background: linear-gradient(135deg, var(--hero-accent), var(--hero-accent-2)) !important;
+  color: #090d16 !important;
+  box-shadow: 0 0 16px var(--hero-glow);
+}
+
+.lobby-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.lobby-nav-btn {
+  border-radius: 0 !important;
+  clip-path: var(--clip-xs);
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #cbd5e1 !important;
+  font-weight: 700;
+  padding: 8px 16px !important;
+}
+
+.lobby-nav-btn.is-selected,
+.lobby-nav-btn:hover {
+  border-color: var(--hero-accent) !important;
+  color: #ffffff !important;
+  background: color-mix(in srgb, var(--hero-accent) 24%, rgba(15, 23, 42, 0.9)) !important;
+}
+
+/* 主大厅内容：Step 1 宽敞双栏（左大角色预览 + 右选人网格与下一步按钮） */
+.lobby-grid {
+  display: grid !important;
+  grid-template-columns: minmax(380px, 1.08fr) minmax(420px, 1.12fr) !important;
+  gap: 18px !important;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.lobby-col {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+}
+
+/* 左侧角色舞台：聚光灯 + 硬朗顶边高亮 */
+.hero-preview-card {
+  height: 100%;
+  border-radius: 0 !important;
+  clip-path: var(--clip-md);
+  background:
+    radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--hero-accent) 24%, transparent), transparent 56%),
+    linear-gradient(180deg, rgba(20, 29, 48, 0.92) 0%, rgba(10, 15, 26, 0.96) 100%) !important;
+  border: 2px solid rgba(255, 255, 255, 0.12) !important;
+  border-top: 3px solid var(--hero-accent) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* 右栏选人区：卡片网格 + 底部直达 Step 2 选战场 CTA */
+.lobby-col-roster {
+  padding: 16px !important;
+  background: rgba(13, 20, 34, 0.82) !important;
+  border: 2px solid rgba(255, 255, 255, 0.08) !important;
+  clip-path: var(--clip-md);
+  justify-content: space-between;
+  gap: 12px !important;
+}
+
+.step-badge {
+  display: inline-block;
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  margin-right: 6px;
+  color: #0b0f17;
+  background: linear-gradient(135deg, var(--hero-accent), var(--hero-accent-2));
+  clip-path: var(--clip-xs);
+  vertical-align: 1px;
+}
+
+.roster-next-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
+  margin-top: auto;
+}
+
+.roster-next-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.roster-next-meta span {
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.roster-next-meta strong {
+  font-size: 14px;
+  color: #f8fafc;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.roster-next-bar .btn-start-launch {
+  width: auto !important;
+  min-width: 240px;
+  flex: 0 0 auto;
+  min-height: 52px !important;
+  padding: 0 22px !important;
+  font-size: 16px !important;
+}
+
+.hero-select-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  flex: 1;
+}
+
+.hero-pick {
+  border-radius: 0 !important;
+  clip-path: var(--clip-sm);
+  background: linear-gradient(180deg, rgba(24, 35, 58, 0.86), rgba(14, 21, 36, 0.94)) !important;
+  border: 2px solid rgba(255, 255, 255, 0.10) !important;
+  transition: transform var(--dur-fast) var(--ease-fast),
+              border-color var(--dur-fast) var(--ease-fast),
+              box-shadow var(--dur-fast) var(--ease-fast);
+}
+
+.hero-pick:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.35) !important;
+}
+
+.hero-pick.is-selected {
+  border-color: var(--hero-accent) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hero-accent) 26%, #18233a), rgba(15, 22, 38, 0.96)) !important;
+  box-shadow: inset 0 0 18px var(--hero-glow), 0 8px 20px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* 右栏：消除中间大块空白，内容紧凑上提 + 底部强力出击按钮 */
+.lobby-col-deploy {
+  justify-content: space-between !important;
+  gap: 12px !important;
+}
+
+.deploy-summary-card {
+  flex: 0 0 auto !important;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: 0 !important;
+  clip-path: var(--clip-md);
+  background: rgba(14, 22, 38, 0.90) !important;
+  border: 2px solid rgba(255, 255, 255, 0.10) !important;
+  padding: 16px !important;
+}
+
+.deploy-summary-row {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  padding: 10px 0 !important;
+}
+
+.deploy-summary-row span {
+  color: #94a3b8 !important;
+}
+
+.deploy-summary-row strong {
+  color: #f8fafc !important;
+}
+
+.deploy-summary-desc {
+  margin: 4px 0 0 !important;
+  padding: 10px 12px !important;
+  background: color-mix(in srgb, var(--hero-accent) 12%, rgba(8, 13, 24, 0.8)) !important;
+  border: 1px solid color-mix(in srgb, var(--hero-accent) 40%, transparent) !important;
+  border-radius: 0 !important;
+  clip-path: var(--clip-xs);
+  color: #e2e8f0 !important;
+  font-size: 13px !important;
+  font-weight: 600;
+}
+
+.deploy-actions {
+  margin-top: auto;
+}
+
+.btn-start-launch {
+  width: 100% !important;
+  min-height: 62px !important;
+  font-size: 18px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.08em !important;
+  border-radius: 0 !important;
+  clip-path: var(--clip-sm) !important;
+  background: linear-gradient(135deg, var(--hero-accent), var(--hero-accent-2)) !important;
+  color: #0b0f17 !important;
+  box-shadow: 0 10px 28px var(--hero-glow), inset 0 2px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+/* 底部快捷键条 */
+.start-key-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  padding: 4px 12px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+body[data-input="touch"] .start-key-strip {
+  display: none !important;
+}
+
+/* ==================== 2. 三选一强化弹窗 (#upgrade-overlay) ==================== */
+#upgrade-overlay {
+  background: rgba(6, 9, 15, 0.80) !important;
+  backdrop-filter: blur(10px);
+}
+
+#upgrade-overlay .upgrade-card,
+#upgrade-cards > button {
+  border-radius: 0 !important;
+  clip-path: var(--clip-md);
+  background: linear-gradient(180deg, rgba(22, 33, 54, 0.94), rgba(11, 17, 30, 0.98)) !important;
+  border: 2px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+  transition: transform var(--dur-fast) var(--ease-fast), border-color var(--dur-fast) var(--ease-fast);
+}
+
+#upgrade-overlay .upgrade-card:hover,
+#upgrade-cards > button:hover {
+  transform: translateY(-4px);
+  border-color: var(--hero-accent) !important;
+  box-shadow: 0 14px 32px var(--hero-glow);
+}
+
+/* ==================== 3. 结算战报 & 光影基地 ==================== */
+#result-overlay .result-panel,
+#base-overlay .base-panel {
+  border-radius: 0 !important;
+  clip-path: var(--clip-lg);
+  background: linear-gradient(180deg, rgba(18, 27, 45, 0.96), rgba(10, 15, 26, 0.98)) !important;
+  border: 2px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: var(--shadow-panel);
+}
+
+.ui-drawer-backdrop {
+  background: rgba(4, 7, 12, 0.72) !important;
+  backdrop-filter: blur(6px);
+}

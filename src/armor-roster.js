@@ -8,7 +8,7 @@
       shortTitle: '火之炎龙铠甲',
       emblem: '炎',
       element: 'fire',
-      tagline: '均衡全能 · 烈焰刀 / 烈焰镖 / 火焰拳 · 充能最快',
+      tagline: '均衡 · 烈焰刀 / 烈焰镖 / 火焰拳',
       accentColor: '#e0242c',
       glowColor: '#ff7b33',
       slashColor: '#ff6e24',
@@ -19,15 +19,15 @@
       ultName: '封 魔 斩',
       maxHp: 110,
       speed: 5.45,
-      attackCd: 0.30,
+      attackCd: 0.32,
       reach: 3.65,
-      dashCd: 1.30,
-      energyGainMult: 1.10,
+      dashCd: 2.2,
+      energyGainMult: 1.05,
       skills: {
-        dash:  { name: '焰影瞬步', sub: 'Space · 无敌残影' },
-        e:     { name: '烈焰镖', sub: 'E / 右键 · 弧线折返锯割' },
-        q:     { name: '火焰拳', sub: 'Q · 破招突进爆炎柱' },
-        ult:   { name: '封魔斩 · 必杀', sub: 'R · 炎阵十字焦土' }
+        dash:  { name: '瞬步', sub: '无敌闪避', detail: 'Space · 向移动方向闪避并留火残影，极限闪避触发时停反击' },
+        e:     { name: '烈焰镖', sub: '回旋切割', detail: 'E / 右键 · 掷出烈焰镖沿弧线往返切割敌群' },
+        q:     { name: '火焰拳', sub: '破招重击', detail: 'Q · 突进重拳并引爆火柱，可打断红圈蓄力并返还冷却' },
+        ult:   { name: '封魔斩', sub: '必杀封印', detail: 'R · 满能且冷却就绪时释放，十字炎斩并封印虚弱首领' }
       }
     },
     fengying: {
@@ -36,7 +36,7 @@
       shortTitle: '木之风鹰铠甲',
       emblem: '鹰',
       element: 'wood',
-      tagline: '瞬移刺客 · 风鹰剑 / 风鹰弩 / 风鹰腿',
+      tagline: '高速 · 风鹰剑 / 风鹰弩 / 风鹰腿',
       accentColor: '#1a68e8',
       glowColor: '#45b8ff',
       slashColor: '#2ea4ff',
@@ -47,15 +47,15 @@
       ultName: '穿 风 刺',
       maxHp: 98,
       speed: 6.25,
-      attackCd: 0.23,
+      attackCd: 0.25,
       reach: 3.45,
-      dashCd: 0.92,
-      energyGainMult: 1.00,
+      dashCd: 1.65,
+      energyGainMult: 0.95,
       skills: {
-        dash:  { name: '疾风瞬移', sub: 'Space · 穿障残影爆斩' },
-        e:     { name: '风鹰弩齐射', sub: 'E / 右键 · 移动穿风箭雨' },
-        q:     { name: '风鹰腿连闪', sub: 'Q · 三段折返穿梭破招' },
-        ult:   { name: '穿风刺 · 必杀', sub: 'R · 定身八段幻影瞬斩' }
+        dash:  { name: '疾风瞬移', sub: '高速穿行', detail: 'Space · 极速瞬移并留下青蓝风影斩击路径敌人' },
+        e:     { name: '风鹰弩', sub: '穿风齐射', detail: 'E / 右键 · 移动中连射穿透风箭压制敌群' },
+        q:     { name: '风鹰腿', sub: '三段破招', detail: 'Q · 三段折返飞踢穿梭敌阵并打断红圈蓄力' },
+        ult:   { name: '穿风刺', sub: '必杀封印', detail: 'R · 短暂定身全场并发动八段高速瞬斩' }
       }
     },
     heixi: {
@@ -64,7 +64,7 @@
       shortTitle: '水之黑犀铠甲',
       emblem: '犀',
       element: 'water',
-      tagline: '重装防反 · 流星枪 / 水甲盾 / 狂瀑顶',
+      tagline: '重装 · 流星枪 / 水甲盾 / 狂瀑顶',
       accentColor: '#d4c169',
       glowColor: '#e8eb38',
       slashColor: '#e8eb38',
@@ -75,15 +75,15 @@
       ultName: '狂 瀑 扎',
       maxHp: 145,
       speed: 4.95,
-      attackCd: 0.36,
+      attackCd: 0.38,
       reach: 4.35,
-      dashCd: 1.42,
-      energyGainMult: 0.95,
+      dashCd: 2.5,
+      energyGainMult: 0.92,
       skills: {
-        dash:  { name: '重犀踏步', sub: 'Space · 霸体寒水冲击' },
-        e:     { name: '水甲盾防反', sub: 'E / 右键 · 1.2s格挡反震' },
-        q:     { name: '狂瀑顶', sub: 'Q · 冲阵破招（游戏化动作）' },
-        ult:   { name: '狂瀑扎 · 必杀', sub: 'R · 举枪直刺怒海巨浪龙卷' }
+        dash:  { name: '重犀踏步', sub: '霸体冲击', detail: 'Space · 霸体前冲撞开敌群并附带减速' },
+        e:     { name: '水甲盾', sub: '格挡反震', detail: 'E / 右键 · 展开水甲盾格挡 1.2 秒，受击立刻反震清弹' },
+        q:     { name: '狂瀑顶', sub: '冲锋破招', detail: 'Q · 持枪猛冲撞散敌群并打断红圈蓄力' },
+        ult:   { name: '狂瀑扎', sub: '必杀封印', detail: 'R · 举枪直刺唤出怒海巨浪龙卷吞没敌人' }
       }
     }
   };

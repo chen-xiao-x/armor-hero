@@ -1,0 +1,100 @@
+/* ============================================================================
+ * src/css/components.css — 机甲切角按钮、战术卡片、抽屉与弹窗通用组件
+ * ============================================================================ */
+
+/* 1. 通用机甲切角按钮 */
+.tac-btn,
+.btn-primary,
+.start-btn,
+.hud-menu-trigger {
+  position: relative;
+  font-family: var(--font-sans);
+  transition: transform var(--dur-fast) var(--ease-fast),
+              background var(--dur-fast) var(--ease-fast),
+              border-color var(--dur-fast) var(--ease-fast),
+              box-shadow var(--dur-fast) var(--ease-fast);
+}
+
+.tac-btn:active,
+.btn-primary:active,
+.start-btn:active {
+  transform: scale(0.97);
+}
+
+/* 主行动按钮（高对比度 + 机甲切角） */
+.btn-primary,
+.start-btn {
+  clip-path: var(--clip-sm);
+  background: linear-gradient(135deg, var(--hero-accent), var(--hero-accent-2)) !important;
+  color: #0b0f17 !important;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  border: none !important;
+  box-shadow: 0 6px 20px var(--hero-glow);
+}
+
+.btn-primary:hover,
+.start-btn:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 8px 26px var(--hero-glow);
+}
+
+/* 2. 统一战术面板表面 */
+.tac-panel {
+  background: var(--surface-2);
+  backdrop-filter: var(--blur-panel);
+  -webkit-backdrop-filter: var(--blur-panel);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-panel);
+}
+
+/* 3. 统一抽屉外观（出击设置 / 系统设置 / 暂停 / 检视台） */
+.ui-drawer .ui-drawer-panel,
+.pause-drawer-panel {
+  background: var(--surface-2) !important;
+  backdrop-filter: var(--blur-panel);
+  -webkit-backdrop-filter: var(--blur-panel);
+  border-left: 1px solid var(--border-default) !important;
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.6) !important;
+}
+
+/* 4. 统一标签页分段控制器 */
+.pause-tabs,
+.base-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(6, 9, 15, 0.65);
+  border: 1px solid var(--border-subtle);
+  clip-path: var(--clip-xs);
+}
+
+.pause-tabs button,
+.base-tabs button {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-weight: 600;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-fast);
+}
+
+.pause-tabs button.is-active,
+.pause-tabs button.is-selected,
+.base-tabs button.is-active,
+.base-tabs button.is-selected {
+  background: var(--hero-accent);
+  color: #090d16;
+  clip-path: var(--clip-xs);
+}
+
+/* 5. 触控端最小热区保障 (44x44px) */
+body[data-input="touch"] button {
+  min-height: 40px;
+}
+body[data-input="touch"] .hud-menu-trigger,
+body[data-input="touch"] .control-switch {
+  min-width: 44px;
+  min-height: 44px;
+}

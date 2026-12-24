@@ -94,7 +94,10 @@
     emperorLaser() { if (Audio && Audio.sfx.emperorLaser) Audio.sfx.emperorLaser(); },
     emperorSpear(idx = 0) { if (Audio && Audio.sfx.emperorSpear) Audio.sfx.emperorSpear(idx); },
     emperorFiveSaints(idx = 0) { if (Audio && Audio.sfx.emperorFiveSaints) Audio.sfx.emperorFiveSaints(idx); },
-    emperorFinalSlash() { if (Audio && Audio.sfx.emperorFinalSlash) Audio.sfx.emperorFinalSlash(); }
+    emperorFinalSlash() { if (Audio && Audio.sfx.emperorFinalSlash) Audio.sfx.emperorFinalSlash(); },
+    henshinLock() { if (Audio && Audio.sfx.henshinLock) Audio.sfx.henshinLock(); },
+    henshinBeam() { if (Audio && Audio.sfx.henshinBeam) Audio.sfx.henshinBeam(); },
+    henshinComplete(heroId) { if (Audio && Audio.sfx.henshinComplete) Audio.sfx.henshinComplete(heroId || (state ? state.heroId : 'yanlong')); }
   };
 
   function syncAudioButtons() {
@@ -106,16 +109,36 @@
     if ($('btn-pause-bgm')) $('btn-pause-bgm').textContent = bgmOn ? '音乐：开' : '音乐：关';
   }
 
+  let _lastBgmMode = '';
+  let _lastBgmMuffled = false;
+  function resolveDynamicBgmMode() {
+    if (state.mode === 'menu' || state.mode === 'base' || state.mode === 'studio') {
+      if (state.mode === 'base' && modeBeforeBase === 'playing') return state.bossSpawned ? 'boss' : 'combat';
+      return 'lobby';
+    }
+    if (state.mode === 'ended') return 'idle';
+    const hpRatio = state.maxHp > 0 ? (state.hp / state.maxHp) : 1;
+    if (state.emperorActive || state.bossSealMode) return 'climax';
+    if (state.bossSpawned && state.bossRef && state.bossRef.hp > 0) {
+      return state.bossRef.phase2 ? 'climax' : 'boss';
+    }
+    if (hpRatio <= 0.30) return 'crisis';
+    const aliveCount = enemies.length;
+    const hasElite = enemies.some(e => e.isElite && e.hp > 0);
+    if (state.eclipseTimer > 0 || state.radarJamTimer > 0 || hasElite || aliveCount >= 18) return 'intense';
+    return 'combat';
+  }
+
   function syncBgmState() {
     if (!Audio) return;
-    if (state.mode === 'playing') {
-      const targetMode = state.bossSpawned ? 'boss' : 'combat';
-      Audio.setBgmState(targetMode, state.zenTimer > 0);
-    } else if (state.mode === 'paused' || state.mode === 'upgrade' || state.mode === 'recipe' || (state.mode === 'base' && modeBeforeBase === 'playing')) {
-      Audio.setBgmState(state.bossSpawned ? 'boss' : 'combat', true);
-    } else {
-      Audio.setBgmState('idle', false);
-    }
+    const targetMode = resolveDynamicBgmMode();
+    const muffled = state.mode === 'paused' || state.mode === 'upgrade' || state.mode === 'recipe'
+      || (state.mode === 'base' && modeBeforeBase === 'playing')
+      || state.zenTimer > 0 || (state.zenSlowTimer || 0) > 0;
+    if (targetMode === _lastBgmMode && muffled === _lastBgmMuffled) return;
+    _lastBgmMode = targetMode;
+    _lastBgmMuffled = muffled;
+    Audio.setBgmState(targetMode, muffled);
   }
 
   // ---- Three.js Scene Setup ----
@@ -2533,7 +2556,7 @@
     });
   }
 
-  function spawnSupplyChest(overridePos = null, label = '光影进化匣') {
+  function spawnSupplyChest(overridePos = null, label = '光影补给箱') {
     const pt = overridePos || World.findClearSpawn(state.player.x, state.player.z, 10, 22, 2.2, arena);
     const x = pt.x, z = pt.z;
 
@@ -2935,8 +2958,8 @@
     xpNeed: 24,
     pendingUpgrades: [],
     activeUpgrade: null,
-    energy: 35,
-    maxEnergy: 100,
+    energy: 15,
+    maxEnergy: 150,
     solar: 50,
     solarDecayDelay: 0,
     erpCommTimer: 0,
@@ -2991,7 +3014,7 @@
       pose: 'idle', poseTimer: 0, jumpY: 0,
       attackCd: 0, dashCd: 0, dashTimer: 0, dashDx: 1, dashDz: 0, dashGhostTimer: 0,
       dashCharges: 1, dashMaxCharges: 1,
-      dashCleaveTimer: 0, boomCd: 0, punchCd: 0, invuln: 0, flashTimer: 0,
+      dashCleaveTimer: 0, boomCd: 0, punchCd: 0, ultCd: 0, invuln: 0, flashTimer: 0,
       shieldReady: false, shieldCd: 0,
       guardTimer: 0, guardTriggered: false,
       emperorShieldTimer: 0, emperorShieldBeamCd: 0, emperorShieldAbsorbed: 0,
@@ -3070,16 +3093,10 @@
       btn.classList.toggle('is-locked-cta', !lockInfo.unlocked);
       if (!lockInfo.unlocked) {
         btn.textContent = lockInfo.isEmperor
-          ? '帝皇侠未解锁 · 前往神山血脉树查看终极试炼'
+          ? '帝皇侠未解锁 · 前往光影基地查看条件'
           : `${cfg.name}未解锁 · ${!lockInfo.hasBloodline ? '需先通过血脉试炼' : `需前往【${lockInfo.bloodline.arenaName}】夺回${lockInfo.bloodline.stoneName}`}`;
-      } else if (isTrial) {
-        btn.textContent = `${cfg.name} · 登神山练武台（${trialTierCfg().name}）`;
-      } else if (state.runMode === 'bossrush') {
-        btn.textContent = `${cfg.shortTitle} · 3 晶开局 Boss 车轮战`;
-      } else if (state.runMode === 'endless') {
-        btn.textContent = `${cfg.shortTitle} · 无尽影潮突围`;
       } else {
-        btn.textContent = `${cfg.shortTitle} · 合体突围`;
+        btn.textContent = `${cfg.name} · 下一步：选择战场 →`;
       }
     }
   }
@@ -3116,6 +3133,22 @@
     return bank[pose] || bank.idle;
   }
 
+  function applySkillSlotInfo(cfg) {
+    const bindSlot = (id, keyTag, skill, extraTip) => {
+      const el = $(id);
+      if (!el || !skill) return;
+      el.querySelector('strong').textContent = skill.name;
+      el.querySelector('small').textContent = keyTag;
+      el.dataset.tipTitle = `${skill.name}（${keyTag}）`;
+      el.dataset.tipMeta = cfg.name;
+      el.dataset.tip = extraTip ? `${skill.sub}。${extraTip}` : skill.sub;
+    };
+    bindSlot('slot-dash', 'Space', cfg.skills.dash, '闪避期间短暂无敌，极限闪避可削减首领韧性并回能');
+    bindSlot('slot-boom', 'E / 右键', cfg.skills.e, '副武装技能，升级三选一后解锁并提升阶数');
+    bindSlot('slot-punch', 'Q', cfg.skills.q, '封印技，可打断首领金光蓄力并大幅削韧');
+    bindSlot('slot-ult', 'R', cfg.skills.ult, '满能量释放，可终结虚弱精英与首领；释放后进入调息冷却');
+  }
+
   function selectHero(id) {
     if (!Roster.HEROES[id]) return;
     state.heroId = id;
@@ -3132,15 +3165,11 @@
     syncLobbyStartCta();
     $('start-overlay').style.setProperty('--h-accent', cfg.accentColor);
     $('start-overlay').style.setProperty('--h-glow', cfg.glowColor);
+    if (window.ArmorUI && typeof window.ArmorUI.setActiveHero === 'function') {
+      window.ArmorUI.setActiveHero(id);
+    }
 
-    $('slot-dash').querySelector('strong').textContent = cfg.skills.dash.name;
-    $('slot-dash').querySelector('small').textContent = cfg.skills.dash.sub;
-    $('slot-boom').querySelector('strong').textContent = cfg.skills.e.name;
-    $('slot-boom').querySelector('small').textContent = cfg.skills.e.sub;
-    $('slot-punch').querySelector('strong').textContent = cfg.skills.q.name;
-    $('slot-punch').querySelector('small').textContent = cfg.skills.q.sub;
-    $('slot-ult').querySelector('strong').textContent = cfg.skills.ult.name;
-    $('slot-ult').querySelector('small').textContent = cfg.skills.ult.sub;
+    applySkillSlotInfo(cfg);
 
     document.querySelectorAll('[data-hero]').forEach(b => b.classList.toggle('is-selected', b.dataset.hero === id));
     document.querySelectorAll('[data-studio-hero]').forEach(b => b.classList.toggle('is-active', b.dataset.studioHero === id));
@@ -3179,6 +3208,9 @@
       if (!cfg) return;
       btn.style.setProperty('--h-accent', cfg.accentColor);
       btn.style.setProperty('--h-on-accent', onAccentColor(cfg.accentColor));
+      btn.dataset.tipTitle = cfg.name;
+      btn.dataset.tipMeta = cfg.shortTitle;
+      btn.dataset.tip = `${cfg.tagline}｜武器：${cfg.skills.e.name}｜封印技：${cfg.skills.q.name}`;
       const img = btn.querySelector('img');
       if (img) img.src = heroArtUrl(id);
       const lockInfo = Base.getHeroUnlockState ? Base.getHeroUnlockState(save, id) : { unlocked: true, hasBloodline: true, hasLightStone: true };
@@ -3212,11 +3244,21 @@
       { label: '范围', val: `${cfg.reach.toFixed(1)}m`, pct: clamp(((cfg.reach - 3.0) / 1.6) * 100, 18, 100) },
       { label: '充能', val: `${Math.round((cfg.energyGainMult || 1) * 100)}%`, pct: clamp((((cfg.energyGainMult || 1) - 0.7) / 0.5) * 100, 18, 100) }
     ];
+    const stoneMeta = (() => {
+      const bl = (Base.BLOODLINES || []).find(b => b.heroId === cfg.id);
+      if (bl) return { glyph: bl.elementLabel, name: bl.stoneName, color: bl.color };
+      return { glyph: '帝', name: '五行光影石', color: '#ffd866' };
+    })();
     host.style.setProperty('--hp-accent', cfg.accentColor);
     host.style.setProperty('--hp-on-accent', onAccentColor(cfg.accentColor));
     host.innerHTML = `
       <div class="hp-stage">
         <span class="hp-glyph" aria-hidden="true">${cfg.emblem}</span>
+        <div class="hero-floating-stone" style="--stone-c:${stoneMeta.color}" aria-hidden="true">
+          <div class="stone-crystal"><span>${stoneMeta.glyph}</span></div>
+          <div class="stone-orbit-ring"></div>
+          <small>${stoneMeta.name}</small>
+        </div>
         <img class="hp-portrait" src="${heroArtUrl(cfg.id)}" alt="" aria-hidden="true" draggable="false">
       </div>
       <div class="hp-info">
@@ -3229,10 +3271,10 @@
           ${stats.map(s => `<div class="hp-stat-row"><span>${s.label}</span><b>${s.val}</b><div class="hp-stat-track"><i style="width:${s.pct.toFixed(0)}%"></i></div></div>`).join('')}
         </div>
         <div class="hp-preview-skills">
-          <span><b>Space</b>${cfg.skills.dash.name}</span>
-          <span><b>E</b>${cfg.skills.e.name}</span>
-          <span><b>Q</b>${cfg.skills.q.name}</span>
-          <span><b>R</b>${cfg.skills.ult.name}</span>
+          <span data-tip-title="${cfg.skills.dash.name}（Space）" data-tip="${cfg.skills.dash.sub}"><b>Space</b>${cfg.skills.dash.name}</span>
+          <span data-tip-title="${cfg.skills.e.name}（E）" data-tip="${cfg.skills.e.sub}"><b>E</b>${cfg.skills.e.name}</span>
+          <span data-tip-title="${cfg.skills.q.name}（Q）" data-tip="${cfg.skills.q.sub}"><b>Q</b>${cfg.skills.q.name}</span>
+          <span data-tip-title="${cfg.skills.ult.name}（R）" data-tip="${cfg.skills.ult.sub}"><b>R</b>${cfg.skills.ult.name}</span>
         </div>
         ${(() => {
           const lockInfo = Base.getHeroUnlockState ? Base.getHeroUnlockState(save, cfg.id) : { unlocked: true };
@@ -3258,36 +3300,103 @@
     if ($('lobby-stone-badge')) $('lobby-stone-badge').textContent = `${save.stones}石`;
   }
 
+  function isArenaUnlockedNow(arenaId) {
+    return Base.isArenaUnlocked ? Base.isArenaUnlocked(save, arenaId) : save.unlockedArenas.includes(arenaId);
+  }
+
+  function isArenaClearedNow(arenaId) {
+    return Base.isArenaCleared ? Base.isArenaCleared(save, arenaId) : false;
+  }
+
+  function renderStageCoverSvg(ar) {
+    const c1 = ar.accent || '#38bdf8';
+    const c2 = ar.accent2 || '#ef4444';
+    if (ar.id === 'plaza') {
+      return `<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="sg-plaza" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0c4a6e"/><stop offset="100%" stop-color="#090d1a"/></linearGradient>
+        </defs>
+        <rect width="320" height="180" fill="url(#sg-plaza)"/>
+        <circle cx="255" cy="42" r="24" fill="${c1}" fill-opacity="0.22"/>
+        <circle cx="255" cy="42" r="12" fill="#e0f2fe" fill-opacity="0.88"/>
+        <g fill="#0f172a" stroke="${c1}" stroke-opacity="0.32" stroke-width="1">
+          <rect x="14" y="76" width="38" height="104"/><rect x="58" y="54" width="34" height="126"/>
+          <rect x="98" y="88" width="42" height="92"/><rect x="148" y="42" width="46" height="138"/>
+          <rect x="202" y="68" width="36" height="112"/><rect x="246" y="80" width="58" height="100"/>
+        </g>
+        <path d="M0 144 L320 144" stroke="${c1}" stroke-width="2" stroke-opacity="0.55"/>
+        <path d="M40 180 L130 144 M280 180 L190 144 M160 180 L160 144" stroke="${c1}" stroke-opacity="0.45"/>
+        <polygon points="160,18 168,144 152,144" fill="${c2}" fill-opacity="0.28"/>
+      </svg>`;
+    }
+    if (ar.id === 'harbor') {
+      return `<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="sg-harbor" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7c2d12"/><stop offset="58%" stop-color="#3b1d45"/><stop offset="100%" stop-color="#0a0e1b"/></linearGradient>
+        </defs>
+        <rect width="320" height="180" fill="url(#sg-harbor)"/>
+        <circle cx="160" cy="112" r="44" fill="${c1}" fill-opacity="0.34"/>
+        <circle cx="160" cy="112" r="24" fill="#fed7aa" fill-opacity="0.82"/>
+        <g stroke="${c1}" stroke-width="2.2" fill="none" stroke-opacity="0.72">
+          <path d="M36 146 L52 44 L122 68"/><path d="M284 146 L264 48 L198 70"/>
+        </g>
+        <g fill="#111827" stroke="${c2}" stroke-opacity="0.38">
+          <rect x="18" y="114" width="66" height="32"/><rect x="90" y="122" width="54" height="24"/>
+          <rect x="196" y="118" width="62" height="28"/><rect x="262" y="110" width="44" height="36"/>
+        </g>
+        <rect y="146" width="320" height="34" fill="#09111f"/>
+        <path d="M18 160 Q84 152 160 160 T302 160" stroke="${c1}" stroke-opacity="0.55" fill="none"/>
+      </svg>`;
+    }
+    if (ar.id === 'shadow_realm') {
+      return `<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <radialGradient id="sg-shadow" cx="50%" cy="38%" r="65%"><stop offset="0%" stop-color="#9f1239"/><stop offset="60%" stop-color="#2a0a1e"/><stop offset="100%" stop-color="#06070f"/></radialGradient>
+        </defs>
+        <rect width="320" height="180" fill="url(#sg-shadow)"/>
+        <circle cx="160" cy="64" r="32" fill="#09070d" stroke="${c1}" stroke-width="3"/>
+        <circle cx="160" cy="64" r="46" fill="none" stroke="${c2}" stroke-opacity="0.45" stroke-dasharray="6 5"/>
+        <polygon points="0,180 56,96 108,180" fill="#140814" stroke="${c1}" stroke-opacity="0.35"/>
+        <polygon points="210,180 264,90 320,180" fill="#140814" stroke="${c1}" stroke-opacity="0.35"/>
+        <polygon points="116,180 160,114 204,180" fill="#1b0918" stroke="${c2}" stroke-opacity="0.55"/>
+        <path d="M160 98 L160 180" stroke="${c2}" stroke-width="2" stroke-opacity="0.65"/>
+      </svg>`;
+    }
+    return `<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sg-trial" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0f294a"/><stop offset="100%" stop-color="#0b1324"/></linearGradient>
+      </defs>
+      <rect width="320" height="180" fill="url(#sg-trial)"/>
+      <circle cx="160" cy="66" r="34" fill="none" stroke="${c1}" stroke-width="2.4" stroke-opacity="0.85"/>
+      <path d="M160 32 A34 34 0 0 1 160 100 A17 17 0 0 1 160 66 A17 17 0 0 0 160 32 Z" fill="${c1}" fill-opacity="0.45"/>
+      <circle cx="160" cy="49" r="4" fill="#0b1324"/><circle cx="160" cy="83" r="4" fill="${c1}"/>
+      <ellipse cx="160" cy="144" rx="116" ry="22" fill="#132238" stroke="${c2}" stroke-width="2" stroke-opacity="0.72"/>
+      <ellipse cx="160" cy="144" rx="74" ry="12" fill="none" stroke="${c1}" stroke-opacity="0.55"/>
+      <path d="M18 134 Q68 118 118 132 T218 130 T308 134" stroke="#e2e8f0" stroke-opacity="0.28" stroke-width="6" fill="none" stroke-linecap="round"/>
+    </svg>`;
+  }
+
   function renderArenaStrip() {
     const host = $('arena-select-strip');
     if (!host) return;
     host.replaceChildren();
     for (const a of Base.ARENAS) {
-      const unlocked = save.unlockedArenas.includes(a.id);
+      const unlocked = isArenaUnlockedNow(a.id);
+      const cleared = isArenaClearedNow(a.id);
       const selected = save.selectedArena === a.id;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.dataset.arena = a.id;
       btn.className = 'arena-pill' + (selected ? ' is-selected' : '') + (unlocked ? '' : ' is-locked') + (a.isTrialMap ? ' is-shenshan-map' : '');
-      btn.innerHTML = `<strong>${a.name}</strong><span>${unlocked ? a.tag : `需 ${a.unlockCost} 魔灵石解锁`}</span>`;
+      const subText = !unlocked
+        ? (a.unlockReq || '完成前置章节解锁')
+        : (cleared ? `${a.tag} · 已通关 ✓` : a.tag);
+      btn.innerHTML = `<strong>${a.name}</strong><span>${subText}</span>`;
       btn.addEventListener('click', () => {
         ensureAudio();
         if (!unlocked) {
-          if (save.stones >= a.unlockCost) {
-            save.stones -= a.unlockCost;
-            save.unlockedArenas.push(a.id);
-            switchArena(a.id);
-            state.runMode = a.isTrialMap ? 'trial' : (state.lastNonTrialMode || 'standard');
-            syncStoneDisplays();
-            renderArenaStrip();
-            renderTrialTierStrip();
-            syncLobbyStartCta();
-            renderBasePanels();
-            showToast(`已消耗 ${a.unlockCost} 魔灵石解锁新战场：${a.name}！`, 2.6);
-            sfx.evolution();
-          } else {
-            showToast(`解锁「${a.name}」需要 ${a.unlockCost} 颗魔灵石（当前 ${save.stones} 颗）。`, 2.4);
-          }
+          showToast(a.unlockReq || `需先通关前置章节，才能解锁「${a.name}」！`, 2.6);
+          sfx.hurt();
           return;
         }
         switchArena(a.id);
@@ -3296,9 +3405,211 @@
         renderTrialTierStrip();
         syncLobbyStartCta();
         renderBasePanels();
+        renderMapSelectOverlay();
+        if (window.ArmorUIShell && window.ArmorUIShell.updateDeploySummary) window.ArmorUIShell.updateDeploySummary();
         sfx.crystal(3);
       });
       host.appendChild(btn);
+    }
+    if (window.ArmorUIShell && window.ArmorUIShell.updateDeploySummary) window.ArmorUIShell.updateDeploySummary();
+  }
+
+  function renderMapSelectOverlay() {
+    const cardsHost = $('map-stage-cards');
+    if (!cardsHost) return;
+
+    const prog = Base.getStoryArenaProgress
+      ? Base.getStoryArenaProgress(save)
+      : { total: 3, clearedCount: 0, unlockedCount: 1 };
+    const pill = $('map-progress-pill');
+    if (pill) {
+      pill.textContent = `主线解锁 ${prog.unlockedCount} / ${prog.total} · 已通关 ${prog.clearedCount}`;
+    }
+    const heroPill = $('map-selected-hero-pill');
+    if (heroPill) {
+      const cfg = heroCfg();
+      heroPill.textContent = `出战铠甲：${cfg.name}`;
+    }
+
+    cardsHost.replaceChildren();
+    for (const ar of Base.ARENAS) {
+      const unlocked = isArenaUnlockedNow(ar.id);
+      const cleared = isArenaClearedNow(ar.id);
+      const selected = save.selectedArena === ar.id;
+      const pendingStone = (!ar.isTrialMap && Base.getPendingLightStoneForArena)
+        ? Base.getPendingLightStoneForArena(save, ar.id)
+        : null;
+
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.dataset.mapStage = ar.id;
+      card.setAttribute('role', 'radio');
+      card.setAttribute('aria-checked', selected ? 'true' : 'false');
+      card.className = 'map-stage-card'
+        + (selected ? ' is-selected' : '')
+        + (!unlocked ? ' is-locked' : '')
+        + (cleared ? ' is-cleared' : '');
+      card.style.setProperty('--stage-c1', ar.accent || '#38bdf8');
+      card.style.setProperty('--stage-c2', ar.accent2 || '#ef4444');
+
+      const stateClass = !unlocked
+        ? 'map-state-pill is-locked-pill'
+        : cleared
+          ? 'map-state-pill is-cleared'
+          : 'map-state-pill';
+      const stateLabel = !unlocked
+        ? '🔒 未解锁'
+        : ar.isTrialMap
+          ? `已破第 ${save.trialClearedTier || 0}/3 境`
+          : cleared
+            ? '★ 已通关'
+            : (selected ? '已选定' : '可出击');
+
+      const lockCurtain = !unlocked
+        ? `<div class="map-lock-curtain">
+            <div class="map-lock-icon">🔒</div>
+            <strong>战区尚未解封</strong>
+            <span>${ar.unlockReq || '完成前置章节即可逐步解锁'}</span>
+          </div>`
+        : '';
+
+      card.innerHTML = `
+        <div class="map-card-art">
+          ${renderStageCoverSvg(ar)}
+          <div class="map-card-badges">
+            <span class="map-stage-no">${ar.stageNo || 'STAGE'}</span>
+            <span class="${stateClass}">${stateLabel}</span>
+          </div>
+        </div>
+        <div class="map-card-body">
+          <span class="map-card-tag">${ar.tag}</span>
+          <h3 class="map-card-title">${ar.name}</h3>
+          <p class="map-card-desc">${ar.desc}</p>
+          <div class="map-card-meta">
+            <div class="map-boss-row">
+              <span>关底首领</span>
+              <strong>${ar.finalBossName || '黑魔兽'}</strong>
+            </div>
+            <div class="map-event-chip">⚡ ${ar.eventBadge || ar.rewardHint || '特摄高燃战役'}</div>
+            ${pendingStone ? `<div class="map-stone-drop-chip">💎 可夺回【${pendingStone.stoneName}】</div>` : ''}
+          </div>
+        </div>
+        ${lockCurtain}
+      `;
+
+      card.addEventListener('click', () => {
+        ensureAudio();
+        if (!unlocked) {
+          showToast(ar.unlockReq || `需先通关前置战场才能解锁「${ar.name}」！`, 2.6);
+          sfx.hurt();
+          return;
+        }
+        switchArena(ar.id);
+        state.runMode = ar.isTrialMap ? 'trial' : (state.lastNonTrialMode || 'standard');
+        renderArenaStrip();
+        renderTrialTierStrip();
+        syncLobbyStartCta();
+        renderBasePanels();
+        renderMapSelectOverlay();
+        if (window.ArmorUIShell && window.ArmorUIShell.updateDeploySummary) window.ArmorUIShell.updateDeploySummary();
+        sfx.crystal(3);
+      });
+      cardsHost.appendChild(card);
+    }
+
+    // Sync footer controls: Mode / Trial Tier / Difficulty
+    const isTrial = save.selectedArena === 'virtual_room';
+    const modeWrap = $('map-foot-mode-wrap');
+    const trialWrap = $('map-foot-trial-wrap');
+    const diffWrap = $('map-foot-diff-wrap');
+    if (modeWrap) modeWrap.hidden = isTrial;
+    if (trialWrap) trialWrap.hidden = !isTrial;
+    if (diffWrap) diffWrap.hidden = isTrial;
+
+    const modesHost = $('map-foot-modes');
+    if (modesHost && !isTrial) {
+      modesHost.replaceChildren();
+      const modeOpts = [
+        { id: 'standard', label: '章节战役' },
+        { id: 'bossrush', label: 'Boss 车轮战' },
+        { id: 'endless', label: '无尽影潮' }
+      ];
+      for (const m of modeOpts) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'map-foot-pill' + (state.runMode === m.id ? ' is-selected' : '');
+        b.textContent = m.label;
+        b.addEventListener('click', () => {
+          ensureAudio();
+          state.runMode = m.id;
+          state.lastNonTrialMode = m.id;
+          syncLobbyStartCta();
+          renderMapSelectOverlay();
+          if (window.ArmorUIShell && window.ArmorUIShell.updateDeploySummary) window.ArmorUIShell.updateDeploySummary();
+          sfx.crystal(3);
+        });
+        modesHost.appendChild(b);
+      }
+    }
+
+    const trialsHost = $('map-foot-trials');
+    if (trialsHost && isTrial) {
+      trialsHost.replaceChildren();
+      for (const tr of (Base.TRIAL_TIERS || [])) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'map-foot-pill' + (state.trialTier === tr.tier ? ' is-selected' : '');
+        b.textContent = tr.name.split(' · ')[0] || tr.name;
+        b.title = tr.desc;
+        b.addEventListener('click', () => {
+          ensureAudio();
+          state.trialTier = tr.tier;
+          save.selectedTrialTier = tr.tier;
+          Base.writeSave(save);
+          renderTrialTierStrip();
+          syncLobbyStartCta();
+          renderMapSelectOverlay();
+          if (window.ArmorUIShell && window.ArmorUIShell.updateDeploySummary) window.ArmorUIShell.updateDeploySummary();
+          sfx.crystal(3);
+        });
+        trialsHost.appendChild(b);
+      }
+    }
+
+    const diffsHost = $('map-foot-diffs');
+    if (diffsHost && !isTrial) {
+      diffsHost.replaceChildren();
+      for (const d of (Base.DIFFICULTIES || [])) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'map-foot-pill' + (state.difficultyId === d.id ? ' is-selected' : '');
+        b.textContent = d.name;
+        b.title = d.desc;
+        b.addEventListener('click', () => {
+          ensureAudio();
+          state.difficultyId = d.id;
+          save.selectedDifficulty = d.id;
+          Base.writeSave(save);
+          renderDifficultyStrip();
+          renderMapSelectOverlay();
+          if (window.ArmorUIShell && window.ArmorUIShell.updateDeploySummary) window.ArmorUIShell.updateDeploySummary();
+          sfx.crystal(3);
+        });
+        diffsHost.appendChild(b);
+      }
+    }
+
+    const launchBtn = $('btn-map-launch');
+    if (launchBtn) {
+      const cfg = heroCfg();
+      const ar = arenaCfg();
+      launchBtn.textContent = isTrial
+        ? `${cfg.name} · 登神山练武台（${(trialTierCfg().name || '').split(' · ')[0] || '初境'}） →`
+        : state.runMode === 'bossrush'
+          ? `${cfg.shortTitle} · Boss 车轮战出击 →`
+          : state.runMode === 'endless'
+            ? `${cfg.shortTitle} · 无尽影潮出击 →`
+            : `${cfg.shortTitle} · 合体出击（${ar.name}） →`;
     }
   }
 
@@ -3334,109 +3645,126 @@
       rb.innerHTML = `<span>神山境界 <b>${tierLabel}</b></span><span>武学已投 <b>${save.skillTreeSpent || 0} 石</b></span><span>累计封印 <b>${save.totalSealed || 0} 石</b></span><span>最高连击 <b>${save.bestCombo || 0} HIT</b></span><span>车轮最快 <b>${brStr}</b></span><span>无尽最长 <b>${tStr}</b></span>`;
     }
 
-    // 1. Visual Constellation Martial Skill Tree (Left Node Graph + Right Inspector Panel — 1 Screen, 1 Currency: 魔灵石!)
+    // 1. Floating Five-Element Light-Shadow Stones Altar + Constellation Star-Map Skill Tree
     const tHost = $('base-panel-talents');
     if (tHost) {
       tHost.replaceChildren();
-      // ---- 五行血脉里程碑 + 光影石收集 + 血脉/帝皇试炼入口 ----
+      // ---- 顶部紧凑悬浮光影石祭坛（6槽横向悬浮条，不挤占星图空间） ----
       if (Base.getBloodlineMilestoneState && Base.BLOODLINES) {
         const ms = Base.getBloodlineMilestoneState(save);
-        const blBox = document.createElement('section');
-        blBox.className = 'bl-milestone-panel';
-        const msPills = ms.milestones.map((m, idx) => {
+        const altar = document.createElement('section');
+        altar.className = 'ls-altar-bar';
+        const msChips = ms.milestones.map((m, idx) => {
           const reached = ms.invested >= m;
-          return `<span class="bl-ms-pill ${reached ? 'is-reached' : ''}">里程碑 ${idx + 1} · <b>${m}石</b>${reached ? ' ✓' : ''}</span>`;
+          return `<span class="ls-ms-chip ${reached ? 'is-reached' : ''}">里程碑 ${idx + 1} · ${m}石${reached ? ' ✓' : ''}</span>`;
         }).join('');
-        blBox.innerHTML = `
-          <div class="bl-ms-head">
-            <div>
-              <strong>五行血脉与光影石收集</strong>
-              <small>血脉树累计投入 <b>${ms.invested}</b> 魔灵石 · 可开启血脉试炼名额：<b>${ms.availableChoices}</b>${ms.nextMilestone ? `（下一里程碑 ${ms.nextMilestone} 石）` : '（全部里程碑已达成）'}</small>
+        altar.innerHTML = `
+          <div class="ls-altar-top">
+            <div class="ls-altar-title">
+              <strong>悬浮五行光影石 · 血脉共鸣祭坛</strong>
+              <small>武学已投 <b>${ms.invested}</b> 石 · 可试炼名额 <b>${ms.availableChoices}</b>${ms.nextMilestone ? ` · 下一里程碑 ${ms.nextMilestone} 石` : ' · 全里程碑已达成'}</small>
             </div>
-            <div class="bl-ms-pills">${msPills}</div>
+            <div class="ls-altar-milestones">${msChips}</div>
           </div>
         `;
-        const blGrid = document.createElement('div');
-        blGrid.className = 'bl-cards-grid';
-        for (const bl of Base.BLOODLINES) {
+        const row = document.createElement('div');
+        row.className = 'ls-stones-row';
+
+        Base.BLOODLINES.forEach((bl, idx) => {
           const hasBl = !!(save.devUnlockAll || (save.bloodlines && save.bloodlines.includes(bl.id)));
           const hasSt = !!(save.devUnlockAll || (save.lightStones && save.lightStones.includes(bl.id)));
           const trialCheck = Base.canStartBloodlineTrial(save, bl.id);
-          const card = document.createElement('div');
-          card.className = 'bl-card' + (hasBl && hasSt ? ' is-complete' : hasBl ? ' is-half' : '');
-          card.style.setProperty('--bl-color', bl.color);
-          card.innerHTML = `
-            <div class="bl-card-top">
-              <span class="bl-elem-badge">${bl.elementLabel}</span>
-              <div>
-                <strong>${bl.armorName}</strong>
-                <small>${bl.name} · ${bl.stoneName}</small>
-              </div>
-            </div>
-            <div class="bl-locks-row">
-              <span class="${hasBl ? 'is-ok' : ''}">① 血脉 ${hasBl ? '✓' : '🔒'}</span>
-              <span class="${hasSt ? 'is-ok' : ''}">② 光影石 ${hasSt ? '✓' : '🔒'}</span>
-            </div>
-            <div class="bl-card-foot"></div>
+          const complete = hasBl && hasSt;
+          const actionable = !hasBl && trialCheck.ok;
+          const dormant = !hasBl && !hasSt && !actionable;
+
+          const slot = document.createElement('button');
+          slot.type = 'button';
+          slot.className = 'ls-stone-slot'
+            + (complete ? ' is-complete' : '')
+            + (actionable ? ' is-actionable' : '')
+            + (dormant ? ' is-dormant' : '');
+          slot.style.setProperty('--stone-c', bl.color);
+          slot.style.setProperty('--gem-delay', `${(idx * 0.35).toFixed(2)}s`);
+
+          const statusLine = complete
+            ? `${bl.stoneName}已归位 ✓`
+            : actionable
+              ? `点击开启血脉试炼 →`
+              : hasBl
+                ? `去${bl.arenaName.slice(0, 4)}夺石`
+                : `待里程碑 (${ms.invested}/${ms.nextMilestone || 36}石)`;
+
+          slot.title = complete
+            ? `${bl.armorName}（${bl.name} + ${bl.stoneName}）已双锁解锁，可随时出战`
+            : actionable
+              ? `点击进入虚拟战斗室 1v1 镜像考核，觉醒【${bl.name}】`
+              : hasBl
+                ? `已觉醒${bl.name}，前往【${bl.arenaName}】击败守护精英夺回${bl.stoneName}`
+                : (trialCheck.reason || `继续点亮下方星图技能树达到里程碑即可开启试炼`);
+
+          slot.innerHTML = `
+            <span class="ls-mini-gem"><span>${bl.elementLabel}</span></span>
+            <span class="ls-stone-info">
+              <strong>${bl.armorName} · ${bl.stoneName}</strong>
+              <small>${statusLine}</small>
+            </span>
           `;
-          const foot = card.querySelector('.bl-card-foot');
-          if (hasBl && hasSt) {
-            foot.innerHTML = `<span class="bl-done-tag">双锁已解 · 可出战</span>`;
-          } else if (hasBl && !hasSt) {
-            foot.innerHTML = `<span class="bl-hint-tag">前往【${bl.arenaName}】夺回${bl.stoneName}</span>`;
-          } else {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = trialCheck.ok ? 'btn-primary bl-trial-btn' : 'hud-btn bl-trial-btn';
-            btn.disabled = !trialCheck.ok;
-            btn.textContent = trialCheck.ok ? `开启【${bl.name}试炼】` : `需达里程碑 (${ms.invested}/${ms.nextMilestone || 36}石)`;
-            btn.title = trialCheck.reason || `进入虚拟战斗室 1v1 镜像考核，通关觉醒【${bl.name}】`;
-            btn.addEventListener('click', () => {
-              ensureAudio();
+
+          slot.addEventListener('click', () => {
+            ensureAudio();
+            if (actionable) {
               launchBloodlineTrial(bl.id);
-            });
-            foot.appendChild(btn);
-          }
-          blGrid.appendChild(card);
-        }
-        // Emperor Ultimate Trial Card
-        const empCard = document.createElement('div');
-        empCard.className = 'bl-card is-emperor-card' + (ms.emperorUnlocked ? ' is-complete' : ms.canEmperorTrial ? ' is-half' : '');
-        empCard.style.setProperty('--bl-color', '#ffd866');
+            } else if (complete) {
+              selectHero(bl.heroId);
+              showToast(`已切换出战铠甲：${bl.armorName}（${bl.stoneName}共鸣）`, 2.0);
+              sfx.crystal(4);
+            } else if (hasBl && !hasSt) {
+              showToast(`前往【${bl.arenaName}】击败守护精英，即可夺回${bl.stoneName}！`, 2.8);
+              sfx.crystal(2);
+            } else {
+              showToast(trialCheck.reason || `继续在下方星图投入魔灵石达 ${ms.nextMilestone || 36} 石，开启${bl.name}试炼！`, 2.6);
+              sfx.crystal(1);
+            }
+          });
+          row.appendChild(slot);
+        });
+
+        // 第6槽：帝皇侠终极光影核心
         const blCnt = (save.bloodlines || ['fire']).length;
         const stCnt = (save.lightStones || ['fire']).length;
-        empCard.innerHTML = `
-          <div class="bl-card-top">
-            <span class="bl-elem-badge">帝</span>
-            <div>
-              <strong>帝皇侠 · 终极</strong>
-              <small>五血脉 ${blCnt}/5 · 五光影石 ${stCnt}/5</small>
-            </div>
-          </div>
-          <div class="bl-locks-row">
-            <span class="${ms.canEmperorTrial || save.devUnlockAll ? 'is-ok' : ''}">五行集齐 ${ms.canEmperorTrial || save.devUnlockAll ? '✓' : '🔒'}</span>
-            <span class="${ms.emperorUnlocked ? 'is-ok' : ''}">终极试炼 ${ms.emperorUnlocked ? '✓' : '🔒'}</span>
-          </div>
-          <div class="bl-card-foot"></div>
+        const empActionable = !ms.emperorUnlocked && ms.canEmperorTrial;
+        const empSlot = document.createElement('button');
+        empSlot.type = 'button';
+        empSlot.className = 'ls-stone-slot'
+          + (ms.emperorUnlocked ? ' is-complete' : '')
+          + (empActionable ? ' is-actionable' : '')
+          + (!ms.emperorUnlocked && !empActionable ? ' is-dormant' : '');
+        empSlot.style.setProperty('--stone-c', '#ffd866');
+        empSlot.style.setProperty('--gem-delay', '1.75s');
+        empSlot.innerHTML = `
+          <span class="ls-mini-gem"><span>帝</span></span>
+          <span class="ls-stone-info">
+            <strong>帝皇侠 · 终极</strong>
+            <small>${ms.emperorUnlocked ? '五行终极已解锁 ✓' : empActionable ? '点击开启终极试炼 →' : `血脉${blCnt}/5 · 石${stCnt}/5`}</small>
+          </span>
         `;
-        const empFoot = empCard.querySelector('.bl-card-foot');
-        if (ms.emperorUnlocked) {
-          empFoot.innerHTML = `<span class="bl-done-tag">已常驻解锁 · 可直接出战</span>`;
-        } else {
-          const empBtn = document.createElement('button');
-          empBtn.type = 'button';
-          empBtn.className = ms.canEmperorTrial ? 'btn-primary bl-trial-btn' : 'hud-btn bl-trial-btn';
-          empBtn.disabled = !ms.canEmperorTrial;
-          empBtn.textContent = ms.canEmperorTrial ? '开启【帝皇侠终极试炼】' : '需集齐五血脉与五光影石';
-          empBtn.addEventListener('click', () => {
-            ensureAudio();
+        empSlot.addEventListener('click', () => {
+          ensureAudio();
+          if (empActionable) {
             launchBloodlineTrial('emperor');
-          });
-          empFoot.appendChild(empBtn);
-        }
-        blGrid.appendChild(empCard);
-        blBox.appendChild(blGrid);
-        tHost.appendChild(blBox);
+          } else if (ms.emperorUnlocked) {
+            selectHero('emperor');
+            showToast('已切换终极铠甲：帝皇侠！', 2.2);
+            sfx.evolution();
+          } else {
+            showToast(`需集齐五行血脉(${blCnt}/5)与五颗光影石(${stCnt}/5)，开启帝皇侠终极试炼！`, 2.8);
+            sfx.crystal(1);
+          }
+        });
+        row.appendChild(empSlot);
+        altar.appendChild(row);
+        tHost.appendChild(altar);
       }
 
       const allNodes = Base.SKILL_TREE || [];
@@ -3444,29 +3772,28 @@
         state.selectedSkillNodeId = (allNodes[0] && allNodes[0].id) || 'qk_t1';
       }
       const layout = document.createElement('div');
-      layout.className = 'st-split';
+      layout.className = 'st-split-v2';
 
-      // LEFT: Visual Connected Skill Tree Board (zero verbose text walls!)
+      // LEFT: 炫酷星图技能树面板（3脉六角能量核心 + 发光导能管 + 底部五铠宗师星徽）
       const board = document.createElement('div');
-      board.className = 'st-graph-board';
+      board.className = 'st-starboard';
 
-      const brWrap = document.createElement('div');
-      brWrap.className = 'st-graph-branches';
+      const cols = document.createElement('div');
+      cols.className = 'st-constellation-cols';
       for (const br of (Base.SKILL_BRANCHES || [])) {
-        const col = document.createElement('div');
-        col.className = 'st-col';
-        col.style.setProperty('--br-color', br.color);
-        col.innerHTML = `<div class="st-col-head"><strong>${br.name}</strong><small>${br.subtitle}</small></div>`;
+        const pillar = document.createElement('div');
+        pillar.className = 'st-pillar';
+        pillar.style.setProperty('--br-color', br.color);
+        pillar.innerHTML = `<div class="st-pillar-head"><strong>${br.name}</strong><small>${br.subtitle}</small></div>`;
+
         const nodes = allNodes.filter(n => n.branch === br.id).sort((a, b2) => a.tier - b2.tier);
-        const chain = document.createElement('div');
-        chain.className = 'st-chain';
         nodes.forEach((node, idx) => {
           const lv = (save.skillTree && save.skillTree[node.id]) || 0;
           if (idx > 0) {
             const parentLv = (save.skillTree && save.skillTree[nodes[idx - 1].id]) || 0;
-            const line = document.createElement('div');
-            line.className = 'st-link' + (parentLv > 0 ? ' is-lit' : '');
-            chain.appendChild(line);
+            const conduit = document.createElement('div');
+            conduit.className = 'st-conduit' + (parentLv > 0 ? ' is-lit' : '');
+            pillar.appendChild(conduit);
           }
           const check = Base.canUnlockSkillNode(save, node.id);
           const maxed = lv >= node.maxLevel;
@@ -3474,16 +3801,19 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.dataset.skillNode = node.id;
-          btn.className = 'st-orb-node'
+          btn.className = 'st-node-card'
             + (lv > 0 ? ' is-owned' : '')
             + (!maxed && check.ok ? ' is-available' : '')
             + (!maxed && !check.ok && lv === 0 ? ' is-locked' : '')
             + (selected ? ' is-selected' : '');
           btn.innerHTML = `
-            <span class="st-orb-glyph">${node.icon}</span>
-            <span class="st-orb-meta">
+            <span class="st-hex-core">${node.icon}</span>
+            <span class="st-node-text">
               <b>${node.name}</b>
-              <small>T${node.tier} · ${lv}/${node.maxLevel}</small>
+              <span class="st-node-sub">
+                <span>TIER ${node.tier} · ${node.cost}石</span>
+                <em class="st-lv-tag">${lv}/${node.maxLevel}</em>
+              </span>
             </span>
           `;
           btn.addEventListener('click', () => {
@@ -3492,20 +3822,19 @@
             renderBasePanels();
             sfx.crystal(3);
           });
-          chain.appendChild(btn);
+          pillar.appendChild(btn);
         });
-        col.appendChild(chain);
-        brWrap.appendChild(col);
+        cols.appendChild(pillar);
       }
-      board.appendChild(brWrap);
+      board.appendChild(cols);
 
-      // Bottom compact Grandmaster Capstone Medallions (5 crisp circular emblems!)
-      const gmStrip = document.createElement('div');
-      gmStrip.className = 'st-gm-strip';
+      // Bottom 五铠宗师奥义星徽坞
+      const gmDock = document.createElement('div');
+      gmDock.className = 'st-gm-dock';
       const gmUnlocked = (save.trialClearedTier || 0) >= 3;
-      gmStrip.innerHTML = `<div class="st-gm-label"><strong>五铠宗师奥义</strong><small>${gmUnlocked ? '点击徽记查看并点亮' : '通关神山第3境解锁'}</small></div>`;
-      const gmRow = document.createElement('div');
-      gmRow.className = 'st-gm-row';
+      gmDock.innerHTML = `<div class="st-gm-dock-head"><strong>五铠本命宗师奥义</strong><small>${gmUnlocked ? '点击星徽查看并消耗魔灵石点亮' : '通关神山第 3 境「宗师印证」解锁'}</small></div>`;
+      const gmMedals = document.createElement('div');
+      gmMedals.className = 'st-gm-medals';
       for (const node of allNodes.filter(n => n.branch === 'master')) {
         const lv = (save.skillTree && save.skillTree[node.id]) || 0;
         const check = Base.canUnlockSkillNode(save, node.id);
@@ -3515,7 +3844,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.dataset.skillNode = node.id;
-        btn.className = 'st-gm-coin'
+        btn.className = 'st-gm-medal'
           + (lv > 0 ? ' is-owned' : '')
           + (!maxed && check.ok ? ' is-available' : '')
           + (!maxed && !check.ok && lv === 0 ? ' is-locked' : '')
@@ -3528,14 +3857,14 @@
           renderBasePanels();
           sfx.crystal(3);
         });
-        gmRow.appendChild(btn);
+        gmMedals.appendChild(btn);
       }
-      gmStrip.appendChild(gmRow);
-      board.appendChild(gmStrip);
+      gmDock.appendChild(gmMedals);
+      board.appendChild(gmDock);
 
-      // RIGHT: Dedicated Clean Detail & Upgrade Inspector Panel
+      // RIGHT: 独立清爽武学详情卡
       const inspector = document.createElement('aside');
-      inspector.className = 'st-inspector';
+      inspector.className = 'st-inspector-v2';
       const curNode = allNodes.find(n => n.id === state.selectedSkillNodeId) || allNodes[0];
       if (curNode) {
         const curLv = (save.skillTree && save.skillTree[curNode.id]) || 0;
@@ -3551,24 +3880,24 @@
           : '无境界门槛 · 随时可点亮';
 
         inspector.innerHTML = `
-          <div class="st-ins-head">
-            <span class="st-ins-badge">${curNode.icon}</span>
+          <div class="st-ins-v2-head">
+            <span class="st-ins-v2-core">${curNode.icon}</span>
             <div>
               <small>${brObj ? brObj.name : '五铠宗师'} · ${tierTitle}</small>
               <h3>${curNode.name}</h3>
             </div>
-            <span class="st-ins-lv">LV.${curLv}/${curNode.maxLevel}</span>
+            <span class="st-ins-v2-lv">LV.${curLv}/${curNode.maxLevel}</span>
           </div>
-          <p class="st-ins-desc">${curNode.desc(curLv)}</p>
-          <div class="st-ins-req ${check.ok || maxed ? 'is-ok' : ''}">${maxed ? '此武学已臻圆满境界' : reqText}</div>
+          <p class="st-ins-v2-desc">${curNode.desc(curLv)}</p>
+          <div class="st-ins-v2-req ${check.ok || maxed ? 'is-ok' : ''}">${maxed ? '此武学已臻圆满境界' : reqText}</div>
         `;
 
         const actBtn = document.createElement('button');
         actBtn.type = 'button';
         actBtn.id = 'btn-skill-unlock';
-        actBtn.className = maxed ? 'btn-secondary st-ins-cta' : 'btn-primary st-ins-cta';
+        actBtn.className = maxed ? 'btn-secondary st-ins-v2-cta' : 'btn-primary st-ins-v2-cta';
         actBtn.disabled = maxed || !check.ok;
-        actBtn.textContent = maxed ? '已满阶' : check.ok ? `消耗 ${curNode.cost} 颗魔灵石 · 点亮` : check.reason;
+        actBtn.textContent = maxed ? '已满阶' : check.ok ? `消耗 ${curNode.cost} 颗魔灵石 · 点亮星核` : check.reason;
         actBtn.addEventListener('click', () => {
           ensureAudio();
           const res = Base.upgradeSkillNode(save, curNode.id);
@@ -3582,7 +3911,7 @@
         inspector.appendChild(actBtn);
 
         const foot = document.createElement('div');
-        foot.className = 'st-ins-foot';
+        foot.className = 'st-ins-v2-foot';
 
         const respecBtn = document.createElement('button');
         respecBtn.type = 'button';
@@ -3640,25 +3969,26 @@
       }
     }
 
-    // 3. Arenas (4 张独立出击地图：三章影界战场 + 独立神山云海练武台)
+    // 3. Arenas (4 张独立出击地图：逐步通关解锁 + 独立神山云海练武台)
     const aHost = $('base-panel-arenas');
     if (aHost) {
       aHost.replaceChildren();
       for (const ar of Base.ARENAS) {
-        const unlocked = save.unlockedArenas.includes(ar.id);
+        const unlocked = isArenaUnlockedNow(ar.id);
+        const cleared = isArenaClearedNow(ar.id);
         const selected = save.selectedArena === ar.id;
         const card = document.createElement('div');
         card.className = 'b-card' + (selected ? ' is-lit' : '') + (ar.isTrialMap ? ' is-shenshan-card' : '');
         card.innerHTML = `
-          <div class="b-card-head"><h3>${ar.name}</h3><span class="b-tier">${ar.tag}</span></div>
+          <div class="b-card-head"><h3>${ar.name}</h3><span class="b-tier">${cleared ? `${ar.tag} · 已通关 ✓` : ar.tag}</span></div>
           <p>${ar.desc}</p>
         `;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = selected ? 'btn-secondary' : 'btn-primary';
         if (!unlocked) {
-          btn.disabled = save.stones < ar.unlockCost;
-          btn.textContent = `消耗 ${ar.unlockCost} 魔灵石解锁`;
+          btn.disabled = true;
+          btn.textContent = ar.unlockReq || '完成前置章节解锁';
         } else if (ar.isTrialMap) {
           btn.textContent = '直接进入神山练武台';
         } else {
@@ -3671,18 +4001,16 @@
             return;
           }
           if (!unlocked) {
-            if (save.stones < ar.unlockCost) return;
-            save.stones -= ar.unlockCost;
-            save.unlockedArenas.push(ar.id);
-            sfx.evolution();
-          } else {
-            sfx.crystal(4);
+            showToast(ar.unlockReq || '请先通关前置章节！', 2.6);
+            return;
           }
+          sfx.crystal(4);
           switchArena(ar.id);
           state.runMode = state.lastNonTrialMode || 'standard';
           renderArenaStrip();
           syncLobbyStartCta();
           renderBasePanels();
+          renderMapSelectOverlay();
         });
         card.appendChild(btn);
         aHost.appendChild(card);
@@ -3708,10 +4036,16 @@
   }
 
   function setBaseTab(tab) {
-    document.querySelectorAll('[data-base-tab]').forEach(b => b.classList.toggle('is-active', b.dataset.baseTab === tab));
-    if ($('base-panel-talents')) $('base-panel-talents').hidden = tab !== 'talents';
-    if ($('base-panel-bestiary')) $('base-panel-bestiary').hidden = tab !== 'bestiary';
-    if ($('base-panel-arenas')) $('base-panel-arenas').hidden = tab !== 'arenas';
+    const key = tab === 'armor' ? 'talents' : tab === 'trials' ? 'arenas' : tab;
+    document.querySelectorAll('[data-base-tab]').forEach(b => {
+      const active = b.dataset.baseTab === key;
+      b.classList.toggle('is-active', active);
+      b.classList.toggle('is-selected', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    if ($('base-panel-talents')) $('base-panel-talents').hidden = key !== 'talents';
+    if ($('base-panel-bestiary')) $('base-panel-bestiary').hidden = key !== 'bestiary';
+    if ($('base-panel-arenas')) $('base-panel-arenas').hidden = key !== 'arenas';
   }
 
   // ---- Pause Menu & Live Combat Stats ----
@@ -3796,7 +4130,7 @@
       if (!picked.length) {
         const empty = document.createElement('div');
         empty.className = 'pause-empty-note';
-        empty.textContent = '尚未选择强化卡片（升级或拾取光影进化匣即可开启三选一）';
+        empty.textContent = '尚未选择强化（升级或拾取光影补给箱开启三选一）';
         buildHost.appendChild(empty);
       } else {
         for (const item of picked) {
@@ -3891,10 +4225,10 @@
       const hasEvo = (state.build.signatureEvoCount || 0) > 0;
       pills.push({
         icon: hasEvo ? '★' : '⚔',
-        text: hasEvo ? `${state.build.signatureStyleLabel} · 超进化` : state.build.signatureStyleLabel,
+        text: hasEvo ? `${state.build.signatureStyleLabel} · 升阶` : state.build.signatureStyleLabel,
         color: hasEvo ? '#facc15' : '#ff944d',
         active: true,
-        title: `已定型本命流派：${state.build.signatureStyleLabel}`
+        title: `已主修兵器路数：${state.build.signatureStyleLabel}`
       });
     }
 
@@ -3916,7 +4250,8 @@
       const pill = document.createElement('span');
       pill.className = 'fusion-pill' + (p.active ? ' is-active' : ' is-ready');
       pill.style.setProperty('--f-color', p.color);
-      pill.title = p.title;
+      pill.dataset.tipTitle = p.text;
+      pill.dataset.tip = p.title;
       pill.innerHTML = `<em>${p.icon}</em><span>${p.text}</span>`;
       host.appendChild(pill);
     }
@@ -3933,9 +4268,9 @@
 
     const isEvo = active.source === 'evo_box';
     const meta = active.meta || (Upgrades.CATEGORY_META && Upgrades.CATEGORY_META[active.category]) || {
-      badge: isEvo ? '光影进化匣' : '光影升级',
+      badge: isEvo ? '光影补给箱' : '光影升级',
       title: '光影强化 · 三选一',
-      subtitle: '同品类等值三选一',
+      subtitle: '择一强化招式或五行之力',
       accent: '#facc15',
       themeClass: 'theme-wuxing'
     };
@@ -3990,15 +4325,15 @@
         btn.setAttribute('role', 'listitem');
 
         let subLabel = '';
-        if (c.category === 'signature') subLabel = c.styleLabel || '本命改型';
-        else if (c.category === 'signature_evo') subLabel = c.isEvolution ? '终极超进化' : (c.styleLabel || '本命改型');
-        else if (c.category === 'wuxing') subLabel = c.isResonance ? (c.cycleLabel || '五行共鸣') : `晶核 Lv.${c.nextRank || 1}`;
-        else if (c.category === 'rescue') subLabel = '绝境保命';
-        else subLabel = c.isRisk ? '高危契约' : `战术 Lv.${c.nextRank || 1}`;
+        if (c.category === 'signature') subLabel = c.styleLabel || '兵器专精';
+        else if (c.category === 'signature_evo') subLabel = c.isEvolution ? '武装升阶' : (c.styleLabel || '兵器专精');
+        else if (c.category === 'wuxing') subLabel = c.isResonance ? (c.cycleLabel || '五行共鸣') : `五行 Lv.${c.nextRank || 1}`;
+        else if (c.category === 'rescue') subLabel = '紧急支援';
+        else subLabel = c.isRisk ? '过载契约' : `战技 Lv.${c.nextRank || 1}`;
 
         btn.innerHTML = `
           <div class="rc-slot-bar">
-            <span class="rc-slot-label"><span class="rc-key">${idx + 1}</span>${c.sourceLabel ? `${c.sourceLabel} · ` : ''}${subLabel}</span>
+            <span class="rc-slot-label"><span class="rc-key">${idx + 1}</span>${subLabel}</span>
             <span class="rc-tag">${c.tag}</span>
           </div>
           <div class="rc-title-row">
@@ -4006,8 +4341,12 @@
             <h3 class="rc-name">${c.name}</h3>
           </div>
           <p class="rc-effect">${c.effect}</p>
-          <div class="rc-synergy">${c.synergyHint || ''}</div>
         `;
+        if (c.synergyHint || c.sourceLabel) {
+          btn.dataset.tipTitle = c.name;
+          btn.dataset.tipMeta = c.sourceLabel || subLabel;
+          btn.dataset.tip = c.synergyHint || c.effect;
+        }
         btn.addEventListener('click', () => {
           ensureAudio();
           chooseUpgradeCard(idx);
@@ -4193,14 +4532,7 @@
     $('hud-emblem').style.background = `linear-gradient(135deg, ${cfg.accentColor}, #7d4804)`;
     $('hud-hero-name').textContent = cfg.name;
     $('hero-hud-card').style.borderLeftColor = cfg.accentColor;
-    $('slot-dash').querySelector('strong').textContent = cfg.skills.dash.name;
-    $('slot-dash').querySelector('small').textContent = cfg.skills.dash.sub;
-    $('slot-boom').querySelector('strong').textContent = cfg.skills.e.name;
-    $('slot-boom').querySelector('small').textContent = cfg.skills.e.sub;
-    $('slot-punch').querySelector('strong').textContent = cfg.skills.q.name;
-    $('slot-punch').querySelector('small').textContent = cfg.skills.q.sub;
-    $('slot-ult').querySelector('strong').textContent = cfg.skills.ult.name;
-    $('slot-ult').querySelector('small').textContent = cfg.skills.ult.sub;
+    applySkillSlotInfo(cfg);
 
     const p = state.player;
     spawnEmperorBaguaDomain(p.x, p.z, 12.2, 1.45);
@@ -4784,7 +5116,7 @@
     state.xpNeed = xpNeedForLevel(1);
     state.pendingUpgrades = [];
     state.activeUpgrade = null;
-    state.energy = Math.min(100, 35 + bonuses.bonusStartEnergy);
+    state.energy = Math.min(state.maxEnergy, 15 + bonuses.bonusStartEnergy);
     state.solar = 50;
     state.solarDecayDelay = 0;
     state.erpCommTimer = 0;
@@ -4844,7 +5176,7 @@
     p.dashCd = 0; p.dashTimer = 0; p.dashCleaveTimer = 0;
     p.dashMaxCharges = bonuses.gmFengying ? 2 : 1;
     p.dashCharges = p.dashMaxCharges;
-    p.boomCd = 0; p.punchCd = 0; p.invuln = 0.8; p.flashTimer = 0;
+    p.boomCd = 0; p.punchCd = 0; p.ultCd = 0; p.invuln = 0.8; p.flashTimer = 0;
     p.shieldReady = state.heroId === 'heixi'; p.shieldCd = 0;
     p.guardTimer = 0; p.guardTriggered = false;
     p.emperorShieldTimer = 0; p.emperorShieldBeamCd = 0; p.emperorShieldAbsorbed = 0;
@@ -4887,7 +5219,7 @@
         if (state.bloodlineTrialElement) {
           state.level = 5;
           state.xpNeed = 9999;
-          state.energy = 60;
+          state.energy = 50;
           renderBuildStrip();
           startBloodlineTrialDuel(state.bloodlineTrialElement);
           enqueueUpgrade('evo_box', '血脉试炼战前备战 (1/2)');
@@ -4896,7 +5228,7 @@
           const tr = trialTierCfg();
           state.level = 3 + tr.tier;
           state.xpNeed = 9999;
-          state.energy = 55;
+          state.energy = 45;
           renderBuildStrip();
           startTrialStage(1);
           const starterPicks = Math.min(3, 1 + tr.tier);
@@ -4905,7 +5237,7 @@
       } else if (state.runMode === 'bossrush') {
         state.level = 4;
         state.xpNeed = 9999;
-        state.energy = Math.min(100, 60 + bonuses.bonusStartEnergy);
+        state.energy = Math.min(state.maxEnergy, 50 + bonuses.bonusStartEnergy);
         renderBuildStrip();
         triggerBanner('Boss 车轮战 · 战前配装！', 1.3);
         spawnRingVfx(0, 0, 5.0, cfg.glowColor, 0.55);
@@ -4921,9 +5253,9 @@
         const ar = arenaCfg();
         triggerBanner(`${cfg.shortTitle} · ${ar.chapterName || '合体！'}`, 1.15);
         spawnRingVfx(0, 0, 4.5, cfg.glowColor, 0.55);
-        showErpComm('美真 · ERP卫星', `${ar.chapterName || '突围'}开始！升级或拾取【光影进化匣】开启三选一（1/2/3 秒选 · R 重抽），150s 迎战「${ar.finalBossName || '黑魔兽'}」！`, 5.2);
+        showErpComm('美真 · ERP卫星', `${ar.chapterName || '突围'}开始！150s 后迎战「${ar.finalBossName || '黑魔兽'}」，升级或拾取补给箱强化武装！`, 4.8);
         if (bonuses.startCharges > 0) {
-          spawnSupplyChest({ x: 3.4, z: 0 }, '开局光影进化匣');
+          spawnSupplyChest({ x: 3.4, z: 0 }, '开局光影补给箱');
         }
       }
       canvas.focus({ preventScroll: true });
@@ -4975,7 +5307,7 @@
     }
 
     const diff = diffCfg();
-    const waveScale = (1 + (state.elapsed / 30) * 0.26 + Math.pow(state.elapsed / 90, 2) * 0.35) * diff.enemyHpMult;
+    const waveScale = (1 + (state.elapsed / 26) * 0.34 + Math.pow(state.elapsed / 80, 2) * 0.45) * diff.enemyHpMult;
     const eclipseSpd = state.eclipseTimer > 0 ? 1.16 : 1.0;
     const spdScale = diff.enemySpeedMult * eclipseSpd;
     let spec;
@@ -4990,21 +5322,21 @@
         shield: 0
       };
     } else if (kind === 'swarm') {
-      spec = { hp: Math.round(22 * waveScale), speed: 3.6 * spdScale, height: 1.38, shadow: 0.48, radius: 0.52, shield: 0 };
+      spec = { hp: Math.round(38 * waveScale), speed: 3.65 * spdScale, height: 1.38, shadow: 0.48, radius: 0.52, shield: 0 };
     } else if (kind === 'bomber') {
-      spec = { hp: Math.round(52 * waveScale), speed: 3.55 * spdScale, height: 1.62, shadow: 0.56, radius: 0.62, shield: 0, rimColor: '#ff4d2e' };
+      spec = { hp: Math.round(78 * waveScale), speed: 3.6 * spdScale, height: 1.62, shadow: 0.56, radius: 0.62, shield: 0, rimColor: '#ff4d2e' };
     } else if (kind === 'priest') {
-      spec = { hp: Math.round(82 * waveScale), speed: 2.25 * spdScale, height: 2.08, shadow: 0.68, radius: 0.72, shield: 0, rimColor: '#c084fc' };
+      spec = { hp: Math.round(125 * waveScale), speed: 2.3 * spdScale, height: 2.08, shadow: 0.68, radius: 0.72, shield: 0, rimColor: '#c084fc' };
     } else if (kind === 'splitter') {
-      spec = { hp: Math.round(88 * waveScale), speed: 2.55 * spdScale, height: 1.92, shadow: 0.66, radius: 0.72, shield: 0 };
+      spec = { hp: Math.round(132 * waveScale), speed: 2.6 * spdScale, height: 1.92, shadow: 0.66, radius: 0.72, shield: 0 };
     } else if (kind === 'shielder') {
-      spec = { hp: Math.round(135 * waveScale), speed: 2.05 * spdScale, height: 2.25, shadow: 0.82, radius: 0.88, shield: Math.round(95 * waveScale) };
+      spec = { hp: Math.round(205 * waveScale), speed: 2.1 * spdScale, height: 2.25, shadow: 0.82, radius: 0.88, shield: Math.round(145 * waveScale) };
     } else if (kind === 'brute') {
-      spec = { hp: Math.round(220 * waveScale), speed: 1.85 * spdScale, height: 2.6, shadow: 0.96, radius: 1.05, shield: 0 };
+      spec = { hp: Math.round(330 * waveScale), speed: 1.92 * spdScale, height: 2.6, shadow: 0.96, radius: 1.05, shield: 0 };
     } else if (kind === 'ranger') {
-      spec = { hp: Math.round(58 * waveScale), speed: 2.25 * spdScale, height: 1.98, shadow: 0.65, radius: 0.7, shield: 0 };
+      spec = { hp: Math.round(92 * waveScale), speed: 2.3 * spdScale, height: 1.98, shadow: 0.65, radius: 0.7, shield: 0 };
     } else {
-      spec = { hp: Math.round(62 * waveScale), speed: 3.1 * spdScale, height: 1.82, shadow: 0.62, radius: 0.66, shield: 0 };
+      spec = { hp: Math.round(98 * waveScale), speed: 3.15 * spdScale, height: 1.82, shadow: 0.62, radius: 0.66, shield: 0 };
     }
 
     const spriteKey = kind === 'bomber' ? 'swarm' : kind === 'priest' ? 'ranger' : kind;
@@ -5076,7 +5408,7 @@
         showErpComm('美真 · ERP卫星', '第 2 章警戒：港口集装箱区出现魔蛛兽包围网，利用走位与副武装突围！', 4.6);
       } else if (ar.id === 'shadow_realm') {
         triggerBanner('暗 影 侵 蚀 · 护 法 威 压 ！', 1.35);
-        showErpComm('美真 · ERP卫星', '第 3 章警戒：暗影五护法情绪侵蚀展开！连击拉高太阳光影触发晨曦超频！', 4.6);
+        showErpComm('美真 · ERP卫星', '第 3 章警戒：暗影五护法现身！保持连击拉高太阳光能进入强光状态！', 4.4);
       } else {
         triggerBanner('土 影 石 波 动 · 魔 牛 先 锋 ！', 1.35);
         showErpComm('美真 · ERP卫星', '第 1 章警报：土影石波动引来影霸先锋围猎，按 1/2/3 随时拧转腰带升阶！', 4.6);
@@ -5202,11 +5534,11 @@
     spawnSealCardVfx(sx, sz, state.player.facingSign, true);
     spawnRingVfx(sx, sz, 4.4, '#ffe266', 0.48);
     spawnSparks(sx, sz, '#ffe266', 16);
-    spawnFloatText(sx, floatH, sz, '封印成功! 掉落光影进化匣', 'is-crit');
+    spawnFloatText(sx, floatH, sz, '封印成功! 掉落补给箱', 'is-crit');
     sfx.evolution();
 
-    // Elite drops a physical 光影进化匣 on the battlefield + flying seal orb restores energy/HP
-    spawnSupplyChest({ x: sx, z: sz }, `光影进化匣 · ${ename}`);
+    // Elite drops a physical supply chest on the battlefield + flying seal orb restores energy/HP
+    spawnSupplyChest({ x: sx, z: sz }, `光影补给箱 · ${ename}`);
     const tb = Base.getTalentBonuses(save, state.heroId);
     spawnSealOrb(sx, sz, () => {
       addEnergy(35);
@@ -5285,7 +5617,7 @@
     sfx.bossSpawn();
   }
 
-  function spawnCrystal(x, z, amount = 1, xpEach = 3, energyEach = 2.5) {
+  function spawnCrystal(x, z, amount = 1, xpEach = 3, energyEach = 1.6) {
     for (let i = 0; i < amount; i++) {
       const a = Math.random() * Math.PI * 2;
       const d = 0.25 + Math.random() * 0.75;
@@ -6237,7 +6569,7 @@
       spawnFloatText(p.x, 2.55, p.z, '裂地重斩!', 'is-crit');
       spawnSwordWave(p.x, p.z, angle, 38 * stats.slashPower, 1.38, true, '#ffc145');
     }
-    const dmg = (isFinisher ? 34 : 21) * stats.slashPower * heroPowerMult * (dihuEmpowered ? 1.45 : 1.0);
+    const dmg = (isFinisher ? 27 : 17) * stats.slashPower * heroPowerMult * (dihuEmpowered ? 1.4 : 1.0);
 
     p.aimAngle = angle;
     p.facingSign = Math.cos(angle) >= 0 ? 1 : -1;
@@ -6472,7 +6804,7 @@
     if (mv.len > 0.05) { p.dashDx = mv.x; p.dashDz = mv.z; }
     else { p.dashDx = Math.cos(p.aimAngle); p.dashDz = Math.sin(p.aimAngle); }
     if (Math.abs(p.dashDx) > 0.08) p.facingSign = p.dashDx >= 0 ? 1 : -1;
-    const fullDashCd = 1.35 * cfg.dashCd * (b.woodWind >= 1 ? 0.84 : 1.0) * Math.max(0.75, (b.hasteMult || 1) * (b.riskCdMult || 1)) * (b.dashCdMult || 1) * (tb.dashCdMult || 1);
+    const fullDashCd = 1.55 * cfg.dashCd * (b.woodWind >= 1 ? 0.85 : 1.0) * Math.max(0.82, (b.hasteMult || 1) * (b.riskCdMult || 1)) * (b.dashCdMult || 1) * (tb.dashCdMult || 1);
     if (p.dashMaxCharges > 1) {
       p.dashCharges = Math.max(0, p.dashCharges - 1);
       if (p.dashCd <= 0) p.dashCd = fullDashCd;
@@ -6712,7 +7044,7 @@
     if (state.heroId === 'emperor') {
       // 帝皇侠 E：五行极光盾——展开 3D 旋转五行太极极光护盾穹顶（1.25s 霸体无敌），
       // 期间自动吞噬周身弹幕并折射追踪极光激光反轰敌方，收盾时齐射五道五行激光 + 太极震荡波！
-      p.boomCd = 2.8 * cdFactor;
+      p.boomCd = 3.6 * cdFactor;
       p.pose = 'bow'; p.poseTimer = 0.45;
       p.emperorShieldTimer = 1.25;
       p.emperorShieldBeamCd = 0;
@@ -6735,7 +7067,7 @@
 
     if (state.heroId === 'fengying') {
       // 风鹰侠 E：亲自换手举起「风鹰弩」移动中不减速穿风箭齐射！
-      p.boomCd = (b.boomRank >= 1 ? 2.1 : 2.7) * cdFactor;
+      p.boomCd = (b.boomRank >= 1 ? 2.8 : 3.5) * cdFactor;
       p.pose = 'bow'; p.poseTimer = 0.42;
       heroGlow.intensity = 6.0;
       const bolts = b.boomRank >= 2 ? 8 : b.boomRank >= 1 ? 6 : 5;
@@ -6756,7 +7088,7 @@
     if (state.heroId === 'heixi') {
       // 黑犀侠 E：亲自换手举起「水甲盾」进入 1.2s 主动格挡防反架势！
       // 期间挡下任意敌方攻击或弹幕立即引爆 7.2m 狂瀑反震并回复 25%~30% 必杀能量
-      p.boomCd = (b.boomRank >= 1 ? 2.9 : 3.7) * cdFactor;
+      p.boomCd = (b.boomRank >= 1 ? 3.5 : 4.4) * cdFactor;
       p.guardTimer = 1.2;
       p.guardTriggered = false;
       p.pose = 'bow'; p.poseTimer = 1.2;
@@ -6769,7 +7101,7 @@
 
     if (state.heroId === 'dihu') {
       // 地虎侠 E：巨幅 X 形双爪撕裂聚怪破甲 + 留【金色地裂纹】 + 强化下一次普攻！
-      p.boomCd = (b.boomRank >= 1 ? 2.3 : 2.95) * cdFactor;
+      p.boomCd = (b.boomRank >= 1 ? 3.0 : 3.8) * cdFactor;
       p.pose = 'bow'; p.poseTimer = 0.46;
       p.invuln = Math.max(p.invuln, 0.28);
       p.dihuEmpoweredNext = 4.5;
@@ -6839,7 +7171,7 @@
 
     if (state.heroId === 'xueao') {
       // 雪獒侠 E：震雷棍 360° 霸体清弹幕 + 甩出带 3D 闪电锁链的旋转「震雷斧」拉扯聚怪并挂感电！
-      p.boomCd = (b.boomRank >= 1 ? 2.85 : 3.55) * cdFactor;
+      p.boomCd = (b.boomRank >= 1 ? 3.5 : 4.3) * cdFactor;
       p.whirlTimer = 0.38;
       p.whirlTick = 0.99;
       p.whirlLightningTick = 0.99;
@@ -6875,7 +7207,7 @@
     }
 
     // 炎龙侠 E：真·弧线折返烈焰回旋镖！
-    p.boomCd = (b.boomRank >= 1 ? 2.45 : 3.15) * cdFactor;
+    p.boomCd = (b.boomRank >= 1 ? 3.1 : 3.9) * cdFactor;
     p.pose = 'attack'; p.poseTimer = 0.28;
     heroGlow.intensity = 5.4;
 
@@ -7067,7 +7399,7 @@
 
     if (state.heroId === 'emperor') {
       // 帝皇侠 Q：帝皇战戟·天罚——裂空战戟白金光刃破招打断，紧接着五柄 3D 五行圣枪从天贯地爆裂！
-      p.punchCd = 3.0 * cdFactor;
+      p.punchCd = 4.0 * cdFactor;
       p.pose = 'punch'; p.poseTimer = 0.55;
       p.invuln = Math.max(p.invuln, 0.55);
       executeEmperorHalberdSkyfall(p.x, p.z, angle, false);
@@ -7076,7 +7408,7 @@
 
     if (state.heroId === 'fengying') {
       // 风鹰侠 Q：原作封印技「风鹰腿」——3~5 段极速折返穿梭踢击（锚定战区中心防镜头猛甩！）
-      p.punchCd = (b.punchRank >= 1 ? 3.2 : 4.1) * cdFactor;
+      p.punchCd = (b.punchRank >= 1 ? 4.2 : 5.2) * cdFactor;
       const steps = b.punchRank >= 2 ? 5 : b.punchRank >= 1 ? 4 : 3;
       p.kickChain = { stepsLeft: steps, timer: 0, visited: new Set(), camX: p.x, camZ: p.z };
       executeFengyingKickStep();
@@ -7085,7 +7417,7 @@
 
     if (state.heroId === 'heixi') {
       // 黑犀侠 Q：还原剧版「双手平举流星枪冲刺贯阵」！霸体螺旋水钻穿刺推怪并炸裂狂瀑水柱
-      p.punchCd = (b.punchRank >= 1 ? 3.4 : 4.2) * cdFactor;
+      p.punchCd = (b.punchRank >= 1 ? 4.4 : 5.4) * cdFactor;
       p.pose = 'punch'; p.poseTimer = 0.62;
       p.ramCharge = {
         timer: 0.44 + (b.punchRank >= 3 ? 0.1 : 0),
@@ -7099,7 +7431,7 @@
 
     if (state.heroId === 'dihu') {
       // 地虎侠 Q：还原剧版「扎马双掌轰地 · 裂地掌」！完全不再跳跃，正面连续涌出 3~5 段金岩尖刺地裂波！
-      p.punchCd = (b.punchRank >= 1 ? 3.4 : 4.3) * cdFactor;
+      p.punchCd = (b.punchRank >= 1 ? 4.4 : 5.4) * cdFactor;
       p.pose = 'punch'; p.poseTimer = 0.46;
       p.invuln = Math.max(p.invuln, 0.34);
       heroGlow.intensity = 8.4;
@@ -7171,7 +7503,7 @@
 
     if (state.heroId === 'xueao') {
       // 雪獒侠 Q：短蓄势霸体前冲「震雷破空拳」——不再原地罚站，0.12s 霸体蓄势后猛冲轰爆并引爆感电！
-      p.punchCd = (b.punchRank >= 1 ? 3.2 : 4.0) * cdFactor;
+      p.punchCd = (b.punchRank >= 1 ? 4.2 : 5.0) * cdFactor;
       p.chargePunch = { timer: 0.12, angle };
       p.invuln = Math.max(p.invuln, 0.44);
       p.pose = 'punch'; p.poseTimer = 0.46;
@@ -7181,7 +7513,7 @@
     }
 
     // 炎龙侠 Q：原作封印技「火焰拳」——直线破招突进 + 冲天爆炎火柱！
-    p.punchCd = (b.punchRank >= 1 ? 3.3 : 4.1) * cdFactor;
+    p.punchCd = (b.punchRank >= 1 ? 4.3 : 5.2) * cdFactor;
     p.pose = 'punch'; p.poseTimer = 0.44;
     p.invuln = Math.max(p.invuln, 0.36);
 
@@ -7253,7 +7585,12 @@
   function triggerUltimate() {
     const p = state.player;
     if (state.mode !== 'playing' || state.energy < state.maxEnergy || state.ultPending > 0 || p.leap) return;
+    if ((p.ultCd || 0) > 0 && !state.bossSealMode) {
+      showToast(`必杀调息中（${p.ultCd.toFixed(1)}s）`, 1.1);
+      return;
+    }
     state.energy = 0;
+    p.ultCd = state.heroId === 'emperor' ? 14 : 18;
     p.guardTimer = 0; p.whirlTimer = 0; p.blink = null; p.chargePunch = null; p.ramCharge = null; p.kickChain = null;
     p.pose = 'ult'; p.poseTimer = 0.85; p.invuln = 1.25;
     state.slowMoTimer = 0.36;
@@ -7289,8 +7626,10 @@
     state.hitstop = 0.068;
     heroGlow.intensity = 10.8;
 
-    // 必杀释放后刷新小技能冷却，维持爽快连招节奏
-    p.dashCd = 0; p.boomCd = Math.min(p.boomCd, 0.5); p.punchCd = Math.min(p.punchCd, 0.5);
+    // 必杀释放后仅小幅缩减冷却（避免无限技能循环）
+    p.dashCd = Math.max(0, p.dashCd - 0.8);
+    p.boomCd = Math.max(1.2, p.boomCd * 0.65);
+    p.punchCd = Math.max(1.6, p.punchCd * 0.65);
 
     const aimAng = getSkillAimAngle();
 
@@ -7501,11 +7840,25 @@
     const bonusKillStones = Math.floor(state.kills / 120);
     if (bonusKillStones > 0) save.stones += bonusKillStones;
     save.runsPlayed++;
-    if (won) save.runsWon++;
+    let newlyUnlockedNotice = '';
+    if (won) {
+      save.runsWon++;
+      if (state.runMode !== 'trial' && Base.recordArenaClear) {
+        const clearedId = save.selectedArena || 'plaza';
+        const clearRes = Base.recordArenaClear(save, clearedId);
+        if (clearRes && clearRes.newlyUnlockedArenas && clearRes.newlyUnlockedArenas.length > 0) {
+          const names = clearRes.newlyUnlockedArenas.map(a => `「${a.name}」`).join('、');
+          newlyUnlockedNotice = ` 🔓 已解锁新战场：${names}！`;
+          showToast(`战区解封！已解锁新战场：${names}`, 3.8);
+        }
+      }
+    }
     if (state.maxCombo > (save.bestCombo || 0)) save.bestCombo = state.maxCombo;
     if (state.kills > (save.bestKills || 0)) save.bestKills = state.kills;
     if (state.runMode === 'endless' && state.elapsed > (save.bestEndlessSec || 0)) save.bestEndlessSec = Math.floor(state.elapsed);
     Base.writeSave(save);
+    renderArenaStrip();
+    renderMapSelectOverlay();
     $('zen-overlay').hidden = true;
     $('combo-badge').hidden = true;
     $('pause-overlay').hidden = true;
@@ -7535,7 +7888,7 @@
           ? `${state.trialRewardNote || '已完成神山太极印证！'} 去「神山武学技能树」自由加点与洗点吧！`
           : '神山老人：心浮气躁难成大器，调整步法与破招节奏后再入虚拟战斗室！')
       : (won
-          ? `魔灵石归位！${bossNote}本局共入库 +${totalEarned} 颗魔灵石（基地总计 ${save.stones} 颗），去光影基地点亮神山技能树或挑战虚拟战斗室吧！`
+          ? `魔灵石归位！${bossNote}本局共入库 +${totalEarned} 颗魔灵石（基地总计 ${save.stones} 颗）。${newlyUnlockedNotice}去光影基地点亮星图武学或切换下一章战场吧！`
           : `本局收集入库 +${totalEarned} 颗魔灵石（基地总计 ${save.stones} 颗）。可去神山虚拟战斗室特训拿悟性点，或在技能树免费洗点后再战！`);
     $('res-level').textContent = `LV.${state.level}`;
     $('res-kills').textContent = `${state.kills} / ${state.sealedStones}石`;
@@ -7766,6 +8119,7 @@
     p.dashCleaveTimer = Math.max(0, p.dashCleaveTimer - dt);
     p.boomCd = Math.max(0, p.boomCd - dt);
     p.punchCd = Math.max(0, p.punchCd - dt);
+    p.ultCd = Math.max(0, (p.ultCd || 0) - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     p.poseTimer = Math.max(0, p.poseTimer - dt);
     p.flashTimer = Math.max(0, p.flashTimer - rawDt);
@@ -10086,8 +10440,8 @@
     const statsNow = getStats();
     const solarPct = Math.round(clamp(state.solar || 0, 0, 100));
     if ($('solar-fill')) $('solar-fill').style.width = `${solarPct}%`;
-    if ($('solar-text')) $('solar-text').textContent = state.emperorActive ? '帝皇极光' : (statsNow.isOverclocked ? `${solarPct}% · 超频` : `${solarPct}%`);
-    if ($('solar-label')) $('solar-label').textContent = state.emperorActive ? '五行极光' : (statsNow.isOverclocked ? '晨曦超频 +18%伤' : `太阳光影 (${statsNow.overclockThreshold || 70}%超频)`);
+    if ($('solar-text')) $('solar-text').textContent = state.emperorActive ? '帝皇极光' : (statsNow.isOverclocked ? `${solarPct}% · 强光` : `${solarPct}%`);
+    if ($('solar-label')) $('solar-label').textContent = state.emperorActive ? '五行极光' : (statsNow.isOverclocked ? '太阳光能 · 满溢' : '太阳光能');
     if ($('hero-hud-card')) {
       $('hero-hud-card').classList.toggle('is-overclocked', !!statsNow.isOverclocked);
       $('hero-hud-card').classList.toggle('is-emperor', !!state.emperorActive);
@@ -10153,8 +10507,8 @@
         stLabel.textContent = br.staggeredTimer > 0
           ? `破韧易伤 ${br.staggeredTimer.toFixed(1)}s`
           : br.phase2ShieldHp > 0
-            ? `转场护盾 ${Math.round(br.phase2ShieldHp)} · 韧性 ${Math.round(br.stagger)}/${br.maxStagger}`
-            : `韧性 ${Math.round(br.stagger)}/${br.maxStagger} (Q破招/闪避/重击削韧)`;
+            ? `护盾 ${Math.round(br.phase2ShieldHp)} · 韧性 ${Math.round(br.stagger)}/${br.maxStagger}`
+            : `韧性 ${Math.round(br.stagger)}/${br.maxStagger}`;
       }
     }
 
@@ -10178,16 +10532,20 @@
     punchSlot.querySelector('.cd-mask').textContent = punchLocked ? '暂不可用' : p.punchCd > 0.05 ? `${p.punchCd.toFixed(1)}s` : '';
 
     const ultSlot = $('slot-ult');
-    const ultReady = state.energy >= state.maxEnergy;
+    const ultOnCd = (p.ultCd || 0) > 0.05 && !state.bossSealMode;
+    const ultReady = state.energy >= state.maxEnergy && !ultOnCd;
     ultSlot.classList.toggle('is-ready', ultReady);
     ultSlot.classList.toggle('on-cd', !ultReady);
-    ultSlot.querySelector('.cd-mask').textContent = ultReady ? '' : `${pct}%`;
+    ultSlot.querySelector('.cd-mask').textContent = ultReady
+      ? ''
+      : (ultOnCd && state.energy >= state.maxEnergy ? `${p.ultCd.toFixed(1)}s` : `${pct}%`);
 
     const ultRing = $('ult-ring-progress');
     if (ultRing) {
       const circ = 238.76;
       ultRing.style.strokeDashoffset = String(circ * (1 - clamp(state.energy / state.maxEnergy, 0, 1)));
     }
+    syncBgmState();
   }
 
   // ---- Wire UI Buttons & Studio Controls ----
@@ -10211,7 +10569,100 @@
     btn.addEventListener('click', () => { ensureAudio(); selectHero(btn.dataset.studioHero); sfx.crystal(4); });
   });
 
-  $('btn-start-play').addEventListener('click', () => {
+  // ---- ERP Satellite Orbital Beam + Floating Light-Shadow Stone Henshin Cutscene ----
+  const HENSHIN_PROFILES = {
+    yanlong:  { glyph: '火', stone: '火影石 · 光影共鸣', callout: '炎 龙 铠 甲 · 合 体 ！', sub: 'ERP SATELLITE PROJECTION // FLAME DRAGON ON', c1: '#ff5232', c2: '#fb923c' },
+    fengying: { glyph: '木', stone: '木影石 · 苍穹共鸣', callout: '风 鹰 铠 甲 · 合 体 ！', sub: 'ERP SATELLITE PROJECTION // WIND EAGLE ON', c1: '#22c55e', c2: '#38bdf8' },
+    heixi:    { glyph: '水', stone: '水影石 · 怒涛共鸣', callout: '黑 犀 铠 甲 · 合 体 ！', sub: 'ERP SATELLITE PROJECTION // BLACK RHINO ON', c1: '#38bdf8', c2: '#6366f1' },
+    dihu:     { glyph: '土', stone: '土影石 · 裂地共鸣', callout: '地 虎 铠 甲 · 合 体 ！', sub: 'ERP SATELLITE PROJECTION // EARTH TIGER ON', c1: '#f59e0b', c2: '#ef4444' },
+    xueao:    { glyph: '金', stone: '金影石 · 雷霆共鸣', callout: '雪 獒 铠 甲 · 合 体 ！', sub: 'ERP SATELLITE PROJECTION // SNOW MASTIFF ON', c1: '#e2e8f0', c2: '#38bdf8' },
+    emperor:  { glyph: '帝', stone: '五行光影石 · 天道共鸣', callout: '帝 皇 铠 甲 · 终 极 合 体 ！', sub: 'ERP SATELLITE // FIVE-ELEMENT EMPEROR ON', c1: '#ffd866', c2: '#f97316' }
+  };
+
+  let henshinPlaying = false;
+  function playHenshinAndStart(onDone) {
+    const ov = $('henshin-overlay');
+    if (!ov || henshinPlaying) {
+      if (!henshinPlaying && typeof onDone === 'function') onDone();
+      return;
+    }
+    henshinPlaying = true;
+    const cfg = heroCfg();
+    const prof = HENSHIN_PROFILES[cfg.id] || HENSHIN_PROFILES.yanlong;
+    const ar = arenaCfg();
+
+    ov.style.setProperty('--henshin-c1', prof.c1);
+    ov.style.setProperty('--henshin-c2', prof.c2);
+    if ($('henshin-sat-code')) $('henshin-sat-code').textContent = `ERP-SAT // TARGET: ${(ar.stageNo || 'SECTOR').toUpperCase()} · LOCK 100%`;
+    if ($('henshin-sat-sub')) $('henshin-sat-sub').textContent = `${prof.stone.split(' · ')[0]}能量通道已开启 · 准备卫星光柱投射`;
+    if ($('henshin-stone-glyph')) $('henshin-stone-glyph').textContent = prof.glyph;
+    if ($('henshin-stone-name')) $('henshin-stone-name').textContent = prof.stone;
+    if ($('henshin-hero-img')) $('henshin-hero-img').src = heroArtUrl(cfg.id);
+    if ($('henshin-callout-sub')) $('henshin-callout-sub').textContent = prof.sub;
+    if ($('henshin-callout-title')) $('henshin-callout-title').textContent = prof.callout;
+
+    ov.classList.remove('phase-beam', 'phase-reveal');
+    ov.hidden = false;
+    ov.setAttribute('aria-hidden', 'false');
+    void ov.offsetWidth; // force reflow so keyframes replay cleanly
+    sfx.henshinLock();
+
+    const startedAt = performance.now();
+    const timers = [];
+    let finished = false;
+
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      timers.forEach(id => clearTimeout(id));
+      window.removeEventListener('keydown', onKeySkip, true);
+      ov.removeEventListener('click', onClickSkip);
+      if ($('btn-henshin-skip')) $('btn-henshin-skip').removeEventListener('click', onBtnSkip);
+      ov.classList.remove('phase-beam', 'phase-reveal');
+      ov.hidden = true;
+      ov.setAttribute('aria-hidden', 'true');
+      henshinPlaying = false;
+      if (typeof onDone === 'function') onDone();
+    };
+
+    const onKeySkip = (e) => {
+      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        finish();
+      }
+    };
+    const onBtnSkip = (e) => {
+      e.stopPropagation();
+      finish();
+    };
+    const onClickSkip = () => {
+      if (performance.now() - startedAt > 220) finish();
+    };
+
+    window.addEventListener('keydown', onKeySkip, true);
+    ov.addEventListener('click', onClickSkip);
+    if ($('btn-henshin-skip')) $('btn-henshin-skip').addEventListener('click', onBtnSkip);
+
+    timers.push(setTimeout(() => {
+      if (finished) return;
+      ov.classList.add('phase-beam');
+      if ($('henshin-sat-sub')) $('henshin-sat-sub').textContent = 'ERP 卫星高能光柱投射中 · 铠甲粒子武装重构';
+      sfx.henshinBeam();
+    }, 520));
+
+    timers.push(setTimeout(() => {
+      if (finished) return;
+      ov.classList.add('phase-reveal');
+      sfx.henshinComplete(cfg.id);
+    }, 1180));
+
+    timers.push(setTimeout(() => {
+      finish();
+    }, 2050));
+  }
+
+  function launchSelectedMission() {
     ensureAudio();
     const lockInfo = Base.getHeroUnlockState ? Base.getHeroUnlockState(save, state.heroId) : { unlocked: true };
     if (!lockInfo.unlocked) {
@@ -10219,7 +10670,39 @@
       openBaseModal('talents');
       return;
     }
-    resetRun('playing');
+    const targetArena = save.selectedArena || 'plaza';
+    if (!isArenaUnlockedNow(targetArena)) {
+      const ar = Base.ARENAS.find(a => a.id === targetArena);
+      showToast((ar && ar.unlockReq) || '当前战场尚未解锁，请先通关前置章节！', 2.8);
+      return;
+    }
+    const mapOv = $('map-select-overlay');
+    if (mapOv) mapOv.hidden = true;
+    playHenshinAndStart(() => resetRun('playing'));
+  }
+
+  function proceedToMapSelect() {
+    ensureAudio();
+    const lockInfo = Base.getHeroUnlockState ? Base.getHeroUnlockState(save, state.heroId) : { unlocked: true };
+    if (!lockInfo.unlocked) {
+      showToast(lockInfo.reason || '该铠甲尚未解锁，请先完成血脉试炼与光影石争夺！', 3.0);
+      openBaseModal('talents');
+      return;
+    }
+    const mapOv = $('map-select-overlay');
+    if (mapOv) {
+      renderMapSelectOverlay();
+      mapOv.hidden = false;
+      sfx.crystal(3);
+    } else {
+      launchSelectedMission();
+    }
+  }
+
+  $('btn-start-play').addEventListener('click', proceedToMapSelect);
+  if ($('btn-map-launch')) $('btn-map-launch').addEventListener('click', launchSelectedMission);
+  window.addEventListener('armor:open-map-select', () => {
+    renderMapSelectOverlay();
   });
   if ($('btn-dev-unlock-all')) {
     $('btn-dev-unlock-all').addEventListener('click', () => {
@@ -10227,9 +10710,11 @@
       const on = Base.toggleDevUnlockAll(save);
       renderHeroStrip();
       renderHeroPreview(heroCfg());
+      renderArenaStrip();
+      renderMapSelectOverlay();
       syncLobbyStartCta();
       renderBasePanels();
-      showToast(on ? '【开发测试】已一键全解锁五行血脉、光影石与帝皇侠！' : '【开发测试】已恢复真实存档解锁进度。', 2.6);
+      showToast(on ? '【开发测试】已一键全解锁五行血脉、光影石、全部战场与帝皇侠！' : '【开发测试】已恢复真实存档解锁进度。', 2.6);
       sfx.crystal(5);
     });
   }
@@ -10595,6 +11080,7 @@
   renderHeroStrip();
   selectHero('yanlong');
   renderArenaStrip();
+  renderMapSelectOverlay();
   renderDifficultyStrip();
   renderTrialTierStrip();
   syncLobbyStartCta();

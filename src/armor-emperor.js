@@ -12,7 +12,7 @@
     shortTitle: '终极光之帝皇铠甲',
     emblem: '皇',
     element: 'light',
-    tagline: '五行归一 · 极光剑 / 极光盾 / 帝皇战戟 · 五行必杀',
+    tagline: '终极 · 极光剑 / 极光盾 / 五圣必杀',
     accentColor: '#e6b43c',
     glowColor: '#fff08a',
     slashColor: '#ffd84a',
@@ -20,18 +20,18 @@
     afterimageColor: '#ffe066',
     ultChar: '皇',
     floorChar: '光',
-    ultName: '五 圣 必 杀 · 帝 皇 降 魔 歼 灭 斩',
+    ultName: '五 圣 必 杀',
     maxHp: 180,
     speed: 6.2,
-    attackCd: 0.24,
+    attackCd: 0.27,
     reach: 4.8,
-    dashCd: 0.92,
-    energyGainMult: 1.35,
+    dashCd: 1.7,
+    energyGainMult: 1.15,
     skills: {
-      dash: { name: '光影折跃', sub: 'Space · 金雷极光瞬移穿透' },
-      e:    { name: '极光盾·太极反震', sub: 'E / 右键 · 菲涅尔金光盾吸弹 + 五行剑气反击' },
-      q:    { name: '帝皇·五铠必杀', sub: 'Q · 封魔斩/穿风刺/狂瀑扎/裂地劈/震雷削轮换' },
-      ult:  { name: '五圣必杀·歼灭斩', sub: 'R · 时停五行全息符门 + 3D 帝皇光龙贯杀' }
+      dash: { name: '光影折跃', sub: '极光瞬移', detail: 'Space · 金雷极光瞬移穿透敌群并清路径弹幕' },
+      e:    { name: '极光盾', sub: '吸弹反击', detail: 'E / 右键 · 展开金光太极盾吸收弹幕并反击五行剑气' },
+      q:    { name: '五行必杀', sub: '五铠轮换', detail: 'Q · 轮换发动封魔斩/穿风刺/狂瀑扎/裂地劈/震雷削破招' },
+      ult:  { name: '五圣必杀', sub: '终极封印', detail: 'R · 时停五行符门，召唤帝皇光龙贯杀封印' }
     }
   };
 

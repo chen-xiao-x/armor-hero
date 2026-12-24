@@ -1,0 +1,481 @@
+/* ============================================================================
+ * src/css/hud.css — 战斗常驻 HUD 减负与 PC/手机双端平衡布局
+ * ============================================================================ */
+
+/* 1. 顶栏三区安全区 Grid 布局 */
+.top-bar {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  display: grid !important;
+  grid-template-columns: minmax(210px, 1fr) minmax(200px, auto) minmax(80px, 1fr) !important;
+  align-items: start !important;
+  gap: 12px !important;
+  padding: max(10px, var(--safe-top)) max(14px, var(--safe-right)) 0 max(14px, var(--safe-left)) !important;
+  pointer-events: none;
+}
+
+.top-bar > * {
+  pointer-events: auto;
+}
+
+/* 2. 彻底隐藏旧版 6 按钮组（保留 DOM 兼容旧脚本，统一收口到右上角战术菜单） */
+.top-actions-group {
+  display: none !important;
+}
+
+.top-actions {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+
+.hud-menu-trigger {
+  width: 40px !important;
+  height: 40px !important;
+  display: grid;
+  place-items: center;
+  clip-path: var(--clip-xs);
+  background: var(--surface-1) !important;
+  backdrop-filter: var(--blur-hud);
+  -webkit-backdrop-filter: var(--blur-hud);
+  border: 1px solid var(--border-default) !important;
+  color: var(--text-primary) !important;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.hud-menu-trigger:hover {
+  border-color: var(--hero-accent) !important;
+  color: var(--hero-accent) !important;
+}
+
+.hud-menu-pop {
+  position: absolute !important;
+  top: 46px !important;
+  right: 0 !important;
+  min-width: 148px;
+  padding: 6px !important;
+  background: var(--surface-3) !important;
+  backdrop-filter: var(--blur-panel);
+  border: 1px solid var(--border-strong) !important;
+  clip-path: var(--clip-sm);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hud-menu-pop[hidden] {
+  display: none !important;
+}
+
+.hud-menu-pop button {
+  text-align: left;
+  padding: 9px 12px;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-fast);
+}
+
+.hud-menu-pop button:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--hero-accent);
+}
+
+/* 3. 左上紧凑角色状态卡（4 条合一，释放顶部空间） */
+.status-cluster {
+  justify-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px !important;
+  max-width: 280px;
+}
+
+.hero-hud {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100%;
+  padding: 8px 12px !important;
+  background: var(--surface-1) !important;
+  backdrop-filter: var(--blur-hud);
+  -webkit-backdrop-filter: var(--blur-hud);
+  border: 1px solid var(--border-default) !important;
+  border-left: 3px solid var(--hero-accent) !important;
+  clip-path: var(--clip-sm);
+  box-shadow: var(--shadow-card);
+}
+
+.hero-hud .emblem {
+  width: 36px !important;
+  height: 36px !important;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  clip-path: var(--clip-xs);
+  background: linear-gradient(135deg, var(--hero-accent), var(--hero-accent-2)) !important;
+  color: #0b0f17 !important;
+  font-weight: 900;
+  font-size: 16px;
+}
+
+.hero-hud .bars {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px !important;
+}
+
+.hero-hud .bar-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px !important;
+  line-height: 1.2;
+}
+
+.hero-hud .bar-row strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.hero-hud .bar-row em {
+  font-style: normal;
+  color: var(--hero-accent);
+  font-size: 11px;
+  margin-left: 4px;
+}
+
+.hero-hud .meter {
+  height: 7px !important;
+  background: rgba(6, 9, 15, 0.72) !important;
+  border-radius: 2px !important;
+  overflow: hidden;
+}
+
+.hero-hud .meter.meter-thin {
+  height: 3px !important;
+}
+
+/* 隐藏冗余的顶栏必杀能量行（已整合至底部 R 必杀槽环形充能圈） */
+.hero-hud .energy-row,
+.hero-hud .energy-meter {
+  display: none !important;
+}
+
+/* 太阳光影条仅在 data-solar="1" 时紧凑显示 */
+body[data-solar="0"] .hero-hud .solar-row,
+body[data-solar="0"] .hero-hud .solar-meter {
+  display: none !important;
+}
+
+.hero-hud .solar-row {
+  font-size: 10px !important;
+  color: var(--color-solar);
+}
+
+.hero-hud .solar-meter {
+  height: 4px !important;
+}
+
+/* 自动/手动切换胶囊精简化（提高亮度和可读性） */
+.control-switch {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px !important;
+  background: rgba(11, 17, 29, 0.88) !important;
+  backdrop-filter: var(--blur-hud);
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 0 !important;
+  clip-path: var(--clip-xs);
+  color: #e2e8f0 !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.control-switch:hover {
+  border-color: var(--hero-accent) !important;
+  color: var(--text-primary) !important;
+}
+
+/* 4. 中上单轨互斥区（波次时钟 / Boss 血条 / 短通讯） */
+.center-stack {
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px !important;
+  width: min(420px, 44vw);
+}
+
+.match-clock {
+  display: inline-flex !important;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 18px !important;
+  background: rgba(11, 17, 29, 0.88) !important;
+  backdrop-filter: var(--blur-hud);
+  border: 2px solid rgba(255, 255, 255, 0.16) !important;
+  border-top: 2px solid var(--hero-accent) !important;
+  border-radius: 0 !important;
+  clip-path: var(--clip-sm);
+}
+
+.match-clock strong {
+  font-size: 18px !important;
+  font-weight: 900;
+  color: #ffffff !important;
+  letter-spacing: 0.06em;
+}
+
+.match-clock span {
+  font-size: 12px !important;
+  font-weight: 600;
+  color: #cbd5e1 !important;
+}
+
+/* Boss 降临时自动收起普通时钟，避免顶部双栏堆叠 */
+body[data-boss="1"] .match-clock {
+  display: none !important;
+}
+
+.boss-hud {
+  width: 100%;
+  padding: 8px 14px !important;
+  background: rgba(18, 10, 14, 0.84) !important;
+  backdrop-filter: var(--blur-hud);
+  border: 1px solid rgba(244, 63, 94, 0.45) !important;
+  clip-path: var(--clip-sm);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.erp-comm-bar {
+  padding: 6px 14px !important;
+  background: rgba(11, 17, 29, 0.92) !important;
+  border: 1px solid var(--border-accent) !important;
+  border-radius: 0 !important;
+  clip-path: var(--clip-xs);
+  font-size: 12px !important;
+  color: #f1f5f9 !important;
+  max-width: min(640px, 72vw) !important;
+  width: max-content;
+}
+
+.erp-comm-text {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  color: #f1f5f9 !important;
+}
+
+/* 5. 彻底修复旧样式硬编码的像素偏移（如 top: 214px !important） */
+.erp-mission-bar {
+  position: absolute !important;
+  top: calc(max(10px, var(--safe-top)) + 104px) !important;
+  left: max(14px, var(--safe-left)) !important;
+  max-width: 240px !important;
+  padding: 6px 10px !important;
+  background: var(--surface-1) !important;
+  backdrop-filter: var(--blur-hud);
+  border: 1px solid var(--border-subtle) !important;
+  border-left: 2px solid var(--color-gold) !important;
+  clip-path: var(--clip-xs);
+  font-size: 11px !important;
+}
+
+.combo-badge {
+  position: absolute !important;
+  top: calc(max(10px, var(--safe-top)) + 60px) !important;
+  right: max(14px, var(--safe-right)) !important;
+  background: var(--surface-1) !important;
+  backdrop-filter: var(--blur-hud);
+  border: 1px solid var(--border-accent) !important;
+  clip-path: var(--clip-sm);
+  padding: 6px 12px !important;
+}
+
+.toast-banner {
+  bottom: calc(max(14px, var(--safe-bottom)) + 96px) !important;
+  padding: 9px 18px !important;
+  background: rgba(14, 21, 36, 0.94) !important;
+  border: 1.5px solid var(--hero-accent) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 18px color-mix(in srgb, var(--hero-accent) 32%, transparent) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  clip-path: var(--clip-sm);
+}
+
+/* 关键战况通告高对比强调（红警/破招/必杀封印） */
+.erp-comm-bar {
+  border-left: 3px solid var(--hero-accent) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52) !important;
+}
+
+.boss-hud.is-warn-gold {
+  border-color: #facc15 !important;
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.42), 0 8px 24px rgba(0, 0, 0, 0.55) !important;
+}
+
+.boss-hud.is-warn-red {
+  border-color: #fb7185 !important;
+  box-shadow: 0 0 24px rgba(244, 63, 94, 0.48), 0 8px 24px rgba(0, 0, 0, 0.55) !important;
+}
+
+.boss-hud.is-weakened {
+  border-color: #fde047 !important;
+  box-shadow: 0 0 30px rgba(250, 204, 21, 0.62) !important;
+}
+
+/* 统一悬停（桌面）/ 长按（手机）详情浮层 */
+.armor-tooltip {
+  position: fixed;
+  z-index: 980;
+  max-width: min(300px, calc(100vw - 24px));
+  padding: 10px 13px;
+  background: rgba(10, 15, 28, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid color-mix(in srgb, var(--hero-accent) 65%, rgba(255, 255, 255, 0.25));
+  border-left: 3px solid var(--hero-accent);
+  clip-path: var(--clip-xs);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.armor-tooltip.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.armor-tooltip .at-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.armor-tooltip .at-head strong {
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.armor-tooltip .at-head span {
+  color: var(--hero-accent);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.armor-tooltip p {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.tip-hint-badge {
+  color: #94a3b8;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.55);
+  cursor: help;
+}
+
+/* 雷达按 data-radar 严格显隐 */
+body[data-radar="0"] #minimap-wrap {
+  display: none !important;
+}
+
+/* 6. 底部技能槽（硬朗游戏切角 + 修复必杀充能文字叠压） */
+.skill-deck {
+  padding-bottom: max(14px, var(--safe-bottom)) !important;
+  gap: 10px !important;
+}
+
+.skill-deck .skill-btn,
+.skill-deck .skill-slot {
+  position: relative;
+  border-radius: 0 !important;
+  clip-path: var(--clip-sm) !important;
+  background: linear-gradient(180deg, rgba(18, 26, 44, 0.92), rgba(9, 14, 24, 0.96)) !important;
+  border: 2px solid rgba(255, 255, 255, 0.18) !important;
+  border-bottom: 3px solid var(--hero-accent) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48) !important;
+  transition: transform var(--dur-fast) var(--ease-fast), border-color var(--dur-fast) var(--ease-fast);
+}
+
+.skill-deck .skill-btn strong,
+.skill-deck .skill-slot strong {
+  color: #ffffff !important;
+}
+
+.skill-deck .skill-btn small,
+.skill-deck .skill-slot small {
+  color: #cbd5e1 !important;
+}
+
+/* 修复 R 必杀技充能百分比叠压在标题字上的 Bug：移至右上角独立徽章 */
+.skill-slot.is-ult .cd-mask,
+#slot-ult .cd-mask {
+  background: rgba(6, 9, 15, 0.45) !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: flex-end !important;
+  padding: 5px 10px !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  color: var(--color-ult) !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
+
+.skill-deck .skill-slot.is-ready,
+.skill-deck .skill-slot:hover,
+.skill-deck .skill-btn:hover {
+  border-color: var(--hero-accent) !important;
+}
+
+/* 7. 移动端横屏/紧凑模式进一步减负 */
+body[data-input="touch"] .top-bar {
+  grid-template-columns: minmax(160px, auto) 1fr auto !important;
+  gap: 8px !important;
+}
+
+body[data-input="touch"] .status-cluster {
+  max-width: 210px;
+}
+
+body[data-input="touch"] .hero-hud {
+  padding: 5px 8px !important;
+}
+
+body[data-input="touch"] .hero-hud .emblem {
+  width: 28px !important;
+  height: 28px !important;
+  font-size: 13px;
+}
+
+body[data-input="touch"] .control-switch {
+  display: none !important;
+}
+
+body[data-input="touch"] .erp-mission-bar {
+  top: calc(max(8px, var(--safe-top)) + 64px) !important;
+  max-width: 185px !important;
+  opacity: 0.85;
+}

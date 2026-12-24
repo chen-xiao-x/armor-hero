@@ -169,6 +169,13 @@
       pauseQuickBtn.hidden = !touchUiEnabled;
     }
     syncFullscreenButton();
+    if (window.ArmorUI && typeof window.ArmorUI.setResponsiveMode === 'function') {
+      window.ArmorUI.setResponsiveMode({
+        width: window.innerWidth,
+        height: window.innerHeight,
+        pointer: touchUiEnabled ? 'coarse' : 'fine'
+      });
+    }
 
     if (!resizeDispatchGuard) {
       resizeDispatchGuard = true;
@@ -286,10 +293,24 @@
     }
     document.addEventListener('fullscreenchange', () => {
       syncFullscreenButton();
+    if (window.ArmorUI && typeof window.ArmorUI.setResponsiveMode === 'function') {
+      window.ArmorUI.setResponsiveMode({
+        width: window.innerWidth,
+        height: window.innerHeight,
+        pointer: touchUiEnabled ? 'coarse' : 'fine'
+      });
+    }
       applyForceLandscapeLayout();
     });
     document.addEventListener('webkitfullscreenchange', () => {
       syncFullscreenButton();
+    if (window.ArmorUI && typeof window.ArmorUI.setResponsiveMode === 'function') {
+      window.ArmorUI.setResponsiveMode({
+        width: window.innerWidth,
+        height: window.innerHeight,
+        pointer: touchUiEnabled ? 'coarse' : 'fine'
+      });
+    }
       applyForceLandscapeLayout();
     });
     window.addEventListener('orientationchange', () => setTimeout(() => {
@@ -329,6 +350,13 @@
           await tryEnterFullscreen(true);
         }
         syncFullscreenButton();
+    if (window.ArmorUI && typeof window.ArmorUI.setResponsiveMode === 'function') {
+      window.ArmorUI.setResponsiveMode({
+        width: window.innerWidth,
+        height: window.innerHeight,
+        pointer: touchUiEnabled ? 'coarse' : 'fine'
+      });
+    }
       });
     }
 

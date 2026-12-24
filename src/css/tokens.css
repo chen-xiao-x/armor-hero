@@ -1,0 +1,116 @@
+/* ============================================================================
+ * src/css/tokens.css — ERP 光影战术终端 Design System Tokens
+ * ----------------------------------------------------------------------------
+ * 借鉴 augmented-ui (切角几何) 与 Arwes (战术暗底/单强调色/严格层级)
+ * ============================================================================ */
+
+:root {
+  /* 1. 表面层级（从深空底色逐级提亮） */
+  --bg-void: #06090f;
+  --surface-1: rgba(11, 18, 30, 0.78);
+  --surface-2: rgba(15, 24, 39, 0.88);
+  --surface-3: rgba(23, 35, 56, 0.94);
+  --surface-elevated: rgba(30, 45, 72, 0.96);
+
+  /* 2. 边框与战术网格线 */
+  --border-subtle: rgba(148, 179, 214, 0.14);
+  --border-default: rgba(148, 179, 214, 0.24);
+  --border-strong: rgba(148, 179, 214, 0.40);
+
+  /* 3. 文字层级 */
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  /* 4. 默认强调色（随 body[data-hero] 动态切换） */
+  --hero-accent: #f97316;
+  --hero-accent-2: #ef4444;
+  --hero-glow: rgba(249, 115, 22, 0.35);
+  --border-accent: color-mix(in srgb, var(--hero-accent) 62%, transparent);
+
+  /* 5. 语义色（全站统一） */
+  --color-hp: #ef4444;
+  --color-hp-glow: rgba(239, 68, 68, 0.35);
+  --color-shield: #38bdf8;
+  --color-xp: #22c55e;
+  --color-solar: #f59e0b;
+  --color-ult: #fbbf24;
+  --color-gold: #f4c85b;
+  --color-danger: #f43f5e;
+  --color-success: #10b981;
+
+  /* 6. 机甲切角几何（augmented-ui 风格纯 CSS clip-path） */
+  --clip-xs: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  --clip-sm: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+  --clip-md: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  --clip-lg: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
+
+  /* 7. 严格 7 级 Z-Index 规范（彻底消灭散落 z-index） */
+  --z-canvas: 0;
+  --z-world-ui: 10;
+  --z-hud: 20;
+  --z-toast: 30;
+  --z-screen: 40;
+  --z-drawer: 50;
+  --z-modal: 60;
+  --z-system: 70;
+
+  /* 8. 安全区与间距 */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  /* 9. 字体与动效 */
+  --font-sans: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
+  --ease-fast: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+
+  /* 10. 阴影与模糊 */
+  --blur-hud: blur(10px);
+  --blur-panel: blur(16px);
+  --shadow-panel: 0 14px 36px rgba(0, 0, 0, 0.52);
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.38);
+}
+
+/* 六大铠甲动态强调色 */
+body[data-hero="yanlong"] {
+  --hero-accent: #f97316;
+  --hero-accent-2: #ef4444;
+  --hero-glow: rgba(249, 115, 22, 0.38);
+}
+body[data-hero="fengying"] {
+  --hero-accent: #38bdf8;
+  --hero-accent-2: #2563eb;
+  --hero-glow: rgba(56, 189, 248, 0.38);
+}
+body[data-hero="heixi"] {
+  --hero-accent: #60a5fa;
+  --hero-accent-2: #1d4ed8;
+  --hero-glow: rgba(96, 165, 250, 0.38);
+}
+body[data-hero="dihu"] {
+  --hero-accent: #eab308;
+  --hero-accent-2: #ca8a04;
+  --hero-glow: rgba(234, 179, 8, 0.38);
+}
+body[data-hero="xueao"] {
+  --hero-accent: #e2e8f0;
+  --hero-accent-2: #94a3b8;
+  --hero-glow: rgba(226, 232, 240, 0.35);
+}
+body[data-hero="dihuang"],
+body[data-hero="emperor"] {
+  --hero-accent: #fbbf24;
+  --hero-accent-2: #f59e0b;
+  --hero-glow: rgba(251, 191, 36, 0.45);
+}
