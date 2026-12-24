@@ -10,6 +10,8 @@
     linear-gradient(180deg, #0b101b 0%, #070a12 100%) !important;
   backdrop-filter: none !important;
   overflow: hidden !important;
+  overscroll-behavior: none !important;
+  touch-action: none !important;
   padding: 0 !important;
 }
 
@@ -25,6 +27,8 @@
   height: 100% !important;
   max-height: 100% !important;
   overflow: hidden !important;
+  overscroll-behavior: none !important;
+  touch-action: none !important;
   padding: max(12px, var(--safe-top)) max(20px, var(--safe-right)) max(10px, var(--safe-bottom)) max(20px, var(--safe-left)) !important;
   display: grid !important;
   grid-template-rows: auto minmax(0, 1fr) auto !important;

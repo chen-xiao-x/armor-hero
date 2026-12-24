@@ -112,7 +112,7 @@
   }
 
   function isGameplayActive() {
-    const ids = ['start-overlay', 'result-overlay', 'base-overlay', 'pause-overlay', 'studio-drawer'];
+    const ids = ['start-overlay', 'map-select-overlay', 'upgrade-overlay', 'result-overlay', 'base-overlay', 'pause-overlay', 'studio-drawer'];
     return ids.every(id => {
       const el = $(id);
       return !el || el.hidden;
@@ -171,8 +171,8 @@
     syncFullscreenButton();
     if (window.ArmorUI && typeof window.ArmorUI.setResponsiveMode === 'function') {
       window.ArmorUI.setResponsiveMode({
-        width: window.innerWidth,
-        height: window.innerHeight,
+        width: W,
+        height: H,
         pointer: touchUiEnabled ? 'coarse' : 'fine'
       });
     }
@@ -293,24 +293,10 @@
     }
     document.addEventListener('fullscreenchange', () => {
       syncFullscreenButton();
-    if (window.ArmorUI && typeof window.ArmorUI.setResponsiveMode === 'function') {
-      window.ArmorUI.setResponsiveMode({
-        width: window.innerWidth,
-        height: window.innerHeight,
-        pointer: touchUiEnabled ? 'coarse' : 'fine'
-      });
-    }
       applyForceLandscapeLayout();
     });
     document.addEventListener('webkitfullscreenchange', () => {
       syncFullscreenButton();
-    if (window.ArmorUI && typeof window.ArmorUI.setResponsiveMode === 'function') {
-      window.ArmorUI.setResponsiveMode({
-        width: window.innerWidth,
-        height: window.innerHeight,
-        pointer: touchUiEnabled ? 'coarse' : 'fine'
-      });
-    }
       applyForceLandscapeLayout();
     });
     window.addEventListener('orientationchange', () => setTimeout(() => {
@@ -350,13 +336,14 @@
           await tryEnterFullscreen(true);
         }
         syncFullscreenButton();
-    if (window.ArmorUI && typeof window.ArmorUI.setResponsiveMode === 'function') {
-      window.ArmorUI.setResponsiveMode({
-        width: window.innerWidth,
-        height: window.innerHeight,
-        pointer: touchUiEnabled ? 'coarse' : 'fine'
-      });
-    }
+        const { w: vw, h: vh } = getViewportSize();
+        if (window.ArmorUI && typeof window.ArmorUI.setResponsiveMode === 'function') {
+          window.ArmorUI.setResponsiveMode({
+            width: vw,
+            height: vh,
+            pointer: touchUiEnabled ? 'coarse' : 'fine'
+          });
+        }
       });
     }
 
@@ -507,8 +494,18 @@
       }, { passive: false });
     }
 
+    // 锁定开始大厅与战场选择页的竖向手势，彻底杜绝手机浏览器下拉回弹/整页下滑
+    for (const lockId of ['start-overlay', 'map-select-overlay']) {
+      const el = $(lockId);
+      if (el) {
+        el.addEventListener('touchmove', e => {
+          e.preventDefault();
+        }, { passive: false });
+      }
+    }
+
     const overlayObserver = new MutationObserver(syncTouchZoneVisibility);
-    for (const id of ['start-overlay', 'result-overlay', 'base-overlay', 'pause-overlay', 'studio-drawer']) {
+    for (const id of ['start-overlay', 'map-select-overlay', 'upgrade-overlay', 'result-overlay', 'base-overlay', 'pause-overlay', 'studio-drawer']) {
       const el = $(id);
       if (el) overlayObserver.observe(el, { attributes: true, attributeFilter: ['hidden'] });
     }

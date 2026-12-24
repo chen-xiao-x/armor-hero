@@ -205,7 +205,7 @@
         apply(b) {
           b.auraRank = Math.max(b.auraRank, 2);
           b.waterShield = Math.max(b.waterShield, 2);
-          b.damageReduction = Math.min(0.68, b.damageReduction + 0.10);
+          b.damageReduction = Math.min(0.38, b.damageReduction + 0.10);
         }
       },
       {
@@ -386,7 +386,7 @@
       apply(b) {
         b.waterShield = Math.max(b.waterShield, 3);
         b.evoFortress = true;
-        b.damageReduction = Math.min(0.68, b.damageReduction + 0.1);
+        b.damageReduction = Math.min(0.38, b.damageReduction + 0.1);
         b.primaryEvo = b.primaryEvo || 'fortress';
       }
     },
@@ -501,7 +501,7 @@
       apply(b) {
         b.waterShield = Math.max(1, b.waterShield || 0);
         b.thornsBlast = (b.thornsBlast || 0) + 1;
-        b.damageReduction = Math.min(0.68, b.damageReduction + 0.06);
+        b.damageReduction = Math.min(0.38, b.damageReduction + 0.06);
       }
     },
     {
@@ -593,7 +593,7 @@
       tag: 'ERP急援', name: '美真急援', icon: '💚', color: '#22c55e',
       effect: '立刻回血50%并+30上限，减伤8%',
       apply(b, state) {
-        b.damageReduction = Math.min(0.68, b.damageReduction + 0.08);
+        b.damageReduction = Math.min(0.38, b.damageReduction + 0.08);
         if (state && typeof state.maxHp === 'number') {
           state.maxHp += 30;
           state.hp = Math.min(state.maxHp, (state.hp || 0) + Math.round(state.maxHp * 0.50));
@@ -605,7 +605,7 @@
       tag: 'ERP急援', name: '光影护甲', icon: '🛡', color: '#10b981',
       effect: '回血35%获循环水盾，全减伤+14%',
       apply(b, state) {
-        b.damageReduction = Math.min(0.68, b.damageReduction + 0.14);
+        b.damageReduction = Math.min(0.38, b.damageReduction + 0.14);
         b.waterShield = Math.max(b.waterShield, 1);
         b.riskShieldBonus += 24;
         if (state && typeof state.maxHp === 'number') {
@@ -655,7 +655,7 @@
       tag: '绝境反打', name: '反震铠甲', icon: '⚡', color: '#86efac',
       effect: '回血30%减伤10%，反震且残血增伤',
       apply(b, state) {
-        b.damageReduction = Math.min(0.68, b.damageReduction + 0.10);
+        b.damageReduction = Math.min(0.38, b.damageReduction + 0.10);
         b.thornsBlast = (b.thornsBlast || 0) + 1;
         b.lowHpFury = (b.lowHpFury || 0) + 1;
         if (state && typeof state.maxHp === 'number') {
@@ -777,7 +777,7 @@
       tag: 'ERP支援', name: '铠甲检修', icon: '🔧', color: '#60a5fa',
       effect: '生命上限+35回血35，减伤+10%',
       apply(b, state) {
-        b.damageReduction = Math.min(0.68, b.damageReduction + 0.10);
+        b.damageReduction = Math.min(0.38, b.damageReduction + 0.10);
         if (state && typeof state.maxHp === 'number') {
           state.maxHp += 35;
           state.hp = Math.min(state.maxHp, (state.hp || 0) + 35);
@@ -809,7 +809,7 @@
       effect: '击杀异能兽回血，减伤+8%上限+20',
       apply(b, state) {
         b.killHeal = (b.killHeal || 0) + 1.5;
-        b.damageReduction = Math.min(0.68, b.damageReduction + 0.08);
+        b.damageReduction = Math.min(0.38, b.damageReduction + 0.08);
         if (state && typeof state.maxHp === 'number') {
           state.maxHp += 20;
           state.hp = Math.min(state.maxHp, (state.hp || 0) + 20);
@@ -1300,15 +1300,18 @@
     };
   }
 
-  function skipOffer(build, state = {}, energyGain = 25) {
-    if (!build) return { ok: false, energyGain: 0 };
+  function skipOffer(build, state = {}, energyGainPct = 25) {
+    if (!build) return { ok: false, energyGain: 0, energyAdded: 0 };
     build.skipCount = (build.skipCount || 0) + 1;
+    const maxE = (state && typeof state.maxEnergy === 'number' && state.maxEnergy > 0) ? state.maxEnergy : 150;
+    const rawGain = Math.round((maxE * energyGainPct) / 100);
     if (state && typeof state.energy === 'number') {
-      state.energy = Math.min(100, state.energy + energyGain);
+      state.energy = Math.min(maxE, state.energy + rawGain);
     }
     return {
       ok: true,
-      energyGain,
+      energyGain: energyGainPct,
+      energyAdded: rawGain,
       skipCount: build.skipCount
     };
   }

@@ -30,7 +30,9 @@
     const s = Combat
       ? Combat.computeStats(heroCfg(), state.build, state, Base.getTalentBonuses(save, state.heroId), getComboTier())
       : {
-          power: 1, slashPower: 1, haste: 1, cdMult: 1, area: 1, moveSpeed: heroCfg().speed,
+          power: 1, slashPower: 1, haste: 1,
+          cdMult: Math.max(0.95, 1.65 * (state.build.skillCdMult || 1)),
+          area: 1, moveSpeed: heroCfg().speed,
           critChance: 0, critMult: 1.75, damageReduction: 0, energyMult: 1, magnetR: 5.4, passiveTier: 1,
           isOverclocked: false, overclockThreshold: 70, fusionMult: 1.0
         };
@@ -40,7 +42,6 @@
       if (fb.moveMult !== 1) s.moveSpeed *= fb.moveMult;
       if (fb.hasteMult !== 1) s.haste = Math.max(0.45, s.haste * fb.hasteMult);
     }
-    if (s.cdMult !== undefined) s.cdMult *= state.build.skillCdMult || 1;
     return s;
   }
 
@@ -50,13 +51,17 @@
   const ARENA_RADIUS = World.WORLD_HALF;
   const BOSS_SPAWN_TIME = 150;
 
-  // ---- 玩家战力封顶（保留硬上限防后期站桩无敌，但取消 Boss DPS 橡皮筋与敌伤吃玩家等级）----
-  const SLASH_DAMAGE_CAP = 2.5;     // 普攻伤害乘区上限
-  const HASTE_FLOOR = 0.6;          // 攻速乘区下限（0.6 = 最多快 67%）
-  const SHIELD_ABSORB_BASE = 45;    // 水甲基础吸收量（不再整次免疫）
-  const SHIELD_ABSORB_PER_RANK = 15;
-  const SHIELD_CD_FLOOR = 6;        // 水甲冷却下限（秒）
-  const DAMAGE_REDUCTION_CAP = 0.7; // 减伤硬上限 70%
+  // ---- 统一从 ArmorCombat.CAPS 读取数值上限，避免多套上限冲突 ----
+  const COMBAT_CAPS = (Combat && Combat.CAPS) || {
+    power: 1.95,
+    hasteFloor: 0.78,
+    area: 1.48,
+    damageReduction: 0.38,
+    activeArmorDrCap: 0.70,
+    shieldCdFloor: 7.0,
+    shieldAbsorbBase: 36,
+    shieldAbsorbPerRank: 12
+  };
 
   // ---- Audio Synth & Dynamic Adaptive Tokusatsu BGM (via src/audio.js) ----
   function ensureAudio() {
@@ -142,8 +147,9 @@
   }
 
   // ---- Three.js Scene Setup ----
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const _isCoarsePtr = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !_isCoarsePtr, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(_isCoarsePtr ? 1.5 : 2, window.devicePixelRatio || 1));
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -315,9 +321,14 @@
     flashMesh.visible = false;
     root.add(flashMesh);
 
+    const extraDisposables = [];
+
     return {
       root, sprite, flashMesh, depthMesh, rimMesh, castShadow, shadow,
       mat, flashMat, depthMat, rimMat, castShadowMat, geo, baseHeight: height,
+      trackDisposable(obj) {
+        if (obj && typeof obj.dispose === 'function') extraDisposables.push(obj);
+      },
       setTexture(newTex) {
         if (mat.map !== newTex) {
           mat.map = newTex; mat.needsUpdate = true;
@@ -372,6 +383,10 @@
         if (depthMat) depthMat.dispose();
         if (rimMat) rimMat.dispose();
         shadow.material.dispose();
+        for (const d of extraDisposables) {
+          if (d && typeof d.dispose === 'function') d.dispose();
+        }
+        extraDisposables.length = 0;
       }
     };
   }
@@ -2952,6 +2967,8 @@
   const state = {
     mode: 'menu', // 'menu' | 'playing' | 'paused' | 'ended' | 'studio' | 'base'
     runSeq: 0,
+    pendingVictoryTimer: 0,
+    pendingVictorySeq: -1,
     runMode: save.selectedArena === 'virtual_room' ? 'trial' : 'standard', // 'standard' | 'trial' | 'bossrush' | 'endless'
     lastNonTrialMode: 'standard',
     selectedSkillNodeId: 'qk_t1',
@@ -4077,9 +4094,9 @@
 
     return [
       { label: '铠甲强度', value: `${Math.ceil(state.hp)} / ${state.maxHp}`, capped: false },
-      { label: '全局力量', value: `${s.power.toFixed(2)}×`, capped: s.powerCapped, capNote: '上限3.4×' },
+      { label: '全局力量', value: `${s.power.toFixed(2)}×`, capped: s.powerCapped, capNote: `上限${COMBAT_CAPS.power.toFixed(2)}×` },
       { label: '挥斩速率', value: `${(1 / effAttackCd).toFixed(2)} 次/秒`, capped: s.hasteCapped, capNote: '攻速已满' },
-      { label: '太阳光影', value: s.isOverclocked ? `${Math.round(state.solar)}% 超频` : `${Math.round(state.solar)}%`, capped: s.isOverclocked, capNote: '+18%伤' },
+      { label: '太阳光影', value: s.isOverclocked ? `${Math.round(state.solar)}% 超频` : `${Math.round(state.solar)}%`, capped: s.isOverclocked, capNote: '+10%伤' },
       { label: '移动速度', value: `${s.moveSpeed.toFixed(2)} m/s`, capped: false },
       { label: '暴击率', value: `${Math.round(s.critChance * 100)}%`, capped: s.critChance >= 1, capNote: '百暴' },
       { label: '连携倍率', value: `${Math.round((s.fusionMult || 1) * 100)}%`, capped: (s.fusionMult || 1) > 1.05, capNote: '神山增幅' },
@@ -4454,10 +4471,18 @@
     spawnRingVfx(p.x, p.z, 3.6, '#38bdf8', 0.35);
     spawnFloatText(p.x, 2.4, p.z, `跳过本轮 · 必杀能量 +${res.energyGain}%`, 'is-heal');
     state.activeUpgrade = null;
-    if ($('upgrade-modal')) $('upgrade-modal').classList.add('is-hidden');
-    state.mode = 'playing';
-    syncHud();
     sfx.crystal(5);
+    if (state.pendingUpgrades && state.pendingUpgrades.length > 0) {
+      openNextUpgradeModal();
+      return;
+    }
+    $('upgrade-overlay').hidden = true;
+    state.mode = 'playing';
+    const tz = $('touch-zone-left');
+    if (tz) tz.hidden = !document.body.classList.contains('is-touch-ui');
+    renderBuildStrip();
+    syncBgmState();
+    syncHud();
   }
 
   function chooseUpgradeCard(index) {
@@ -5185,6 +5210,8 @@
     state.bossSpawned = false;
     state.bossRef = null;
     state.bossSealMode = false;
+    state.pendingVictoryTimer = 0;
+    state.pendingVictorySeq = -1;
     state.build = Upgrades.createEmptyBuild();
     if (dmgTracker) dmgTracker.reset();
     if ($('radar-jam-mask')) $('radar-jam-mask').hidden = true;
@@ -5379,6 +5406,8 @@
       hMesh.rotation.x = -Math.PI / 2;
       hMesh.position.y = 0.05;
       rig.root.add(hMesh);
+      rig.trackDisposable(hGeo);
+      rig.trackDisposable(hMat);
     }
 
     const maxStagger = isBoss ? (diff.bossStagger || 100) : 0;
@@ -5434,7 +5463,7 @@
         showErpComm('美真 · ERP卫星', '第 1 章警报：土影石波动引来影霸先锋围猎，按 1/2/3 随时拧转腰带升阶！', 4.6);
       }
       sfx.bossSpawn();
-      const ringN = 16;
+      const ringN = (isTouchDevice || document.body.classList.contains('is-touch-ui')) ? 8 : 11;
       for (let i = 0; i < ringN; i++) {
         const a = (i / ringN) * Math.PI * 2;
         const kind = ar.id === 'harbor' ? (i % 3 === 0 ? 'ranger' : 'swarm') : (i % 3 === 0 ? 'grunt' : 'swarm');
@@ -6231,22 +6260,23 @@
       Base.recordKill(save, ekind, false);
       spawnRingVfx(ex, ez, ekind === 'brute' ? 2.1 : ekind === 'swarm' ? 0.85 : 1.15, '#6df5eb', 0.28);
 
-      // XP Crystal drops scaled cleanly for high-density swarms (38% swarm drop keeps LV.11-14 pacing!)
+      // XP Crystal drops scaled cleanly for balanced enemy density (50% swarm drop keeps LV.11-14 pacing!)
       if (ekind === 'swarm') {
-        if (Math.random() < 0.38) spawnCrystal(ex, ez, 1, 1.2, 1.4);
+        if (Math.random() < 0.50) spawnCrystal(ex, ez, 1, 1.3, 1.4);
       } else {
         const crysCount = ekind === 'brute' ? 3 : ekind === 'shielder' ? 2 : 1;
         const xpEach = ekind === 'brute' ? 5.5 : ekind === 'shielder' ? 4.2 : ekind === 'ranger' || ekind === 'splitter' ? 3.4 : 2.5;
         spawnCrystal(ex, ez, crysCount, xpEach, 2.6);
       }
 
-      // Bomber (自爆细菌兽) leaves a 1.25s delayed detonation core on death to force repositioning!
-      if (ekind === 'bomber') {
-        spawnDelayedBomb(ex, ez, 3.2, 1.25, 26, '#ff3b30', '自爆倒计时!');
+      // Bomber (自爆细菌兽) leaves a delayed detonation core on death (capped to avoid red-circle spam)
+      if (ekind === 'bomber' && delayedBombs.length < 4) {
+        spawnDelayedBomb(ex, ez, 2.75, 1.35, 24, '#ff3b30', '自爆倒计时!');
       }
 
       // Splitter (恶参兽) splits into 2 fast mini-spawns on death!
-      if (ekind === 'splitter' && enemies.length < 75) {
+      const splitCap = (isTouchDevice || document.body.classList.contains('is-touch-ui')) ? 26 : 38;
+      if (ekind === 'splitter' && enemies.length < splitCap) {
         spawnRingVfx(ex, ez, 2.0, '#34d399', 0.34);
         for (const off of [-0.9, 0.9]) {
           spawnEnemy('swarm', 0, { x: ex + off, z: ez + (Math.random() - 0.5) * 0.9 });
@@ -6302,15 +6332,25 @@
     }
   }
 
+  function schedulePendingVictory(delaySec, seq) {
+    state.pendingVictoryTimer = delaySec;
+    state.pendingVictorySeq = seq;
+  }
+
   function sealBossVictory(boss) {
     state.kills++;
     const bName = bossSpec(boss.kind).name;
     const isMid = !!boss.isMidBoss;
     const rushOrder = Base.BOSS_RUSH_ORDER || ['dark_yanlong', 'jiewang', 'boss'];
-    const stoneReward = isMid ? 1 : (state.runMode === 'bossrush' ? 1 : 2 + (diffCfg().bonusStones || 0));
+    // 试炼模式魔灵石奖励由下方 trial 分支独立发放，避免双重记账
+    const stoneReward = isMid
+      ? 1
+      : (state.runMode === 'trial' ? 0 : state.runMode === 'bossrush' ? 1 : 2 + (diffCfg().bonusStones || 0));
     state.sealedStones++;
-    state.runStonesBanked = (state.runStonesBanked || 0) + stoneReward;
-    save.stones += stoneReward;
+    if (stoneReward > 0) {
+      state.runStonesBanked = (state.runStonesBanked || 0) + stoneReward;
+      save.stones += stoneReward;
+    }
     state.bossFightSec = state.bossFightStart > 0 ? state.elapsed - state.bossFightStart : 0;
     const bx = boss.x, bz = boss.z;
     // 先摘模型再跑特效/存档：任何一步抛异常都不会留下僵尸怪
@@ -6357,7 +6397,7 @@
         }
         renderHeroStrip();
         syncLobbyStartCta();
-        setTimeout(() => { if (state.runSeq === seq && state.mode === 'playing') finishRun(true); }, 900);
+        schedulePendingVictory(0.9, seq);
         return;
       }
       const gainStones = firstClear ? (tr.firstStones || 3) : (tr.repeatStones || 1);
@@ -6370,7 +6410,7 @@
       syncStoneDisplays();
       state.trialRewardNote = `${firstClear ? '首次' : '重复'}通过【${tr.name}】！奖励 +${gainStones} 颗魔灵石${firstClear && tr.unlockNote ? `（${tr.unlockNote}）` : ''}！`;
       showErpComm('神山老人 · 印证圆满', state.trialRewardNote, 5.5, true);
-      setTimeout(() => { if (state.runSeq === seq && state.mode === 'playing') finishRun(true); }, 900);
+      schedulePendingVictory(0.9, seq);
       return;
     }
 
@@ -6406,7 +6446,7 @@
         const elapsedSec = Math.max(1, Math.floor(state.elapsed));
         if (!save.bestBossRushSec || elapsedSec < save.bestBossRushSec) save.bestBossRushSec = elapsedSec;
         syncStoneDisplays();
-        setTimeout(() => { if (state.runSeq === seq && state.mode === 'playing') finishRun(true); }, 850);
+        schedulePendingVictory(0.85, seq);
       }
       return;
     }
@@ -6420,7 +6460,7 @@
       grantWheelCharge(1, `无尽封印「${bName}」`);
       showErpComm('美真 · 无尽影潮', `已封印「${bName}」+${stoneReward} 魔灵石与 +1 晶能！75 秒后下一位强敌降临！`, 4.6);
     } else {
-      setTimeout(() => { if (state.runSeq === seq && state.mode === 'playing') finishRun(true); }, 850);
+      schedulePendingVictory(0.85, seq);
     }
   }
 
@@ -6457,7 +6497,7 @@
     const diff = diffCfg();
     const timeThreat = 1 + Math.min(1.15, (state.elapsed / 150) * 1.15);
     const activeArmorDr = p.chargePunch ? 0.55 : p.ramCharge ? 0.48 : p.whirlTimer > 0 ? 0.35 : 0;
-    const dr = clamp(getStats().damageReduction + activeArmorDr, 0, DAMAGE_REDUCTION_CAP);
+    const dr = clamp(getStats().damageReduction + activeArmorDr, 0, COMBAT_CAPS.activeArmorDrCap || 0.70);
     dmg = Math.max(1, Math.round(dmg * timeThreat * diff.enemyDmgMult * b.riskTakenMult * (1 - dr)));
     if (p.invuln > 0) {
       if (p.dashTimer > 0 || p.leap || p.blink) {
@@ -6492,8 +6532,8 @@
       p.shieldReady = false;
       const baseCd = b.waterShield >= 3 ? 8 : b.waterShield >= 2 ? 10 : 12;
       const rawCd = (b.resMetalWater || b.evoFortress) ? baseCd * 0.5 : baseCd;
-      p.shieldCd = Math.max(SHIELD_CD_FLOOR, rawCd);
-      const absorb = SHIELD_ABSORB_BASE + b.waterShield * SHIELD_ABSORB_PER_RANK + (b.riskShieldBonus || 0);
+      p.shieldCd = Math.max(COMBAT_CAPS.shieldCdFloor, rawCd);
+      const absorb = COMBAT_CAPS.shieldAbsorbBase + b.waterShield * COMBAT_CAPS.shieldAbsorbPerRank + (b.riskShieldBonus || 0);
       const absorbed = Math.min(dmg, absorb);
       dmg -= absorbed;
       const rad = b.waterShield >= 2 ? 5.4 : 4.0;
@@ -7049,10 +7089,6 @@
     const p = state.player;
     const b = state.build;
     if (state.mode !== 'playing' || p.boomCd > 0 || p.blink || p.leap || p.ramCharge || p.chargePunch || p.kickChain) return;
-    if (!b.unlockedE) {
-      showToast(`升级召唤【E · ${heroCfg().skills.e.name}】后即可释放！`, 1.8);
-      return;
-    }
     const cdFactor = getStats().cdMult;
     const angle = getSkillAimAngle();
     p.aimAngle = angle;
@@ -7404,10 +7440,6 @@
     const p = state.player;
     const b = state.build;
     if (state.mode !== 'playing' || p.punchCd > 0 || p.blink || p.leap || p.ramCharge || p.chargePunch || p.kickChain || p.guardTimer > 0 || p.whirlTimer > 0) return;
-    if (!b.unlockedQ) {
-      showToast(`升级觉醒【Q · ${heroCfg().skills.q.name}】后即可释放！`, 1.8);
-      return;
-    }
     const cdFactor = getStats().cdMult;
     const angle = getSkillAimAngle();
     const dx = Math.cos(angle), dz = Math.sin(angle);
@@ -8065,6 +8097,15 @@
     if (state.slowMoTimer > 0) state.slowMoTimer = Math.max(0, state.slowMoTimer - rawDt);
     const dt = rawDt * scale;
 
+    if (state.pendingVictoryTimer > 0) {
+      state.pendingVictoryTimer -= rawDt;
+      if (state.pendingVictoryTimer <= 0 && state.pendingVictorySeq === state.runSeq) {
+        state.pendingVictorySeq = -1;
+        finishRun(true);
+        return;
+      }
+    }
+
     if (state.ultPending > 0) {
       state.ultPending -= rawDt;
       if (state.ultPending <= 0) executeUltimateBlast();
@@ -8240,25 +8281,28 @@
           const a = (k / Math.max(1, pillars)) * Math.PI * 2;
           spawnFirePillarVfx(p.x + Math.cos(a) * 1.8, p.z + Math.sin(a) * 1.8, 1.85, '#45b8ff', '#e8fbff');
         }
-        let broke = false;
+        let brokeHealed = false;
         for (const e of enemies) {
           if (e.hp <= 0) continue;
           if (Math.hypot(e.x - p.x, e.z - p.z) <= boomR + e.radius) {
             if (e.state === 'windup') {
-              if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
-              e.state = 'recover'; e.stateTimer = e.isBoss ? 1.25 : 1.05;
-              spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '狂瀑破招!', 'is-heal');
-              broke = true;
+              if (e.isBoss && e.bossWarnType === 'red') {
+                spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '红光霸体不可打断!', 'is-crit');
+                applyBossStagger(e, 8);
+              } else {
+                if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
+                e.state = 'recover'; e.stateTimer = e.isBoss ? 1.25 : 1.05;
+                spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '狂瀑破招!', 'is-heal');
+                onQBreakWindup(e);
+                if (b.punchRank >= 2 && !brokeHealed) {
+                  brokeHealed = true;
+                  state.hp = Math.min(state.maxHp, state.hp + 15);
+                  spawnFloatText(p.x, 2.3, p.z, '+15 铠甲', 'is-heal');
+                }
+              }
             }
             e.slowTimer = 2.0;
             damageEnemy(e, slamDmg, 10.5, true, wasUlt, false, wasUlt ? 'skillR' : 'skillQ');
-          }
-        }
-        if (broke) {
-          onQBreakWindup(null);
-          if (b.punchRank >= 2) {
-            state.hp = Math.min(state.maxHp, state.hp + 15);
-            spawnFloatText(p.x, 2.3, p.z, '+15 铠甲', 'is-heal');
           }
         }
         for (const r of rifts) {
@@ -8605,39 +8649,51 @@
       state.tidePhase = tidePhase;
       const eclipseMult = state.eclipseTimer > 0 ? 1.32 : 1.0;
       state.spawnTimer -= dt;
-      const baseCap = wave === 1 ? 30 : wave === 2 ? 46 : 62;
-      const maxCap = Math.min(78, Math.round(baseCap * diff.hordeMult * (tidePhase === 'surge' ? 1.15 : 1.0) * (state.eclipseTimer > 0 ? 1.18 : 1.0)));
+      const isPerfCompact = isTouchDevice || document.body.classList.contains('is-touch-ui');
+      const baseCap = isPerfCompact
+        ? (wave === 1 ? 14 : wave === 2 ? 20 : 26)
+        : (wave === 1 ? 20 : wave === 2 ? 28 : 36);
+      const hardCap = isPerfCompact ? 30 : 44;
+      const maxCap = Math.min(hardCap, Math.round(baseCap * diff.hordeMult * (tidePhase === 'surge' ? 1.12 : 1.0) * (state.eclipseTimer > 0 ? 1.12 : 1.0)));
       if (!state.bossSpawned && state.spawnTimer <= 0 && enemies.length < maxCap && !state.bossSealMode) {
+        let activeBombers = 0;
+        for (const en of enemies) {
+          if (en.hp > 0 && en.kind === 'bomber') activeBombers++;
+        }
+        const canSpawnBomber = activeBombers < 2;
         const roll = Math.random();
-        if (roll < (tidePhase === 'surge' ? 0.44 : wave === 1 ? 0.46 : 0.34)) {
-          const clusterSz = Math.min(tidePhase === 'surge' ? 9 : wave === 1 ? 6 : 8, Math.max(2, maxCap - enemies.length));
+        if (roll < (tidePhase === 'surge' ? 0.42 : wave === 1 ? 0.44 : 0.34)) {
+          const maxCluster = isPerfCompact
+            ? (tidePhase === 'surge' ? 5 : 4)
+            : (tidePhase === 'surge' ? 6 : wave === 1 ? 4 : 5);
+          const clusterSz = Math.min(maxCluster, Math.max(2, maxCap - enemies.length));
           spawnSwarmCluster(clusterSz);
-          if (tidePhase === 'surge' && enemies.length < maxCap - 1) spawnEnemy('bomber');
         } else {
           let kind = 'grunt';
           if (wave === 1) {
-            if (roll > 0.86) kind = 'bomber';
-            else if (roll > 0.72) kind = 'splitter';
+            if (roll > 0.94 && canSpawnBomber) kind = 'bomber';
+            else if (roll > 0.76) kind = 'splitter';
           } else if (wave === 2) {
             if (roll < 0.46) kind = 'ranger';
-            else if (roll < 0.62) kind = 'bomber';
-            else if (roll < 0.74) kind = 'priest';
-            else if (roll < 0.86) kind = 'splitter';
-            else kind = 'shielder';
+            else if (roll < 0.52 && canSpawnBomber) kind = 'bomber';
+            else if (roll < 0.66) kind = 'priest';
+            else if (roll < 0.80) kind = 'splitter';
+            else if (roll < 0.91) kind = 'shielder';
+            else kind = 'grunt';
           } else if (wave >= 3) {
             if (roll < 0.42) kind = 'ranger';
-            else if (roll < 0.56) kind = 'bomber';
-            else if (roll < 0.68) kind = 'priest';
-            else if (roll < 0.79) kind = 'splitter';
-            else if (roll < 0.90) kind = 'shielder';
+            else if (roll < 0.49 && canSpawnBomber) kind = 'bomber';
+            else if (roll < 0.62) kind = 'priest';
+            else if (roll < 0.75) kind = 'splitter';
+            else if (roll < 0.88) kind = 'shielder';
             else kind = 'brute';
           }
           spawnEnemy(kind);
-          if (wave >= 2 && enemies.length < maxCap - 2 && Math.random() < (tidePhase === 'surge' ? 0.65 : 0.42)) {
-            spawnEnemy(Math.random() < 0.35 ? 'bomber' : 'grunt');
+          if (wave >= 2 && enemies.length < maxCap - 2 && Math.random() < (tidePhase === 'surge' ? 0.45 : 0.28)) {
+            spawnEnemy('grunt');
           }
         }
-        const baseCd = wave === 1 ? 1.02 : wave === 2 ? 0.80 : 0.64;
+        const baseCd = wave === 1 ? 1.12 : wave === 2 ? 0.92 : 0.76;
         state.spawnTimer = baseCd / (diff.hordeMult * eclipseMult * tideMult);
       }
     }
@@ -9357,7 +9413,7 @@
           const px = p.x - sx, pz = p.z - sz;
           const along = px * cdx + pz * cdz;
           const side = Math.abs(-px * cdz + pz * cdx);
-          if (along >= -0.4 && along <= 9.6 && side <= 1.7) hurtPlayer(24);
+          if (along >= -0.4 && along <= 9.6 && side <= 1.25) hurtPlayer(24);
         } else if (e.bossAttackKind === 'ss_bagua_fan') {
           spawnSlashVfx(e.x, e.z, e.bossAngle, 6.5, 2.0, true, '#38bdf8', '#fff8dc');
           const fan = e.phase2 ? [-0.36, -0.18, 0, 0.18, 0.36] : [-0.24, 0, 0.24];
@@ -9366,7 +9422,8 @@
             spawnEnemyBolt(e.x, e.z, Math.cos(a), Math.sin(a), 9.0);
           }
           const dNow = Math.hypot(p.x - e.x, p.z - e.z);
-          if (dNow <= 6.2) hurtPlayer(18);
+          const dot = ((p.x - e.x) * Math.cos(e.bossAngle) + (p.z - e.z) * Math.sin(e.bossAngle)) / (dNow || 1);
+          if (dNow <= 6.5 && dot >= Math.cos(0.92)) hurtPlayer(18);
           sfx.slash(2);
         // ---- 界王兽 独立招式：蛇口剧毒光束（留毒池） / 毒晶炮塔 / 眼镜蛇噬咬毒环 ----
         } else if (e.bossAttackKind === 'jw_venom_beam') {
@@ -9382,7 +9439,7 @@
             const px = p.x - e.x, pz = p.z - e.z;
             const along = px * bdx + pz * bdz;
             const side = Math.abs(-px * bdz + pz * bdx);
-            if (along >= 0 && along <= 12.5 && side <= 1.45) hurtPlayer(e.phase2 ? 30 : 24);
+            if (along >= 0 && along <= 12.5 && side <= 1.25) hurtPlayer(e.phase2 ? 30 : 24);
           }
           state.shake = Math.max(state.shake, 0.44);
           sfx.flamePunch();
@@ -9448,7 +9505,7 @@
             const px = p.x - sx, pz = p.z - sz;
             const along = px * cdx + pz * cdz;
             const side = Math.abs(-px * cdz + pz * cdx);
-            if (along >= -0.5 && along <= 9.2 && side <= 1.75) hurtPlayer(e.phase2 ? 30 : 24);
+            if (along >= -0.5 && along <= 9.2 && side <= 1.25) hurtPlayer(e.phase2 ? 30 : 24);
           };
           doDarkPunch(e.bossAngle);
           if (e.phase2) {
@@ -9493,10 +9550,11 @@
           const px = p.x - startX, pz = p.z - startZ;
           const along = px * cdx + pz * cdz;
           const side = Math.abs(-px * cdz + pz * cdx);
-          if (along >= -0.5 && along <= 10.2 && side <= 1.8) hurtPlayer(e.phase2 ? 32 : 26);
+          if (along >= -0.5 && along <= 10.5 && side <= 1.45) hurtPlayer(e.phase2 ? 32 : 26);
         } else {
           spawnRingVfx(e.x, e.z, 4.6, '#d946ef', 0.45);
           sfx.bossSpawn();
+          if (Math.hypot(p.x - e.x, p.z - e.z) <= 4.2) hurtPlayer(e.phase2 ? 28 : 22);
           const boltCount = e.phase2 ? 16 : 10;
           for (let k = 0; k < boltCount; k++) {
             const a = (k / boltCount) * Math.PI * 2 + state.elapsed;
@@ -10271,7 +10329,9 @@
     const shakeY = (Math.random() - 0.5) * state.shake * 0.45;
     if (state.camFocus.softTimer > 0) state.camFocus.softTimer = Math.max(0, state.camFocus.softTimer - dt);
 
-    let camDist = 13.0, pitchRad = (48 * Math.PI) / 180;
+    const isPortraitPlay = camera.aspect < 0.85;
+    let camDist = isPortraitPlay ? 15.8 : 13.6;
+    let pitchRad = ((isPortraitPlay ? 52 : 50) * Math.PI) / 180;
     let focusX = p.x, focusY = 0.85, focusZ = p.z;
     if (state.mode === 'studio') {
       camDist = state.studio.closeup ? 6.4 : 13.0;
@@ -10301,6 +10361,10 @@
     const camLerp = (state.mode === 'playing' && (p.kickChain || state.camFocus.softTimer > 0)) ? 5.5 : 10.5;
     camera.position.lerp(desiredCamPos, 1 - Math.exp(-dt * camLerp));
     camera.lookAt(focusX, focusY, focusZ);
+
+    if (arena && World.updateObstacleOcclusion && state.mode !== 'studio') {
+      World.updateObstacleOcclusion(arena, focusX, focusZ, dt);
+    }
 
     renderer.render(scene, camera);
 
@@ -10540,16 +10604,14 @@
       : (p.dashCd > 0.05 ? `${p.dashCd.toFixed(1)}s` : '');
 
     const boomSlot = $('slot-boom');
-    const boomLocked = !state.build.unlockedE;
-    boomSlot.classList.toggle('is-locked', boomLocked);
-    boomSlot.classList.toggle('on-cd', boomLocked || p.boomCd > 0.05);
-    boomSlot.querySelector('.cd-mask').textContent = boomLocked ? '暂不可用' : p.boomCd > 0.05 ? `${p.boomCd.toFixed(1)}s` : '';
+    boomSlot.classList.remove('is-locked');
+    boomSlot.classList.toggle('on-cd', p.boomCd > 0.05);
+    boomSlot.querySelector('.cd-mask').textContent = p.boomCd > 0.05 ? `${p.boomCd.toFixed(1)}s` : '';
 
     const punchSlot = $('slot-punch');
-    const punchLocked = !state.build.unlockedQ;
-    punchSlot.classList.toggle('is-locked', punchLocked);
-    punchSlot.classList.toggle('on-cd', punchLocked || p.punchCd > 0.05);
-    punchSlot.querySelector('.cd-mask').textContent = punchLocked ? '暂不可用' : p.punchCd > 0.05 ? `${p.punchCd.toFixed(1)}s` : '';
+    punchSlot.classList.remove('is-locked');
+    punchSlot.classList.toggle('on-cd', p.punchCd > 0.05);
+    punchSlot.querySelector('.cd-mask').textContent = p.punchCd > 0.05 ? `${p.punchCd.toFixed(1)}s` : '';
 
     const ultSlot = $('slot-ult');
     const ultOnCd = (p.ultCd || 0) > 0.05 && !state.bossSealMode;

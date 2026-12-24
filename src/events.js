@@ -81,7 +81,6 @@
       overloadTimer = 0;
       hasteBoostTimer = 0;
       syncMissionHud();
-      if ($('shrine-overlay')) $('shrine-overlay').hidden = true;
     }
 
     function getBuffs() {
@@ -327,14 +326,11 @@
       }
     }
 
-    function onEnemyKilled(enemy) {
-      if (activeMission && activeMission.kind === 'shrine_trial' && enemy.isShrineTrial) {
-        activeMission.progress++;
-        if (activeMission.progress >= activeMission.target) completeMission(true);
-      }
+    function onEnemyKilled() {
+      // Reserved hook for future enemy-kill side missions
     }
 
-    // ---- 3. 神山老人「光影试炼碑」----
+    // ---- 3. 神山老人「光影洗礼碑」（0 弹窗即时靠近领受）----
     function spawnShrine() {
       const state = getState();
       const arena = getArena();
@@ -374,17 +370,17 @@
         geos: [baseGeo, slabGeo, haloGeo, beamGeo],
         mats: [baseMat, slabMat, haloMat, beamMat]
       };
-      showToast('神山老人「光影试炼碑」降临战场！靠近可选择武学试炼（赢双倍强卡）或光影洗礼回血！', 4.0);
+      showToast('神山老人「光影洗礼碑」降临战场！靠近即可领受回血、充能与额外光影晶能！', 4.0);
       sfx.levelUp();
     }
 
     function openShrineChoice() {
       if (!shrine || shrine.used) return;
       shrine.used = true;
-      chooseShrineOption('bless');
+      chooseShrineOption();
     }
 
-    function chooseShrineOption(option) {
+    function chooseShrineOption() {
       const state = getState();
       if (shrine) {
         disposeGroup(shrine.group, shrine.geos, shrine.mats);
@@ -392,12 +388,12 @@
       }
       const healAmt = Math.round(state.maxHp * 0.45);
       state.hp = Math.min(state.maxHp, state.hp + healAmt);
-      addEnergy(45);
+      addEnergy(Math.round((state.maxEnergy || 150) * 0.35));
       if (grantWheelCharge) grantWheelCharge(1, '神山光影碑');
       triggerBanner('神 山 光 影 洗 礼 ！', 1.2);
       spawnRingVfx(state.player.x, state.player.z, 5.0, '#6df5eb', 0.48);
-      if (showErpComm) showErpComm('神山老人 · 光影共鸣', `领受神山洗礼：恢复 ${healAmt} 强度、+45% 必杀能并直充 +1 光影晶能！`, 4.4, true);
-      else showToast(`领受神山洗礼：恢复 ${healAmt} 强度、+45% 必杀能量！`, 3.4);
+      if (showErpComm) showErpComm('神山老人 · 光影共鸣', `领受神山洗礼：恢复 ${healAmt} 强度、必杀充能并直充 +1 光影晶能！`, 4.4, true);
+      else showToast(`领受神山洗礼：恢复 ${healAmt} 强度与必杀充能！`, 3.4);
       sfx.evolution();
     }
 
@@ -433,6 +429,11 @@
           const kind = missionDeck[missionIdx % missionDeck.length] || 'beacon';
           missionIdx++;
           startErpMission(kind);
+        }
+
+        // Trigger 神山光影洗礼碑 once mid-run (~58s)
+        if (!shrineSpawned && state.elapsed >= 58 && !state.bossSpawned) {
+          spawnShrine();
         }
 
         // Periodic Arena Destructible Props (every 22s, max 3 on field)
@@ -487,7 +488,7 @@
     function getEdgeMarkers() {
       const list = [];
       if (beacon) list.push({ x: beacon.x, z: beacon.z, label: '信标', cls: 'ep-item' });
-      if (shrine && !shrine.used) list.push({ x: shrine.x, z: shrine.z, label: '试炼', cls: 'ep-gold' });
+      if (shrine && !shrine.used) list.push({ x: shrine.x, z: shrine.z, label: '洗礼碑', cls: 'ep-gold' });
       return list;
     }
 

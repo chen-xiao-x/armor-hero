@@ -70,8 +70,9 @@
   }
 
   function setResponsiveMode(opts) {
-    const width = (opts && opts.width) || window.innerWidth || 1280;
-    const height = (opts && opts.height) || window.innerHeight || 720;
+    const vv = window.visualViewport;
+    const width = (opts && opts.width) || (vv ? Math.round(vv.width) : window.innerWidth) || 1280;
+    const height = (opts && opts.height) || (vv ? Math.round(vv.height) : window.innerHeight) || 720;
     const pointer = (opts && opts.pointer) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 'coarse' : 'fine');
     const isForceLand = document.body && document.body.classList.contains('force-landscape');
     const effW = isForceLand ? Math.max(width, height) : width;
@@ -236,15 +237,7 @@
     const diffName = diffBtn ? (diffBtn.querySelector('strong')?.textContent || diffBtn.textContent.trim()) : '普通';
 
     const elHero = $('deploy-summary-hero');
-    const elArena = $('deploy-summary-arena');
-    const elMode = $('deploy-summary-mode');
-    const elDiff = $('deploy-summary-diff');
-    const elDesc = $('deploy-summary-desc');
     if (elHero) elHero.textContent = heroSub ? `${heroName} · ${heroSub}` : heroName;
-    if (elArena) elArena.textContent = `${arenaName} ▸`;
-    if (elMode) elMode.textContent = modeName;
-    if (elDiff) elDiff.textContent = diffName;
-    if (elDesc) elDesc.textContent = modeDesc;
   }
 
   function syncSettingsMirror() {
@@ -273,9 +266,8 @@
   }
 
   function bindShellEvents() {
-    // 顶部大厅导航：出击 / 选择战场 / 光影基地 / 设置
+    // 顶部大厅导航：选择铠甲 / 光影基地 / 设置
     const navLobby = $('btn-nav-lobby');
-    const navMaps = $('btn-nav-maps');
     const navBase = $('btn-nav-base');
     const navSettings = $('btn-nav-settings');
     if (navLobby) navLobby.addEventListener('click', () => {
@@ -284,33 +276,13 @@
       if (mapOv) mapOv.hidden = true;
       openScreen('lobby');
     });
-    const openMapModal = () => {
-      closeDrawers();
-      const mapOv = $('map-select-overlay');
-      if (mapOv) {
-        mapOv.hidden = false;
-        window.dispatchEvent(new CustomEvent('armor:open-map-select'));
-      }
-    };
     const closeMapModal = () => {
       const mapOv = $('map-select-overlay');
       if (mapOv) mapOv.hidden = true;
       updateDeploySummary();
     };
-    if (navMaps) navMaps.addEventListener('click', openMapModal);
-    const openMapBtn = $('btn-open-map-select');
-    if (openMapBtn) openMapBtn.addEventListener('click', openMapModal);
-    const rowArena = $('row-summary-arena');
-    if (rowArena) {
-      rowArena.addEventListener('click', openMapModal);
-      rowArena.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMapModal(); }
-      });
-    }
     const closeMapBtn = $('btn-close-map-select');
     if (closeMapBtn) closeMapBtn.addEventListener('click', closeMapModal);
-    const confirmMapBtn = $('btn-map-confirm');
-    if (confirmMapBtn) confirmMapBtn.addEventListener('click', closeMapModal);
     const mapBackdrop = $('map-select-overlay');
     if (mapBackdrop) {
       mapBackdrop.addEventListener('click', (e) => {
@@ -327,11 +299,9 @@
       openOverlay('settings');
     });
 
-    // 出击设置抽屉
-    const openDeploy = $('btn-open-deploy');
+    // 出击设置抽屉关闭
     const closeDeploy = $('btn-close-deploy');
     const deployBackdrop = $('deploy-drawer');
-    if (openDeploy) openDeploy.addEventListener('click', () => openOverlay('deploy'));
     if (closeDeploy) closeDeploy.addEventListener('click', () => closeOverlay());
     if (deployBackdrop) {
       deployBackdrop.addEventListener('click', (e) => {

@@ -3,15 +3,16 @@
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  // ---- 1. Hard Balance Caps (transparently surfaced in Pause Live Stats Panel) ----
+  // ---- 1. Hard Balance Caps (single source of truth across combat-system, upgrades & game.js) ----
   const CAPS = {
     power: 1.95,
     hasteFloor: 0.78,
     area: 1.48,
     damageReduction: 0.38,
-    shieldCdFloor: 9.5,
-    shieldAbsorbBase: 24,
-    shieldAbsorbPerRank: 9
+    activeArmorDrCap: 0.70,
+    shieldCdFloor: 7.0,
+    shieldAbsorbBase: 36,
+    shieldAbsorbPerRank: 12
   };
 
   // ---- 2. Five-Hero + Emperor Innate 3-Tier Elemental Passives ----
@@ -122,7 +123,8 @@
     const ocHaste = state.emperorActive ? 0.88 : (isOverclocked ? 0.93 : 1.0);
 
     // 1) Power multiplier (scales basic, E, Q, R, passive weapons & fusions!)
-    const comboStacks = Math.min(6, Math.floor((state.combo || 0) / 10));
+    const rawCombo = typeof state.comboHits === 'number' ? state.comboHits : (state.combo || 0);
+    const comboStacks = Math.min(6, Math.floor(rawCombo / 10));
     const comboPowerMult = (b.comboFury > 0) ? (1 + comboStacks * 0.05 * b.comboFury) : 1.0;
     const missingHpRatio = (state.maxHp > 0 && typeof state.hp === 'number')
       ? clamp(1 - state.hp / state.maxHp, 0, 0.85)

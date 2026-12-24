@@ -266,7 +266,24 @@
     function addObstacle(x, z, w, h, d, mesh, mapColor) {
       mesh.position.set(x, 0, z);
       group.add(mesh);
-      obstacles.push({ x, z, hw: w / 2, hd: d / 2, color: mapColor });
+      // Clone materials per obstacle so camera-to-player occlusion fade works independently per object
+      const fadeMats = [];
+      mesh.traverse(child => {
+        if (!child.isMesh || !child.material) return;
+        const cloneMat = m => {
+          const c = m.clone();
+          fadeMats.push({
+            mat: c,
+            baseOpacity: typeof c.opacity === 'number' ? c.opacity : 1,
+            baseTransparent: !!c.transparent,
+            baseDepthWrite: c.depthWrite !== false
+          });
+          return c;
+        };
+        if (Array.isArray(child.material)) child.material = child.material.map(cloneMat);
+        else child.material = cloneMat(child.material);
+      });
+      obstacles.push({ x, z, hw: w / 2, hd: d / 2, h, color: mapColor, fadeMats, fadeAlpha: 1 });
     }
 
     // ---- Theme-Specific Landmarks, Walkable Cover Obstacles & Far Scenery ----
@@ -296,33 +313,37 @@
         base.position.y = 0.42; g.add(base);
         const lawn = new T.Mesh(new T.BoxGeometry(3.8, 0.16, 3.8), soilMat);
         lawn.position.y = 0.88; g.add(lawn);
-        const trunk = new T.Mesh(new T.CylinderGeometry(0.28, 0.4, 2.2, 7), trunkMat);
-        trunk.position.y = 1.9; g.add(trunk);
-        const crown1 = new T.Mesh(new T.DodecahedronGeometry(1.55, 0), leafMat1);
-        crown1.position.set(0, 3.4, 0); g.add(crown1);
-        const crown2 = new T.Mesh(new T.DodecahedronGeometry(1.1, 0), leafMat2);
-        crown2.position.set(0.65, 4.05, 0.3); g.add(crown2);
-        addObstacle(px, pz, 4.4, 1.2, 4.4, g, '#4db85c');
+        const trunk = new T.Mesh(new T.CylinderGeometry(0.24, 0.34, 1.8, 7), trunkMat);
+        trunk.position.y = 1.65; g.add(trunk);
+        const crown1 = new T.Mesh(new T.DodecahedronGeometry(1.28, 0), leafMat1);
+        crown1.position.set(0, 2.85, 0); g.add(crown1);
+        const crown2 = new T.Mesh(new T.DodecahedronGeometry(0.92, 0), leafMat2);
+        crown2.position.set(0.55, 3.35, 0.25); g.add(crown2);
+        addObstacle(px, pz, 4.4, 3.8, 4.4, g, '#4db85c');
       }
 
-      // 3. Perimeter Park Trees & Bright Daytime City Towers (placed strictly outside the 68x68 square curb, including all 4 corners!)
+      // 3. Perimeter Park Trees & Bright Daytime City Towers (keep South foreground open so camera never gets occluded!)
       const towerColors = ['#8ea6bf', '#a3b8cc', '#7b94ad', '#b8c8d8'];
       for (let i = 0; i < 24; i++) {
         const a = (i / 24) * Math.PI * 2;
         const ca = Math.cos(a), sa = Math.sin(a);
+        const isSouthForeground = sa > 0.38;
         const sqNorm = Math.max(Math.abs(ca), Math.abs(sa)) || 1;
-        const w = 6 + (i % 4) * 2.5, h = 16 + ((i * 9) % 24);
-        const towerSpan = (WORLD_HALF + 14 + (i % 3) * 7) / sqNorm;
-        const tower = new T.Mesh(
-          new T.BoxGeometry(w, h, w),
-          new T.MeshStandardMaterial({ color: towerColors[i % towerColors.length], roughness: 0.72, metalness: 0.12 })
-        );
-        tower.position.set(ca * towerSpan, h / 2 - 2, sa * towerSpan);
-        group.add(tower);
+        if (!isSouthForeground) {
+          const w = 6 + (i % 4) * 2.5, h = 16 + ((i * 9) % 24);
+          const towerSpan = (WORLD_HALF + 14 + (i % 3) * 7) / sqNorm;
+          const tower = new T.Mesh(
+            new T.BoxGeometry(w, h, w),
+            new T.MeshStandardMaterial({ color: towerColors[i % towerColors.length], roughness: 0.72, metalness: 0.12 })
+          );
+          tower.position.set(ca * towerSpan, h / 2 - 2, sa * towerSpan);
+          group.add(tower);
+        }
 
-        // Ring of lush park trees strictly outside the square curb
+        // Ring of lush park trees outside the square curb (skip south foreground so bottom play area stays 100% clear)
         const ta = a + 0.12;
         const tca = Math.cos(ta), tsa = Math.sin(ta);
+        if (tsa > 0.42) continue;
         const tSqNorm = Math.max(Math.abs(tca), Math.abs(tsa)) || 1;
         const treeSpan = (WORLD_HALF + 4.5 + (i % 2) * 3) / tSqNorm;
         const tx = tca * treeSpan, tz = tsa * treeSpan;
@@ -350,10 +371,10 @@
         const stripe = new T.Mesh(new T.BoxGeometry(ct.w + 0.08, 0.25, ct.d + 0.08), new T.MeshBasicMaterial({ color: '#f2d06b' }));
         stripe.position.y = 2.15; g.add(stripe);
         if (ct.stack) {
-          const b2 = new T.Mesh(new T.BoxGeometry(ct.w * 0.94, 2.3, ct.d * 0.94), new T.MeshStandardMaterial({ color: '#3b4f66', roughness: 0.7, metalness: 0.3 }));
-          b2.position.set(0.2, 3.65, 0); b2.rotation.y = 0.05; g.add(b2);
+          const b2 = new T.Mesh(new T.BoxGeometry(ct.w * 0.92, 1.85, ct.d * 0.92), new T.MeshStandardMaterial({ color: '#3b4f66', roughness: 0.7, metalness: 0.3 }));
+          b2.position.set(0.15, 3.4, 0); b2.rotation.y = 0.04; g.add(b2);
         }
-        addObstacle(ct.x, ct.z, ct.w, 2.5, ct.d, g, '#e89d38');
+        addObstacle(ct.x, ct.z, ct.w, ct.stack ? 4.3 : 2.5, ct.d, g, '#e89d38');
       }
 
       // 2. Iconic Giant Cargo Ship Hull ("WAN LI" homage to Photo 5!) docked along North Pier
@@ -445,10 +466,11 @@
       lintelGold.position.set(0, 8.65, -1.6); daisGroup.add(lintelGold);
       addObstacle(0, -23.5, 9.0, 2.0, 6.0, daisGroup, '#fde047');
 
-      // Perimeter holographic pillars
+      // Perimeter holographic pillars (keep south foreground open for unobstructed camera sightlines)
       for (let i = 0; i < 16; i++) {
         const a = (i / 16) * Math.PI * 2;
         const ca = Math.cos(a), sa = Math.sin(a);
+        if (sa > 0.42) continue;
         const sqNorm = Math.max(Math.abs(ca), Math.abs(sa)) || 1;
         const span = (WORLD_HALF + 6) / sqNorm;
         const beam = new T.Mesh(
@@ -465,18 +487,19 @@
       const veinMat = new T.MeshBasicMaterial({ color: '#ff428e' });
       for (const [cx, cz] of crystalPos) {
         const g = new T.Group();
-        const pillar = new T.Mesh(new T.OctahedronGeometry(2.1, 0), rockMat);
-        pillar.scale.set(1.0, 2.2, 1.0);
-        pillar.position.y = 2.2; g.add(pillar);
+        const pillar = new T.Mesh(new T.OctahedronGeometry(1.9, 0), rockMat);
+        pillar.scale.set(1.0, 1.75, 1.0);
+        pillar.position.y = 1.85; g.add(pillar);
         const ring = new T.Mesh(new T.TorusGeometry(1.9, 0.1, 6, 20), veinMat);
         ring.rotation.x = Math.PI / 2;
         ring.position.y = 0.25; g.add(ring);
-        addObstacle(cx, cz, 3.6, 3.0, 3.6, g, '#e84898');
+        addObstacle(cx, cz, 3.6, 3.4, 3.6, g, '#e84898');
       }
-      // Distant floating shadow monolith spires (strictly outside the 68x68 square border)
+      // Distant floating shadow monolith spires (keep south foreground open for clear view)
       for (let i = 0; i < 16; i++) {
         const a = (i / 16) * Math.PI * 2;
         const ca = Math.cos(a), sa = Math.sin(a);
+        if (sa > 0.42) continue;
         const sqNorm = Math.max(Math.abs(ca), Math.abs(sa)) || 1;
         const span = (WORLD_HALF + 10 + (i % 3) * 5) / sqNorm;
         const spire = new T.Mesh(new T.OctahedronGeometry(2.8, 0), rockMat);
@@ -669,5 +692,27 @@
     ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
 
-  window.ArmorWorld = { WORLD_HALF, buildWorld, resolveCollision, isPointClear, steerAroundObstacles, findClearSpawn, drawMinimap };
+  // Smoothly fade obstacles standing between camera (+Z) and player/combat focus so sightlines are never blocked!
+  function updateObstacleOcclusion(world, focusX, focusZ, dt = 0.016) {
+    if (!world || !world.obstacles) return;
+    const rate = 1 - Math.exp(-Math.max(0.008, dt) * 12);
+    for (const ob of world.obstacles) {
+      if (!ob.fadeMats || ob.fadeMats.length === 0) continue;
+      const dz = ob.z - focusZ; // positive = obstacle is South (closer to camera than player)
+      const dx = Math.abs(ob.x - focusX);
+      const tallBonus = Math.max(0, (ob.h || 2.5) - 2.0) * 1.15;
+      const blocking = dz > -(ob.hd + 0.35) && dz < (ob.hd + 9.2 + tallBonus) && dx < (ob.hw + 3.1);
+      const target = blocking ? 0.22 : 1.0;
+      if (Math.abs((ob.fadeAlpha ?? 1) - target) < 0.004) continue;
+      ob.fadeAlpha = (ob.fadeAlpha ?? 1) + (target - (ob.fadeAlpha ?? 1)) * rate;
+      const faded = ob.fadeAlpha < 0.96;
+      for (const fm of ob.fadeMats) {
+        fm.mat.transparent = faded || fm.baseTransparent;
+        fm.mat.opacity = fm.baseOpacity * ob.fadeAlpha;
+        fm.mat.depthWrite = faded ? false : fm.baseDepthWrite;
+      }
+    }
+  }
+
+  window.ArmorWorld = { WORLD_HALF, buildWorld, resolveCollision, isPointClear, steerAroundObstacles, findClearSpawn, drawMinimap, updateObstacleOcclusion };
 })();
