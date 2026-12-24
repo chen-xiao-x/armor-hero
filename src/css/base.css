@@ -2,6 +2,20 @@
  * src/css/base.css — 基础排版、等宽数字、滚动条与层级对齐
  * ============================================================================ */
 
+:root,
+html,
+body {
+  color-scheme: dark;
+  forced-color-adjust: none;
+}
+
+img,
+canvas,
+svg {
+  color-scheme: dark;
+  forced-color-adjust: none;
+}
+
 body {
   font-family: var(--font-sans);
   color: var(--text-primary);

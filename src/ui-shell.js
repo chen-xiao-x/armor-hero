@@ -245,11 +245,6 @@
     if (elMode) elMode.textContent = modeName;
     if (elDiff) elDiff.textContent = diffName;
     if (elDesc) elDesc.textContent = modeDesc;
-
-    // 同步移动端横向铠甲列表居中
-    if (heroBtn && uiState.bp === 'mobile-portrait' && typeof heroBtn.scrollIntoView === 'function') {
-      try { heroBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (_) {}
-    }
   }
 
   function syncSettingsMirror() {

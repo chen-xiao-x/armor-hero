@@ -228,7 +228,9 @@
       alphaTest: 0.36,
       opacity: 0.30,
       side: T.DoubleSide,
-      depthWrite: false
+      depthWrite: false,
+      toneMapped: false,
+      fog: false
     });
     const castShadow = new T.Mesh(geo, castShadowMat);
     castShadow.rotation.x = -Math.PI / 2;
@@ -242,19 +244,21 @@
     if (opts.standeeDepth) {
       depthMat = new T.MeshBasicMaterial({
         map: tex,
-        color: '#0a0f1c',
-        transparent: true,
+        color: '#090e1a',
+        transparent: false,
         alphaTest: 0.42,
-        opacity: 0.84,
-        side: T.DoubleSide
+        side: T.DoubleSide,
+        depthWrite: true,
+        toneMapped: false,
+        fog: false
       });
       depthMesh = new T.Mesh(geo, depthMat);
       depthMesh.rotation.x = -0.36;
-      depthMesh.position.set(-0.026, -0.012, -0.038);
+      depthMesh.position.set(-0.026, -0.012, -0.048);
       root.add(depthMesh);
     }
 
-    // 3. Dynamic Tokusatsu Backlight Rim Aura (pops cleanly against busy 3D arenas & VFX)
+    // 3. Dynamic Tokusatsu Backlight Rim Aura (strictly behind opaque sprite so it never washes out armor on mobile GPUs)
     let rimMesh = null;
     let rimMat = null;
     if (opts.rimColor) {
@@ -266,19 +270,27 @@
         opacity: opts.rimOpacity ?? 0.22,
         blending: T.AdditiveBlending,
         side: T.DoubleSide,
-        depthWrite: false
+        depthTest: true,
+        depthWrite: false,
+        toneMapped: false,
+        fog: false
       });
       rimMesh = new T.Mesh(geo, rimMat);
       rimMesh.rotation.x = -0.36;
-      rimMesh.position.set(0, 0.012, -0.056);
+      rimMesh.position.set(0, 0.012, -0.11);
+      rimMesh.renderOrder = 2;
       root.add(rimMesh);
     }
 
+    // Main sprite uses opaque alpha-cutout + toneMapped:false + fog:false for 100% vivid SVG armor colors on PC & mobile
     const mat = new T.MeshBasicMaterial({
       map: tex,
-      transparent: true,
+      transparent: false,
       alphaTest: 0.42,
-      side: T.DoubleSide
+      side: T.DoubleSide,
+      depthWrite: true,
+      toneMapped: false,
+      fog: false
     });
     const sprite = new T.Mesh(geo, mat);
     sprite.rotation.x = -0.36;
@@ -292,11 +304,15 @@
       opacity: 0,
       blending: T.AdditiveBlending,
       side: T.DoubleSide,
-      depthWrite: false
+      depthWrite: false,
+      toneMapped: false,
+      fog: false
     });
     const flashMesh = new T.Mesh(geo, flashMat);
     flashMesh.rotation.x = -0.36;
-    flashMesh.position.z = 0.016;
+    flashMesh.position.z = 0.036;
+    flashMesh.renderOrder = 4;
+    flashMesh.visible = false;
     root.add(flashMesh);
 
     return {
@@ -323,18 +339,22 @@
         sprite.scale.set(sx, sy, 1);
         sprite.rotation.set(rotX, rotY, rotZ);
 
-        flashMesh.position.set(x, y, z + 0.016);
-        flashMesh.scale.set(sx, sy, 1);
-        flashMesh.rotation.set(rotX, rotY, rotZ);
-        flashMat.opacity = flash;
+        const hasFlash = flash > 0.005;
+        flashMesh.visible = hasFlash;
+        if (hasFlash) {
+          flashMesh.position.set(x, y, z + 0.036);
+          flashMesh.scale.set(sx, sy, 1);
+          flashMesh.rotation.set(rotX, rotY, rotZ);
+          flashMat.opacity = flash;
+        }
 
         if (depthMesh) {
-          depthMesh.position.set(x - 0.026 * (sx >= 0 ? 1 : -1), y - 0.012, z - 0.038);
+          depthMesh.position.set(x - 0.026 * (sx >= 0 ? 1 : -1), y - 0.012, z - 0.048);
           depthMesh.scale.set(sx * 1.012, sy * 1.008, 1);
           depthMesh.rotation.set(rotX, rotY, rotZ);
         }
         if (rimMesh && rimMat) {
-          rimMesh.position.set(x, y + 0.014, z - 0.056);
+          rimMesh.position.set(x, y + 0.014, z - 0.11);
           rimMesh.scale.set(sx * 1.052, sy * 1.042, 1);
           rimMesh.rotation.set(rotX, rotY, rotZ);
           rimMat.opacity = rimOpacity;
@@ -2709,7 +2729,7 @@
 
   function spawnAfterimage(x, z, facingSign, tex) {
     const mat = new T.MeshBasicMaterial({
-      map: tex, color: heroCfg().afterimageColor, transparent: true, opacity: 0.58, blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false
+      map: tex, color: heroCfg().afterimageColor, transparent: true, opacity: 0.58, blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false, toneMapped: false, fog: false
     });
     const mesh = new T.Mesh(sharedAfterimageGeo, mat);
     mesh.position.set(x, 0.02, z);

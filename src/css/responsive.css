@@ -1,5 +1,5 @@
 /* ============================================================================
- * src/css/responsive.css — 唯一双端平衡响应式层
+ * src/css/responsive.css — 唯一双端平衡响应式层（全屏零冗余滑动）
  * ----------------------------------------------------------------------------
  * 统一由 body[data-bp] + body[data-orientation] + body[data-input] 驱动
  * 覆盖：PC 1920x1080 / PC 1280x720 / 手机横屏 844x390 / 手机竖屏 390x844
@@ -7,29 +7,42 @@
 
 /* 1. 窄桌面 / 平板 (tablet & desktop-sm) */
 body[data-bp="tablet"] .lobby-grid {
-  grid-template-columns: 1fr 1fr !important;
+  grid-template-columns: 0.96fr 1.14fr !important;
   grid-template-rows: 1fr;
+  gap: 12px !important;
 }
 
 body[data-bp="tablet"] .roster-next-bar {
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
+  gap: 6px;
 }
 
 body[data-bp="tablet"] .roster-next-bar .btn-start-launch {
   width: 100% !important;
   min-width: 0;
+  min-height: 44px !important;
 }
 
-/* 2. 手机横屏 / 软横屏紧凑态 (低高度 <= 500px 或 is-compact-ui) */
+/* 2. 手机横屏 / 软横屏紧凑态 (低高度 <= 500px 或 is-compact-ui) — 严格一屏零滚动 */
+body.is-compact-ui[data-orientation="landscape"] #start-overlay,
 body.is-compact-ui[data-orientation="landscape"] .lobby-shell {
-  padding: max(8px, var(--safe-top)) max(12px, var(--safe-right)) max(8px, var(--safe-bottom)) max(12px, var(--safe-left)) !important;
-  gap: 8px !important;
+  overflow: hidden !important;
+}
+
+body.is-compact-ui[data-orientation="landscape"] .lobby-shell {
+  padding: max(6px, var(--safe-top)) max(12px, var(--safe-right)) max(6px, var(--safe-bottom)) max(12px, var(--safe-left)) !important;
+  gap: 6px !important;
 }
 
 body.is-compact-ui[data-orientation="landscape"] .lobby-head {
-  padding: 6px 12px !important;
+  padding: 5px 12px !important;
+}
+
+body.is-compact-ui[data-orientation="landscape"] .lobby-nav-btn {
+  min-height: 30px !important;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
 }
 
 body.is-compact-ui[data-orientation="landscape"] .lobby-sub {
@@ -37,79 +50,312 @@ body.is-compact-ui[data-orientation="landscape"] .lobby-sub {
 }
 
 body.is-compact-ui[data-orientation="landscape"] .lobby-grid {
-  grid-template-columns: 0.96fr 1.18fr !important;
-  gap: 10px !important;
+  grid-template-columns: 0.88fr 1.24fr !important;
+  gap: 8px !important;
 }
 
-body.is-compact-ui[data-orientation="landscape"] .hero-select-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+body.is-compact-ui[data-orientation="landscape"] .lobby-col-roster {
+  padding: 8px 10px !important;
   gap: 6px !important;
 }
 
+body.is-compact-ui[data-orientation="landscape"] .lobby-section-title {
+  margin: 0 !important;
+  font-size: 13px !important;
+}
+
+body.is-compact-ui[data-orientation="landscape"] #hero-select-grid.hero-select-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+
+body.is-compact-ui[data-orientation="landscape"] #hero-select-grid .hero-pick {
+  flex-direction: column !important;
+  padding: 4px 4px 5px !important;
+}
+
+body.is-compact-ui[data-orientation="landscape"] #hero-select-grid .hero-pick strong {
+  font-size: 11.5px !important;
+  margin-top: 2px !important;
+}
+
+body.is-compact-ui[data-orientation="landscape"] #hero-select-grid .hero-pick small {
+  display: none !important;
+}
+
 body.is-compact-ui[data-orientation="landscape"] .roster-next-bar {
-  padding-top: 8px;
+  padding-top: 6px;
   gap: 8px;
 }
 
 body.is-compact-ui[data-orientation="landscape"] .btn-start-launch {
-  min-height: 40px !important;
-  min-width: 180px !important;
-  font-size: 13px !important;
-  padding: 0 14px !important;
+  min-height: 36px !important;
+  min-width: 170px !important;
+  font-size: 12.5px !important;
+  padding: 0 12px !important;
 }
 
-/* 手机横屏三选一：紧凑 3 列，确保一屏放得下 */
-body.is-compact-ui[data-orientation="landscape"] #upgrade-cards {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 10px !important;
+body.is-compact-ui[data-orientation="landscape"] #start-overlay .hp-preview-bars,
+body.is-compact-ui[data-orientation="landscape"] #start-overlay .hp-preview-skills {
+  display: none !important;
 }
 
-/* 3. 手机竖屏 (mobile-portrait) */
-body[data-bp="mobile-portrait"] .lobby-shell {
-  overflow-y: auto;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 12px !important;
-  padding: max(12px, var(--safe-top)) 12px max(16px, var(--safe-bottom)) 12px !important;
+body.is-compact-ui[data-orientation="landscape"] #start-overlay .hp-info {
+  padding: 4px 10px 6px !important;
+  gap: 3px !important;
 }
 
-body[data-bp="mobile-portrait"] .lobby-head {
-  flex-direction: column;
-  align-items: stretch !important;
-  gap: 8px;
+body.is-compact-ui[data-orientation="landscape"] #start-overlay .hp-preview-head strong {
+  font-size: 16px !important;
 }
 
-body[data-bp="mobile-portrait"] .lobby-nav {
-  justify-content: space-between;
-}
-
-body[data-bp="mobile-portrait"] .lobby-grid {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 12px !important;
-}
-
-body[data-bp="mobile-portrait"] .hero-select-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+/* 手机横屏三选一：紧凑 3 列，严格一屏零滚动 */
+body.is-compact-ui[data-orientation="landscape"] #upgrade-overlay .rc-modal {
+  padding: 10px 14px !important;
   gap: 8px !important;
 }
 
-body[data-bp="mobile-portrait"] .roster-next-bar {
+body.is-compact-ui[data-orientation="landscape"] #upgrade-cards.rc-cards {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  overflow: hidden !important;
+}
+
+body.is-compact-ui[data-orientation="landscape"] #upgrade-cards .rc-card {
+  padding: 10px 11px !important;
+  gap: 6px !important;
+}
+
+/* 3. 手机竖屏 (mobile-portrait) — 初始页严格一屏零滚动，无需上下或左右滑动 */
+body[data-bp="mobile-portrait"] #start-overlay.start-lobby {
+  overflow: hidden !important;
+  padding: 0 !important;
+}
+
+body[data-bp="mobile-portrait"] .lobby-shell {
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  padding: max(8px, var(--safe-top)) 10px max(10px, var(--safe-bottom)) 10px !important;
+}
+
+body[data-bp="mobile-portrait"] .lobby-head {
+  flex: 0 0 auto;
   flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
+  align-items: stretch !important;
+  gap: 6px !important;
+  padding: 8px 10px !important;
+}
+
+body[data-bp="mobile-portrait"] .lobby-crest {
+  width: 30px !important;
+  height: 30px !important;
+  font-size: 16px !important;
+}
+
+body[data-bp="mobile-portrait"] .lobby-title-wrap h1 {
+  font-size: 18px !important;
+}
+
+body[data-bp="mobile-portrait"] .lobby-sub {
+  display: none !important;
+}
+
+body[data-bp="mobile-portrait"] .lobby-nav {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 6px !important;
+}
+
+body[data-bp="mobile-portrait"] .lobby-nav-btn {
+  min-height: 32px !important;
+  padding: 4px 6px !important;
+  font-size: 12px !important;
+  justify-content: center;
+}
+
+body[data-bp="mobile-portrait"] .lobby-grid {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  overflow: hidden !important;
+}
+
+body[data-bp="mobile-portrait"] .lobby-col-preview {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+body[data-bp="mobile-portrait"] .lobby-col-preview .hero-preview-card {
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+body[data-bp="mobile-portrait"] #start-overlay .hp-stage {
+  flex: 1 1 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+body[data-bp="mobile-portrait"] #start-overlay .hero-floating-stone {
+  top: 8px;
+  right: 10px;
+  transform: scale(0.82);
+  transform-origin: top right;
+}
+
+body[data-bp="mobile-portrait"] #start-overlay .hp-info {
+  padding: 6px 10px 8px !important;
+  gap: 5px !important;
+}
+
+body[data-bp="mobile-portrait"] #start-overlay .hp-preview-head strong {
+  font-size: 18px !important;
+}
+
+body[data-bp="mobile-portrait"] #start-overlay .hp-preview-head span {
+  font-size: 11px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body[data-bp="mobile-portrait"] #start-overlay .hp-preview-skills {
+  display: none !important;
+}
+
+body[data-bp="mobile-portrait"] #start-overlay .hp-lock-banner {
+  font-size: 10.5px !important;
+  padding: 5px 8px !important;
+}
+
+body[data-bp="mobile-portrait"] .lobby-col-roster {
+  flex: 0 0 auto !important;
+  padding: 8px 10px !important;
+  gap: 7px !important;
+  overflow: hidden !important;
+}
+
+body[data-bp="mobile-portrait"] .lobby-section-title {
+  margin: 0 !important;
+  font-size: 13px !important;
+}
+
+body[data-bp="mobile-portrait"] #hero-select-grid.hero-select-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(2, 74px) !important;
+  gap: 6px !important;
+  flex: 0 0 auto !important;
+  overflow: hidden !important;
+  padding-bottom: 0 !important;
+}
+
+body[data-bp="mobile-portrait"] #hero-select-grid .hero-pick {
+  flex: none !important;
+  width: auto !important;
+  height: 74px !important;
+  min-height: 0 !important;
+  padding: 3px 4px 4px !important;
+  gap: 1px !important;
+}
+
+body[data-bp="mobile-portrait"] #hero-select-grid .hero-pick .hp-art {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+}
+
+body[data-bp="mobile-portrait"] #hero-select-grid .hero-pick .hp-badge {
+  top: 3px !important;
+  left: 3px !important;
+  width: 16px !important;
+  height: 16px !important;
+  font-size: 9px !important;
+}
+
+body[data-bp="mobile-portrait"] #hero-select-grid .hero-pick strong {
+  font-size: 11.5px !important;
+  margin-top: 1px !important;
+}
+
+body[data-bp="mobile-portrait"] #hero-select-grid .hero-pick small {
+  display: none !important;
+}
+
+body[data-bp="mobile-portrait"] #hero-select-grid .hero-pick .hp-dual-locks,
+body.is-compact-ui[data-orientation="landscape"] #hero-select-grid .hero-pick .hp-dual-locks {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  margin-top: 0;
+  gap: 2px;
+  font-size: 8.5px;
+}
+
+body[data-bp="mobile-portrait"] #hero-select-grid .hero-pick .hp-dual-locks i,
+body.is-compact-ui[data-orientation="landscape"] #hero-select-grid .hero-pick .hp-dual-locks i {
+  padding: 1px 4px;
+}
+
+body[data-bp="mobile-portrait"] .roster-next-bar {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding-top: 6px !important;
+  gap: 8px !important;
+}
+
+body[data-bp="mobile-portrait"] .roster-next-meta {
+  display: none !important;
 }
 
 body[data-bp="mobile-portrait"] .roster-next-bar .btn-start-launch {
   width: 100% !important;
-  min-width: 0;
+  min-width: 0 !important;
+  min-height: 42px !important;
+  font-size: 14px !important;
+  padding: 0 12px !important;
 }
 
-body[data-bp="mobile-portrait"] #upgrade-cards {
+/* 手机竖屏三选一：3张紧凑卡片严格一屏展示，无需上下滑动 */
+body[data-bp="mobile-portrait"] #upgrade-overlay .rc-modal {
+  padding: 12px !important;
+  gap: 8px !important;
+  max-height: calc(100vh - 16px) !important;
+  overflow: hidden !important;
+}
+
+body[data-bp="mobile-portrait"] #upgrade-cards.rc-cards {
   display: flex !important;
   flex-direction: column !important;
+  gap: 8px !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+body[data-bp="mobile-portrait"] #upgrade-cards .rc-card {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  padding: 10px 12px !important;
+  gap: 4px !important;
+}
+
+/* 手机竖屏结算战报：紧凑一屏展示（仅在手动展开详细DPS时才允许滚动） */
+body[data-bp="mobile-portrait"] #result-overlay .modal-box.result-report {
+  padding: 12px !important;
   gap: 10px !important;
+  max-height: calc(100vh - 16px) !important;
+  overflow-y: auto !important;
 }
 
 body[data-bp="mobile-portrait"] .ui-drawer .ui-drawer-panel,

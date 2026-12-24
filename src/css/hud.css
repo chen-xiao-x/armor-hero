@@ -300,11 +300,14 @@ body[data-boss="1"] .match-clock {
   position: absolute !important;
   top: calc(max(10px, var(--safe-top)) + 60px) !important;
   right: max(14px, var(--safe-right)) !important;
+  left: auto !important;
+  transform: none !important;
   background: var(--surface-1) !important;
   backdrop-filter: var(--blur-hud);
   border: 1px solid var(--border-accent) !important;
   clip-path: var(--clip-sm);
   padding: 6px 12px !important;
+  pointer-events: none !important;
 }
 
 .toast-banner {
@@ -478,4 +481,42 @@ body[data-input="touch"] .erp-mission-bar {
   top: calc(max(8px, var(--safe-top)) + 64px) !important;
   max-width: 185px !important;
   opacity: 0.85;
+}
+
+/* 手机端连击徽章：彻底移出中上方视野区！
+ * 横屏手机：紧贴右上角菜单按钮左侧，融入顶栏零遮挡；
+ * 竖屏手机：缩为迷你胶囊贴右缘，绝不侵入中央视野 */
+body[data-input="touch"] .combo-badge,
+body.is-touch-ui .combo-badge {
+  top: max(10px, var(--safe-top)) !important;
+  right: calc(max(14px, var(--safe-right)) + 48px) !important;
+  left: auto !important;
+  transform: none !important;
+  padding: 3px 9px !important;
+  gap: 5px !important;
+  opacity: 0.88;
+}
+
+body[data-input="touch"] .combo-badge strong,
+body.is-touch-ui .combo-badge strong {
+  font-size: 16px !important;
+}
+
+body[data-input="touch"] .combo-badge span,
+body.is-touch-ui .combo-badge span {
+  font-size: 10.5px !important;
+}
+
+body[data-input="touch"] .combo-badge small,
+body.is-touch-ui .combo-badge small {
+  display: none !important;
+}
+
+body[data-bp="mobile-portrait"] .combo-badge {
+  top: calc(max(10px, var(--safe-top)) + 46px) !important;
+  right: max(10px, var(--safe-right)) !important;
+  left: auto !important;
+  transform: none !important;
+  padding: 2px 8px !important;
+  gap: 4px !important;
 }

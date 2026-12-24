@@ -9,6 +9,8 @@
     radial-gradient(ellipse 50% 50% at 85% 80%, rgba(56, 189, 248, 0.12), transparent 70%),
     linear-gradient(180deg, #0b101b 0%, #070a12 100%) !important;
   backdrop-filter: none !important;
+  overflow: hidden !important;
+  padding: 0 !important;
 }
 
 /* 彻底隐藏大厅顶栏残留的重复旧按钮 */
@@ -22,10 +24,11 @@
   width: min(1280px, 100%) !important;
   height: 100% !important;
   max-height: 100% !important;
-  padding: max(14px, var(--safe-top)) max(22px, var(--safe-right)) max(12px, var(--safe-bottom)) max(22px, var(--safe-left)) !important;
+  overflow: hidden !important;
+  padding: max(12px, var(--safe-top)) max(20px, var(--safe-right)) max(10px, var(--safe-bottom)) max(20px, var(--safe-left)) !important;
   display: grid !important;
-  grid-template-rows: auto 1fr auto !important;
-  gap: 14px !important;
+  grid-template-rows: auto minmax(0, 1fr) auto !important;
+  gap: 12px !important;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
@@ -72,17 +75,20 @@
   background: color-mix(in srgb, var(--hero-accent) 24%, rgba(15, 23, 42, 0.9)) !important;
 }
 
-/* 主大厅内容：Step 1 宽敞双栏（左大角色预览 + 右选人网格与下一步按钮） */
+/* 主大厅内容：Step 1 宽敞双栏（左大角色预览 + 右 3x2 选人网格与下一步按钮，全程零滚动） */
 .lobby-grid {
   display: grid !important;
-  grid-template-columns: minmax(380px, 1.08fr) minmax(420px, 1.12fr) !important;
-  gap: 18px !important;
-  min-height: 0;
+  grid-template-columns: minmax(340px, 1.02fr) minmax(420px, 1.18fr) !important;
+  gap: 16px !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
   align-items: stretch;
 }
 
 .lobby-col {
-  min-height: 0;
+  min-height: 0 !important;
+  overflow: hidden !important;
   display: flex;
   flex-direction: column;
   background: transparent !important;
@@ -90,27 +96,61 @@
   padding: 0 !important;
 }
 
-/* 左侧角色舞台：聚光灯 + 硬朗顶边高亮 */
+/* 左侧角色舞台：聚光灯 + 硬朗顶边高亮（严格不溢出、不发白） */
+.lobby-col-preview .hero-preview-card,
 .hero-preview-card {
-  height: 100%;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  padding: 0 !important;
   border-radius: 0 !important;
   clip-path: var(--clip-md);
   background:
-    radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--hero-accent) 24%, transparent), transparent 56%),
-    linear-gradient(180deg, rgba(20, 29, 48, 0.92) 0%, rgba(10, 15, 26, 0.96) 100%) !important;
+    radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--hero-accent) 22%, transparent), transparent 56%),
+    linear-gradient(180deg, rgba(20, 29, 48, 0.94) 0%, rgba(10, 15, 26, 0.98) 100%) !important;
   border: 2px solid rgba(255, 255, 255, 0.12) !important;
   border-top: 3px solid var(--hero-accent) !important;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55) !important;
 }
 
-/* 右栏选人区：卡片网格 + 底部直达 Step 2 选战场 CTA */
+#start-overlay .hp-stage {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 6px 12px 0;
+}
+
+#start-overlay .hp-stage::after {
+  opacity: 0.26 !important;
+}
+
+#start-overlay .hp-portrait {
+  height: 94% !important;
+  max-height: 100% !important;
+  max-width: 92% !important;
+  width: auto !important;
+  transform: none !important;
+  object-fit: contain !important;
+}
+
+#start-overlay .hp-info {
+  flex: 0 0 auto !important;
+  padding: 8px 14px 12px !important;
+  gap: 7px !important;
+}
+
+/* 右栏选人区：3x2 网格一屏全显 + 底部直达 Step 2 选战场 CTA，零滚动 */
 .lobby-col-roster {
-  padding: 16px !important;
-  background: rgba(13, 20, 34, 0.82) !important;
+  padding: 14px 16px !important;
+  overflow: hidden !important;
+  background: rgba(13, 20, 34, 0.84) !important;
   border: 2px solid rgba(255, 255, 255, 0.08) !important;
   clip-path: var(--clip-md);
   justify-content: space-between;
-  gap: 12px !important;
+  gap: 10px !important;
 }
 
 .step-badge {
@@ -169,21 +209,54 @@
   font-size: 16px !important;
 }
 
+#hero-select-grid.hero-select-grid,
 .hero-select-grid {
   display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
   gap: 10px !important;
-  flex: 1;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
 }
 
+#hero-select-grid .hero-pick,
 .hero-pick {
+  min-height: 0 !important;
+  height: 100% !important;
+  padding: 6px 6px 8px !important;
+  gap: 2px !important;
   border-radius: 0 !important;
   clip-path: var(--clip-sm);
-  background: linear-gradient(180deg, rgba(24, 35, 58, 0.86), rgba(14, 21, 36, 0.94)) !important;
+  background: linear-gradient(180deg, rgba(24, 35, 58, 0.88), rgba(14, 21, 36, 0.96)) !important;
   border: 2px solid rgba(255, 255, 255, 0.10) !important;
   transition: transform var(--dur-fast) var(--ease-fast),
               border-color var(--dur-fast) var(--ease-fast),
               box-shadow var(--dur-fast) var(--ease-fast);
+}
+
+#hero-select-grid .hero-pick .hp-art {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  aspect-ratio: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+}
+
+#hero-select-grid .hero-pick .hp-art img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  object-position: center bottom !important;
+}
+
+/* 未解锁铠甲保留鲜明本色，避免手机端新存档发灰发白 */
+#hero-select-grid .hero-pick.is-locked {
+  opacity: 0.90 !important;
+  filter: brightness(0.80) saturate(0.80) !important;
 }
 
 .hero-pick:hover {
@@ -272,10 +345,24 @@ body[data-input="touch"] .start-key-strip {
   display: none !important;
 }
 
-/* ==================== 2. 三选一强化弹窗 (#upgrade-overlay) ==================== */
+/* ==================== 2. 三选一强化弹窗 (#upgrade-overlay) 零滚动 ==================== */
 #upgrade-overlay {
   background: rgba(6, 9, 15, 0.80) !important;
   backdrop-filter: blur(10px);
+  overflow: hidden !important;
+}
+
+#upgrade-overlay .rc-modal {
+  overflow: hidden !important;
+}
+
+#upgrade-cards.rc-cards {
+  overflow: hidden !important;
+  min-height: 0 !important;
+}
+
+#upgrade-cards .rc-card {
+  min-height: 0 !important;
 }
 
 #upgrade-overlay .upgrade-card,
@@ -295,7 +382,20 @@ body[data-input="touch"] .start-key-strip {
   box-shadow: 0 14px 32px var(--hero-glow);
 }
 
-/* ==================== 3. 结算战报 & 光影基地 ==================== */
+/* ==================== 3. 结算战报 / 设置抽屉 / 光影基地 ==================== */
+#settings-drawer .ui-drawer-panel {
+  overflow: hidden !important;
+}
+
+#result-overlay .modal-box.result-report {
+  overflow: hidden !important;
+}
+
+#result-overlay .result-build {
+  max-height: 36vh;
+  overflow-y: auto;
+}
+
 #result-overlay .result-panel,
 #base-overlay .base-panel {
   border-radius: 0 !important;

@@ -1196,29 +1196,243 @@
   100% { opacity: 0; }
 }
 
-/* ==================== 4. 双端响应式适配 ==================== */
+/* ==================== 4. 双端响应式适配（战场选择一屏零滚动 + 手机基地整屏流畅滑动） ==================== */
+#map-select-overlay .map-select-shell,
+#map-select-overlay .map-stage-cards {
+  overflow: hidden !important;
+}
+
 @media (max-width: 1080px) {
-  .map-stage-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-y: auto; }
+  .map-stage-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    overflow: hidden !important;
+  }
+  .map-card-art {
+    min-height: 0;
+    height: 38%;
+  }
+  .map-card-body {
+    padding: 8px 10px;
+    gap: 4px;
+  }
+  .map-card-title {
+    font-size: 15px;
+  }
+  .map-card-desc {
+    display: none;
+  }
   .ls-stones-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .st-split-v2 { grid-template-columns: 1fr; }
 }
+
 @media (max-width: 640px) {
-  .map-stage-cards { grid-template-columns: 1fr; }
+  #map-select-overlay.map-select-screen {
+    padding: max(8px, var(--safe-top)) 8px max(8px, var(--safe-bottom)) 8px;
+  }
+  .map-select-shell {
+    height: 100%;
+    gap: 8px;
+  }
+  .map-select-head {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .map-head-kicker {
+    display: none;
+  }
+  .map-head-left h2 {
+    font-size: 16px;
+  }
+  .map-hero-pill,
+  .map-progress-pill {
+    padding: 3px 7px;
+    font-size: 10.5px;
+  }
+  .map-stage-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    overflow: hidden !important;
+  }
+  .map-card-art {
+    min-height: 0;
+    height: 36%;
+  }
+  .map-card-body {
+    padding: 7px 8px;
+    gap: 3px;
+  }
+  .map-card-tag {
+    font-size: 10px;
+  }
+  .map-card-title {
+    font-size: 14px;
+  }
+  .map-boss-row {
+    font-size: 10.5px;
+  }
+  .map-event-chip,
+  .map-stone-drop-chip {
+    font-size: 10px;
+    padding: 3px 6px;
+  }
+  .map-select-foot {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .map-foot-controls {
+    gap: 6px 10px;
+    width: 100%;
+  }
+  .map-foot-pill {
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+  .map-foot-cta {
+    width: 100%;
+  }
+  .map-launch-btn {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    font-size: 14px !important;
+  }
   .ls-stones-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .st-constellation-cols { grid-template-columns: 1fr; }
 }
+
 body.is-compact-ui[data-orientation="landscape"] .map-select-shell {
   height: 100%;
-  gap: 8px;
+  gap: 6px;
+}
+body.is-compact-ui[data-orientation="landscape"] .map-select-head {
+  padding: 6px 12px;
+}
+body.is-compact-ui[data-orientation="landscape"] .map-head-kicker {
+  display: none;
+}
+body.is-compact-ui[data-orientation="landscape"] .map-head-left h2 {
+  font-size: 16px;
 }
 body.is-compact-ui[data-orientation="landscape"] .map-stage-cards {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: 1fr;
   gap: 8px;
+  overflow: hidden !important;
 }
 body.is-compact-ui[data-orientation="landscape"] .map-card-art {
-  min-height: 82px;
+  min-height: 0;
   height: 36%;
+}
+body.is-compact-ui[data-orientation="landscape"] .map-card-body {
+  padding: 7px 9px;
+  gap: 4px;
 }
 body.is-compact-ui[data-orientation="landscape"] .map-card-desc {
   display: none;
+}
+body.is-compact-ui[data-orientation="landscape"] .map-select-foot {
+  padding: 6px 10px;
+  gap: 8px;
+}
+body.is-compact-ui[data-orientation="landscape"] .map-launch-btn {
+  min-height: 36px;
+  min-width: 140px;
+  font-size: 13px !important;
+}
+
+/* ==================== 5. 手机端光影基地：整屏统一流畅滑动（解决只能滑下半屏问题） ==================== */
+body[data-input="touch"] #base-overlay,
+body.is-compact-ui #base-overlay,
+body[data-bp="mobile-portrait"] #base-overlay {
+  padding: 0 !important;
+}
+
+body[data-input="touch"] #base-overlay .base-modal.base-modal-wide,
+body.is-compact-ui #base-overlay .base-modal.base-modal-wide,
+body[data-bp="mobile-portrait"] #base-overlay .base-modal.base-modal-wide {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  clip-path: none !important;
+  border: none !important;
+  padding: max(10px, var(--safe-top)) max(12px, var(--safe-right)) max(16px, var(--safe-bottom)) max(12px, var(--safe-left)) !important;
+  gap: 10px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  touch-action: pan-x pan-y !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: contain;
+}
+
+body[data-input="touch"] #base-overlay .base-modal.base-modal-wide *,
+body.is-compact-ui #base-overlay .base-modal.base-modal-wide *,
+body[data-bp="mobile-portrait"] #base-overlay .base-modal.base-modal-wide * {
+  touch-action: pan-x pan-y;
+}
+
+body[data-input="touch"] #base-overlay .base-head,
+body.is-compact-ui #base-overlay .base-head,
+body[data-bp="mobile-portrait"] #base-overlay .base-head {
+  flex: 0 0 auto;
+  padding-bottom: 8px !important;
+  gap: 8px !important;
+}
+
+body[data-input="touch"] #base-overlay .base-head .modal-lead,
+body.is-compact-ui #base-overlay .base-head .modal-lead,
+body[data-bp="mobile-portrait"] #base-overlay .base-head .modal-lead {
+  display: none !important;
+}
+
+body[data-input="touch"] #base-overlay .base-head h2,
+body.is-compact-ui #base-overlay .base-head h2,
+body[data-bp="mobile-portrait"] #base-overlay .base-head h2 {
+  font-size: 17px !important;
+}
+
+body[data-input="touch"] #base-overlay .base-tabs,
+body.is-compact-ui #base-overlay .base-tabs,
+body[data-bp="mobile-portrait"] #base-overlay .base-tabs {
+  flex: 0 0 auto;
+  margin-top: 0 !important;
+  padding-bottom: 6px !important;
+  gap: 6px !important;
+}
+
+body[data-input="touch"] #base-overlay .base-tabs .tab-pill,
+body.is-compact-ui #base-overlay .base-tabs .tab-pill,
+body[data-bp="mobile-portrait"] #base-overlay .base-tabs .tab-pill {
+  min-height: 34px !important;
+  padding: 0 14px !important;
+  font-size: 12.5px !important;
+}
+
+body[data-input="touch"] #base-overlay .base-records-bar,
+body.is-compact-ui #base-overlay .base-records-bar,
+body[data-bp="mobile-portrait"] #base-overlay .base-records-bar {
+  flex: 0 0 auto;
+  margin-top: 0 !important;
+  padding: 6px 10px !important;
+  font-size: 11px !important;
+  gap: 6px 10px !important;
+}
+
+body[data-input="touch"] #base-panel-talents.skill-tree-panel:not([hidden]),
+body.is-compact-ui #base-panel-talents.skill-tree-panel:not([hidden]),
+body[data-bp="mobile-portrait"] #base-panel-talents.skill-tree-panel:not([hidden]),
+body[data-input="touch"] #base-panel-bestiary.bestiary-grid:not([hidden]),
+body.is-compact-ui #base-panel-bestiary.bestiary-grid:not([hidden]),
+body[data-bp="mobile-portrait"] #base-panel-bestiary.bestiary-grid:not([hidden]),
+body[data-input="touch"] #base-panel-arenas.arenas-grid:not([hidden]),
+body.is-compact-ui #base-panel-arenas.arenas-grid:not([hidden]),
+body[data-bp="mobile-portrait"] #base-panel-arenas.arenas-grid:not([hidden]) {
+  flex: 0 0 auto !important;
+  min-height: auto !important;
+  overflow: visible !important;
+  padding-right: 0 !important;
 }
