@@ -23,3 +23,21 @@
 
 ## Next Step
 - Ready for user verification (push to GitHub Pages if testing on phone via live URL).
+
+
+## 2026-12-25 卡牌系统重做 + 体验修复（已本地验证，待推送）
+
+### 卡牌系统（三线：武装 / 五行 / 支援）
+- 废弃「同品类三选一」：首轮为流派定型（4 选 3），之后每轮固定 武装 + 五行 + 支援 各一张，1/2/3 对应三条线。
+- 卡池：6 英雄 × 4 流派 × 4 张武装卡（定型 1 / 进阶 2 / 终极 1）= 96；五行 5 张（各 3 阶）；支援 6 张（补给 1 / 机制 3 / 契约 2）。删除旧公用进化 6 张、战术 18 张、救急 6 张、共鸣卡 5 张。
+- 规则：卡牌禁止写纯乘区字段（BANNED_BUILD_FIELDS，测试动态校验）；候选池唯一入口 getAvailableCards()，空线显示「本线已满」，不跨线回填；applyCardChoice 强制 maxRank；五行共鸣改为两行相生自动觉醒；生命 <35% 支援线只出「只回血不加属性」的补给。
+- 新机制钩子：bladeWide / dashCleave / trailFire / multiShot / qStance / lanceWave / hitVuln / guardReset / auraBlast；五行 wxFireBurst / wxFirePyre / woodKillBlink；支援 crystalEnergy / qBreakHeal / qBreakEnergy / qBlast。
+
+### 体验与 bug 修复
+- 风鹰瞬踢、黑犀盾反现在同样遵守「红光霸体不可打断」。
+- 切窗口 / 标签页隐藏自动暂停；HUD「重来」需二次确认。
+- Boss 结界改为以玩家当前位置为圆心（夹在战场内），不再把外圈玩家拽回地图中心。
+- timeThreat 上限由 2.15 降到 1.6；普通/困难/噩梦敌伤倍率 1.48/1.95/2.65 → 1.30/1.75/2.35；首领血量 19000/28000/40000 → 16000/23000/31000（抵消去掉乘区卡后的输出下降）。
+
+### 验证
+- `node --check` 全量通过；tests/roguelite-cards.test.cjs 重写为 13 项三线卡牌测试（含「每张卡必须真的改变构筑」「禁止写乘区字段」），tests/qiankun-system.test.cjs 同步更新，tests/bloodline-save.test.cjs 未受影响，3 个测试文件全部通过。

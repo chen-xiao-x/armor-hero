@@ -4304,13 +4304,7 @@
     if (!overlay || !active) return;
 
     const isEvo = active.source === 'evo_box';
-    const meta = active.meta || (Upgrades.CATEGORY_META && Upgrades.CATEGORY_META[active.category]) || {
-      badge: isEvo ? '光影补给箱' : '光影升级',
-      title: '光影强化 · 三选一',
-      subtitle: '择一强化招式或五行之力',
-      accent: '#facc15',
-      themeClass: 'theme-wuxing'
-    };
+    const meta = active.meta || Upgrades.LINE_META.mixed;
 
     const modalBox = overlay.querySelector('.rc-modal');
     if (modalBox) {
@@ -4319,20 +4313,20 @@
       modalBox.classList.toggle('is-evo-box', isEvo);
     }
 
-    if ($('upgrade-source-badge')) {
-      $('upgrade-source-badge').textContent = meta.badge;
-    }
-    if ($('upgrade-title')) {
-      $('upgrade-title').textContent = meta.title;
-    }
+    if ($('upgrade-source-badge')) $('upgrade-source-badge').textContent = meta.badge;
+    if ($('upgrade-title')) $('upgrade-title').textContent = meta.title;
     if ($('upgrade-subtitle')) {
-      $('upgrade-subtitle').textContent = active.reason
-        ? `${active.reason} · ${meta.subtitle}`
-        : meta.subtitle;
+      const b = state.build || {};
+      const wx = b.wuxing || {};
+      const elTxt = ['fire', 'wood', 'water', 'earth', 'metal']
+        .map(el => `${Upgrades.ELEMENTS[el].name}${wx[el] || 0}`).join(' ');
+      const activeHero = state.emperorActive ? 'emperor' : state.heroId;
+      const resTxt = (Upgrades.getAllResonanceStatuses(activeHero, b) || [])
+        .filter(r => r.active).map(r => r.name).join('、');
+      const summary = `${b.artStyleLabel ? '流派 ' + b.artStyleLabel : '流派未定型'} · 五行 ${elTxt}${resTxt ? ' · 共鸣 ' + resTxt : ''}`;
+      $('upgrade-subtitle').textContent = active.reason ? `${active.reason} · ${summary}` : summary;
     }
-    if ($('upgrade-level-badge')) {
-      $('upgrade-level-badge').textContent = `LV.${state.level}`;
-    }
+    if ($('upgrade-level-badge')) $('upgrade-level-badge').textContent = `LV.${state.level}`;
     const queueEl = $('upgrade-queue-badge');
     if (queueEl) {
       const totalWaiting = 1 + (state.pendingUpgrades ? state.pendingUpgrades.length : 0);
@@ -4346,43 +4340,46 @@
       active.choices.forEach((c, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        const stateCls =
-          c.isResonance ? ' is-resonance'
-            : c.isEvolution ? ' is-evolution'
-              : c.isLowHpRescue ? ' is-rescue'
-                : c.isRisk ? ' is-risk'
-                  : c.highlightType === 'exclusive' ? ' is-exclusive'
-                    : '';
-        btn.className = `rc-card cat-${c.category || active.category}${stateCls}`;
+        const stateCls = c.isFull ? ' is-full'
+          : c.isRisk ? ' is-risk'
+            : (c.line === 'art' && c.tier === 3) ? ' is-evolution'
+              : c.isStyleLock ? ' is-exclusive'
+                : '';
+        btn.className = `rc-card cat-${c.cssCat || c.category || 'wuxing'}${stateCls}`;
         btn.style.setProperty('--card-accent', c.color || meta.accent || '#ff944d');
         btn.dataset.index = String(idx);
-        btn.dataset.category = c.category || active.category || '';
-        btn.dataset.cardId = c.id;
-        btn.dataset.highlight = c.highlightType || 'normal';
+        btn.dataset.category = c.category || '';
+        btn.dataset.cardId = c.id || '';
         btn.setAttribute('role', 'listitem');
+        if (c.isFull) {
+          btn.disabled = true;
+          btn.setAttribute('aria-disabled', 'true');
+        }
 
-        let subLabel = '';
-        if (c.category === 'signature') subLabel = c.styleLabel || '兵器专精';
-        else if (c.category === 'signature_evo') subLabel = c.isEvolution ? '武装升阶' : (c.styleLabel || '兵器专精');
-        else if (c.category === 'wuxing') subLabel = c.isResonance ? (c.cycleLabel || '五行共鸣') : `五行 Lv.${c.nextRank || 1}`;
-        else if (c.category === 'rescue') subLabel = '紧急支援';
-        else subLabel = c.isRisk ? '过载契约' : `战技 Lv.${c.nextRank || 1}`;
+        const lineLabel = c.isFull ? '本线已满'
+          : c.line === 'art' ? (c.isStyleLock ? '武装 · 定型' : `武装 · ${c.tier === 3 ? '终极' : '进阶'}`)
+            : c.line === 'wuxing' ? `五行 · ${c.nextRank}/${c.maxRank} 阶`
+              : c.isRisk ? '支援 · 契约'
+                : c.isSupply ? '支援 · 补给'
+                  : '支援 · 机制';
 
         btn.innerHTML = `
           <div class="rc-slot-bar">
-            <span class="rc-slot-label"><span class="rc-key">${idx + 1}</span>${subLabel}</span>
-            <span class="rc-tag">${c.tag}</span>
+            <span class="rc-slot-label"><span class="rc-key">${idx + 1}</span>${lineLabel}</span>
+            <span class="rc-tag">${c.tag || ''}</span>
           </div>
           <div class="rc-title-row">
-            <span class="rc-icon" aria-hidden="true">${c.icon}</span>
+            <span class="rc-icon" aria-hidden="true">${c.icon || '✦'}</span>
             <h3 class="rc-name">${c.name}</h3>
           </div>
-          <p class="rc-effect">${c.effect}</p>
+          <p class="rc-effect">${c.effectText || c.effect || ''}</p>
+          ${c.hook ? `<p class="rc-hook">改变：${c.hook}</p>` : ''}
+          ${c.synergyHint ? `<p class="rc-synergy">${c.synergyHint}</p>` : ''}
         `;
-        if (c.synergyHint || c.sourceLabel) {
+        if (c.synergyHint) {
           btn.dataset.tipTitle = c.name;
-          btn.dataset.tipMeta = c.sourceLabel || subLabel;
-          btn.dataset.tip = c.synergyHint || c.effect;
+          btn.dataset.tipMeta = lineLabel;
+          btn.dataset.tip = c.synergyHint;
         }
         btn.addEventListener('click', () => {
           ensureAudio();
@@ -4400,19 +4397,40 @@
     if (rerollBtn) rerollBtn.disabled = left <= 0;
   }
 
+  function closeUpgradeModalToPlay() {
+    $('upgrade-overlay').hidden = true;
+    state.mode = 'playing';
+    const tz = $('touch-zone-left');
+    if (tz) tz.hidden = !document.body.classList.contains('is-touch-ui');
+    renderBuildStrip();
+    syncBgmState();
+    syncHud();
+  }
+
   function openNextUpgradeModal() {
     if (!state.pendingUpgrades || state.pendingUpgrades.length === 0) return;
     if (state.mode !== 'playing' && state.mode !== 'upgrade') return;
 
     const req = state.pendingUpgrades.shift();
     const activeHero = state.emperorActive ? 'emperor' : state.heroId;
-    const offer = Upgrades.rollEqualCategoryOffer(activeHero, state.build, state, {
-      source: req.source
-    });
+    const offer = Upgrades.rollOffer(activeHero, state.build, state, { source: req.source });
+
+    // 三条线都没有可选卡：直接折算能量，不弹空窗
+    if (offer.choices.every(c => !c || c.isFull)) {
+      const res = Upgrades.skipOffer(state.build, state, 25);
+      showToast(`本轮已无强化可取 · 必杀能量 +${res.energyGain}%`, 2.2);
+      if (state.pendingUpgrades.length > 0) {
+        openNextUpgradeModal();
+        return;
+      }
+      if (state.mode === 'upgrade') closeUpgradeModalToPlay();
+      return;
+    }
 
     state.activeUpgrade = {
       source: req.source,
       reason: req.reason || '',
+      mode: offer.mode,
       category: offer.category,
       meta: offer.meta,
       choices: offer.choices
@@ -4452,9 +4470,10 @@
       { source: state.activeUpgrade.source }
     );
     if (!res.ok) {
-      showToast('本局重抽次数已用完！', 1.8);
+      showToast(res.reason === 'no-alternative' ? '本轮已无其他候选可换！' : '本局重抽次数已用完！', 1.8);
       return;
     }
+    state.activeUpgrade.mode = res.offer.mode;
     state.activeUpgrade.category = res.offer.category;
     state.activeUpgrade.meta = res.offer.meta;
     state.activeUpgrade.choices = res.offer.choices;
@@ -4476,24 +4495,21 @@
       openNextUpgradeModal();
       return;
     }
-    $('upgrade-overlay').hidden = true;
-    state.mode = 'playing';
-    const tz = $('touch-zone-left');
-    if (tz) tz.hidden = !document.body.classList.contains('is-touch-ui');
-    renderBuildStrip();
-    syncBgmState();
-    syncHud();
+    closeUpgradeModalToPlay();
   }
 
   function chooseUpgradeCard(index) {
     if (state.mode !== 'upgrade' || !state.activeUpgrade) return;
     const activeSource = state.activeUpgrade.source;
     const card = state.activeUpgrade.choices[index];
-    if (!card) return;
+    if (!card || card.isFull) return;
 
     const activeHero = state.emperorActive ? 'emperor' : state.heroId;
     const res = Upgrades.applyCardChoice(activeHero, card, state.build, state, { source: activeSource });
-    if (!res.ok) return;
+    if (!res.ok) {
+      if (res.reason === 'maxed') showToast('该强化已满级', 1.4);
+      return;
+    }
 
     const p = state.player;
     p.invuln = Math.max(p.invuln, 0.45);
@@ -4501,23 +4517,33 @@
     spawnSparks(p.x, p.z, card.color || '#fde047', 12);
     addSolar(12);
 
-    if (res.isResonance) {
-      triggerBanner(`五行共鸣觉醒 · ${card.name}！`, 1.45);
-      showErpComm('神山老人 · 五行相生', `双行共鸣【${card.name}】已激活！${card.effect}`, 4.6, true);
-      spawnRingVfx(p.x, p.z, 6.2, card.color || '#38e8ff', 0.56);
-      sfx.evolution();
-    } else if (res.isEvolution) {
-      triggerBanner(`终极质变 · ${card.name}！`, 1.45);
-      showToast(`【终极质变】${card.name}：${card.effect}`, 3.4);
-      sfx.evolution();
-    } else if (card.category === 'signature') {
+    const effectText = card.effectText || card.effect || '';
+    if (res.isStyleLock) {
       triggerBanner(`流派定型 · ${card.styleLabel || card.name}！`, 1.35);
-      showToast(`【本命定型】${card.name}：${card.effect}`, 3.2);
+      showToast(`【本命定型】${card.name}：${effectText}`, 3.2);
       sfx.evolution();
-    } else {
-      spawnFloatText(p.x, 2.7, p.z, `${card.name}！`, res.isRescue ? 'is-heal' : 'is-crit');
-      showToast(`【${card.tag}】${card.name}：${card.effect}`, 2.8);
+    } else if (res.isArt && card.tier === 3) {
+      triggerBanner(`终极质变 · ${card.name}！`, 1.45);
+      showToast(`【终极质变】${card.name}：${effectText}`, 3.4);
+      sfx.evolution();
+    } else if (res.isSupply) {
+      spawnFloatText(p.x, 2.7, p.z, `${card.name}！`, 'is-heal');
+      showToast(`【${card.tag}】${card.name}：${effectText}`, 2.6);
       sfx.levelUp();
+    } else {
+      spawnFloatText(p.x, 2.7, p.z, `${card.name}！`, res.isRisk ? 'is-player' : 'is-crit');
+      showToast(`【${card.tag}】${card.name}：${effectText}`, 2.8);
+      sfx.levelUp();
+    }
+
+    // 两行相生 → 共鸣自动觉醒
+    if (res.activatedResonances && res.activatedResonances.length > 0) {
+      for (const r of res.activatedResonances) {
+        triggerBanner(`五行共鸣觉醒 · ${r.name}！`, 1.45);
+        showErpComm('神山老人 · 五行相生', `${r.cycleLabel}共鸣【${r.name}】已觉醒！${r.effect}`, 4.6, true);
+        spawnRingVfx(p.x, p.z, 6.2, r.color || '#38e8ff', 0.56);
+      }
+      sfx.evolution();
     }
 
     state.activeUpgrade = null;
@@ -4526,13 +4552,7 @@
       return;
     }
 
-    $('upgrade-overlay').hidden = true;
-    state.mode = 'playing';
-    const tz = $('touch-zone-left');
-    if (tz) tz.hidden = !document.body.classList.contains('is-touch-ui');
-    renderBuildStrip();
-    syncBgmState();
-    syncHud();
+    closeUpgradeModalToPlay();
     canvas.focus({ preventScroll: true });
     // If multi-level XP was banked, trigger the next level smoothly
     checkLevelUp();
@@ -5232,6 +5252,7 @@
     p.blink = null; p.leap = null; p.ramCharge = null; p.chargePunch = null; p.kickChain = null;
     p.windStacks = 0; p.windStackTimer = 0; p.ultFreezeTimer = 0;
     p.sealChainTimer = 0; p.qSealBoost = 1; p.qSealEnergyGranted = false;
+    p.qStanceTimer = 0; p.qBlastDone = false; p.dashCleaveTimer = 0; state.auraHits = 0;
     state.camFocus.x = 0; state.camFocus.z = 0; state.camFocus.softTimer = 0;
 
     studioDummy.root.visible = false;
@@ -5624,7 +5645,10 @@
         }
       }
       clearPriestTethers();
-      createBossBarrier(0, 0, 20.5, bs.glowColor || '#ff2e63');
+      // 结界以玩家当前位置为圆心（并夹在战场内），避免把外圈玩家硬拽回地图中心
+      const bcx = clamp(state.player.x, -ARENA_RADIUS + 21.5, ARENA_RADIUS - 21.5);
+      const bcz = clamp(state.player.z, -ARENA_RADIUS + 21.5, ARENA_RADIUS - 21.5);
+      createBossBarrier(bcx, bcz, 20.5, bs.glowColor || '#ff2e63');
     }
 
     const boss = spawnEnemy(kind, -Math.PI / 2);
@@ -5897,12 +5921,15 @@
       state.hitstop = Math.max(state.hitstop, 0.085);
       spawnRingVfx(e.x, e.z, 4.6, '#fbbf24', 0.45);
     }
-    if (tb.qBreakHeal > 0) {
-      state.hp = Math.min(state.maxHp, state.hp + tb.qBreakHeal);
-      spawnFloatText(p.x, 2.55, p.z, `破魔霸体 +${tb.qBreakHeal}血`, 'is-heal');
+    const b = state.build || {};
+    const breakHeal = (tb.qBreakHeal || 0) + (b.qBreakHeal || 0);
+    const breakEnergy = (tb.qBreakEnergy || 0) + (b.qBreakEnergy || 0);
+    if (breakHeal > 0) {
+      state.hp = Math.min(state.maxHp, state.hp + breakHeal);
+      spawnFloatText(p.x, 2.55, p.z, `破招 +${breakHeal}血`, 'is-heal');
     }
-    if (tb.qBreakEnergy > 0) {
-      addEnergy(tb.qBreakEnergy);
+    if (breakEnergy > 0) {
+      addEnergy(breakEnergy);
     }
   }
 
@@ -5978,6 +6005,7 @@
     if (isCounter) {
       p.invuln = Math.max(p.invuln, 0.55);
       if (!p.shieldReady) p.shieldCd = Math.max(0, p.shieldCd - 3);
+      if (b.artFlags && b.artFlags.guardReset) { p.shieldReady = true; p.shieldCd = 0; }
       heroGlow.intensity = 8.4;
       state.hitstop = Math.max(state.hitstop, 0.055);
       state.shake = Math.max(state.shake, 0.45);
@@ -6008,10 +6036,16 @@
       for (const e of enemies) {
         if (e.hp > 0 && Math.hypot(e.x - p.x, e.z - p.z) <= rad + e.radius) {
           if (e.state === 'windup') {
-            if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
-            e.state = 'recover';
-            e.stateTimer = e.isBoss ? 1.15 : 1.0;
-            spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '防反破招!', 'is-heal');
+            if (e.isBoss && e.bossWarnType === 'red') {
+              spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '红光霸体不可打断!', 'is-crit');
+              applyBossStagger(e, 8);
+            } else {
+              if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
+              e.state = 'recover';
+              e.stateTimer = e.isBoss ? 1.15 : 1.0;
+              spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '防反破招!', 'is-heal');
+              onQBreakWindup(e);
+            }
           } else if (!e.isBoss) {
             e.state = 'recover';
             e.stateTimer = Math.max(e.stateTimer, 0.75);
@@ -6081,6 +6115,19 @@
     const hid = state.heroId;
     const pTier = stats.passiveTier || 1;
     const srcKey = source || (fromUltimate ? 'skillR' : fromChain ? 'element' : 'basic');
+    if (srcKey === 'skillQ' && !fromChain) {
+      if (b.artFlags && b.artFlags.qBlast && !state.player.qBlastDone) {
+        state.player.qBlastDone = true;
+        spawnFirePillarVfx(e.x, e.z, 2.4, '#ff5d28', '#ffe066');
+        spawnRingVfx(e.x, e.z, 4.2, '#ff5d28', 0.36);
+        for (const o of enemies) {
+          if (o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.z - e.z) <= 4.2 + o.radius) {
+            damageEnemy(o, 40, 5.0, false, false, true, 'element');
+          }
+        }
+      }
+      if (b.artFlags && b.artFlags.qStance) state.player.qStanceTimer = 4.0;
+    }
     if (srcKey === 'skillQ' && !fromChain && (state.player.qSealBoost || 1) > 1) {
       dmg *= state.player.qSealBoost;
       if (b.sealTraining >= 2 && !state.player.qSealEnergyGranted) {
@@ -6253,6 +6300,18 @@
       }
       if (fieldEvents) fieldEvents.onEnemyKilled(e);
       const ex = e.x, ez = e.z, ekind = e.kind;
+      if (b.wxFirePyre && (wasBurning || e.burnTimer > 0)) {
+        const pyreRad = 3.0 * stats.area;
+        spawnRingVfx(ex, ez, pyreRad, '#ff5d28', 0.3);
+        for (const other of enemies) {
+          if (other.hp > 0 && Math.hypot(other.x - ex, other.z - ez) <= pyreRad + other.radius) {
+            damageEnemy(other, 20, 2.5, false, false, true, 'element');
+          }
+        }
+      }
+      if (b.woodKillBlink && state.heroId !== 'fengying') {
+        state.player.dashCd = Math.max(0, (state.player.dashCd || 0) - 0.45);
+      }
       // 先把模型从场景摘掉，再跑特效/存档：任何一步抛异常都不会留下僵尸怪
       scene.remove(e.rig.root);
       e.rig.dispose();
@@ -6495,7 +6554,7 @@
 
     // 纯时间轴 + 难度档位成长（彻底取消敌伤吃玩家等级，升级永远是正向变强！）
     const diff = diffCfg();
-    const timeThreat = 1 + Math.min(1.15, (state.elapsed / 150) * 1.15);
+    const timeThreat = 1 + Math.min(0.6, (state.elapsed / 150) * 0.6);
     const activeArmorDr = p.chargePunch ? 0.55 : p.ramCharge ? 0.48 : p.whirlTimer > 0 ? 0.35 : 0;
     const dr = clamp(getStats().damageReduction + activeArmorDr, 0, COMBAT_CAPS.activeArmorDrCap || 0.70);
     dmg = Math.max(1, Math.round(dmg * timeThreat * diff.enemyDmgMult * b.riskTakenMult * (1 - dr)));
@@ -6629,7 +6688,17 @@
       spawnFloatText(p.x, 2.55, p.z, '裂地重斩!', 'is-crit');
       spawnSwordWave(p.x, p.z, angle, 38 * stats.slashPower, 1.38, true, '#ffc145');
     }
-    const dmg = (isFinisher ? 27 : 17) * stats.slashPower * heroPowerMult * (dihuEmpowered ? 1.4 : 1.0);
+    let dmg = (isFinisher ? 27 : 17) * stats.slashPower * heroPowerMult * (dihuEmpowered ? 1.4 : 1.0);
+    const artFlags = b.artFlags || {};
+    const wideMult = artFlags.bladeWide ? 1.35 : 1;
+    // 武装终极【重劈】：闪避 / 瞬移 / 虎跃后 1.5 秒内的下一击变为巨幅重劈
+    if (artFlags.dashCleave && (p.dashCleaveTimer || 0) > 0) {
+      p.dashCleaveTimer = 0;
+      reach *= 1.5;
+      dmg *= 1.8;
+      spawnFloatText(p.x, 2.6, p.z, '裂空重劈!', 'is-crit');
+      spawnRingVfx(p.x, p.z, reach * 0.9, cfg.slashColor || '#ffd55e', 0.34);
+    }
 
     p.aimAngle = angle;
     p.facingSign = Math.cos(angle) >= 0 ? 1 : -1;
@@ -6687,18 +6756,31 @@
         // 第3段终结斩：扇形 3 道五行极光月牙剑气波（中间巨幅白金 + 两侧五行彩光）！
         const cLeft = EMPEROR_FIVE_SAINTS[(Math.floor(state.elapsed * 2) + 1) % 5].color;
         const cRight = EMPEROR_FIVE_SAINTS[(Math.floor(state.elapsed * 2) + 3) % 5].color;
-        spawnSwordWave(p.x, p.z, angle, dmg * 1.08, 1.62, true, '#fff4b8');
-        spawnSwordWave(p.x, p.z, angle - 0.28, dmg * 0.82, 1.32, true, cLeft);
-        spawnSwordWave(p.x, p.z, angle + 0.28, dmg * 0.82, 1.32, true, cRight);
+        spawnSwordWave(p.x, p.z, angle, dmg * 1.08, 1.62 * wideMult, true, '#fff4b8');
+        spawnSwordWave(p.x, p.z, angle - 0.28, dmg * 0.82, 1.32 * wideMult, true, cLeft);
+        spawnSwordWave(p.x, p.z, angle + 0.28, dmg * 0.82, 1.32 * wideMult, true, cRight);
+        if (artFlags.multiShot) {
+          spawnSwordWave(p.x, p.z, angle - 0.56, dmg * 0.62, 1.12 * wideMult, true, cRight);
+          spawnSwordWave(p.x, p.z, angle + 0.56, dmg * 0.62, 1.12 * wideMult, true, cLeft);
+        }
       } else {
-        spawnSwordWave(p.x, p.z, angle, dmg * 0.92, 1.42, true, '#ffe066');
+        spawnSwordWave(p.x, p.z, angle, dmg * 0.92, 1.42 * wideMult, true, '#ffe066');
+        if (artFlags.multiShot) {
+          spawnSwordWave(p.x, p.z, angle - 0.3, dmg * 0.6, 1.1 * wideMult, true, '#ffe066');
+          spawnSwordWave(p.x, p.z, angle + 0.3, dmg * 0.6, 1.1 * wideMult, true, '#ffe066');
+        }
       }
-    } else if (hid === 'heixi' && (b.evoBlade || (b.fusions && b.fusions.primary_sub && p.heixiIceBoost > 0))) {
-      // 黑犀进化 / 连携【盾反寒枪浪】：每次流星枪突刺附带三向扇形寒水枪芒!
+    } else if (hid === 'heixi' && (b.evoBlade || artFlags.lanceWave || (b.fusions && b.fusions.primary_sub && p.heixiIceBoost > 0))) {
+      // 黑犀：主武定型【流星贯枪】/ 进化 / 连携【盾反寒枪浪】——每次突刺附带三向寒水枪芒
       const waveMult = (b.fusions && b.fusions.primary_sub && p.heixiIceBoost > 0) ? 0.85 * (stats.fusionMult || 1) : 0.72;
-      [-0.3, 0, 0.3].forEach(off => spawnSwordWave(p.x, p.z, angle + off, dmg * waveMult, 1.32, true));
+      [-0.3, 0, 0.3].forEach(off => spawnSwordWave(p.x, p.z, angle + off, dmg * waveMult, 1.32 * wideMult, true));
     } else if ((b.bladeArc >= 1 && isFinisher) || b.bladeArc >= 2 || b.evoBlade) {
-      spawnSwordWave(p.x, p.z, angle, dmg * 0.72, b.evoBlade ? 1.48 : 1.0 + b.bladeArc * 0.12, b.evoBlade);
+      const baseScale = b.evoBlade ? 1.48 : 1.0 + b.bladeArc * 0.12;
+      spawnSwordWave(p.x, p.z, angle, dmg * 0.72, baseScale * wideMult, b.evoBlade);
+    }
+    // 武装进阶【拳风 / 戟风 / 盾反追击】：封印技命中后 4 秒内，每次普攻追加一道追击剑气
+    if (artFlags.qStance && (p.qStanceTimer || 0) > 0) {
+      spawnSwordWave(p.x, p.z, angle, dmg * 0.5, 1.1, false, cfg.slashColor || '#ffd55e');
     }
     if (isFinisher && b.wxFire > 0) {
       spawnBurnZone(p.x + Math.cos(angle) * 2.0, p.z + Math.sin(angle) * 2.0, 2.3 + b.wxFire * 0.6, 3.2);
@@ -6746,6 +6828,7 @@
         if (!firstHitEnemy) firstHitEnemy = e;
         const knock = hid === 'xueao' ? (isFinisher ? 9.5 : 6.0) : hid === 'dihu' && isFinisher ? -2.2 : (isFinisher ? 6.5 : 3.4);
         damageEnemy(e, dmg, knock, isFinisher || hid === 'xueao');
+        if (artFlags.hitVuln) applyEnemyVuln(e, 0.18, 2.5);
         if (hid === 'xueao') {
           // 雪獒震雷斧：每次重劈施加震裂破防 + 【感电】；第 3 段终结斧直接引爆感电连锁天雷！
           applyEnemyVuln(e, b.bladeArc >= 2 ? 0.30 : 0.20, 3.5, '震裂破防!');
@@ -6864,6 +6947,7 @@
     if (mv.len > 0.05) { p.dashDx = mv.x; p.dashDz = mv.z; }
     else { p.dashDx = Math.cos(p.aimAngle); p.dashDz = Math.sin(p.aimAngle); }
     if (Math.abs(p.dashDx) > 0.08) p.facingSign = p.dashDx >= 0 ? 1 : -1;
+    if (b.artFlags && b.artFlags.dashCleave) p.dashCleaveTimer = 1.5;
     const fullDashCd = 1.55 * cfg.dashCd * (b.woodWind >= 1 ? 0.85 : 1.0) * Math.max(0.82, (b.hasteMult || 1) * (b.riskCdMult || 1)) * (b.dashCdMult || 1) * (tb.dashCdMult || 1);
     if (p.dashMaxCharges > 1) {
       p.dashCharges = Math.max(0, p.dashCharges - 1);
@@ -7126,7 +7210,7 @@
       p.boomCd = (b.boomRank >= 1 ? 2.8 : 3.5) * cdFactor;
       p.pose = 'bow'; p.poseTimer = 0.42;
       heroGlow.intensity = 6.0;
-      const bolts = b.boomRank >= 2 ? 8 : b.boomRank >= 1 ? 6 : 5;
+      const bolts = (b.boomRank >= 2 ? 8 : b.boomRank >= 1 ? 6 : 5) + ((b.artFlags && b.artFlags.multiShot) ? 2 : 0);
       for (let i = 0; i < bolts; i++) {
         const off = (i - (bolts - 1) / 2) * 0.14;
         spawnWindBlade(p.x, p.z, angle + off, 24 + b.boomRank * 8, b.resWoodFire);
@@ -7273,6 +7357,10 @@
     } else {
       launchBoomerang(p.x, p.z, angle, 1, false);
     }
+    if (b.artFlags && b.artFlags.multiShot) {
+      launchBoomerang(p.x, p.z, angle - 0.52, 1, false);
+      launchBoomerang(p.x, p.z, angle + 0.52, -1, false);
+    }
     spawnRingVfx(p.x, p.z, 1.5, '#ff7d26', 0.25);
     sfx.boomerangThrow();
   }
@@ -7328,13 +7416,18 @@
           if (e.hp <= 0) continue;
           if (Math.hypot(e.x - target.x, e.z - target.z) <= spinR + e.radius) {
             if (e.state === 'windup') {
-              if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
-              e.state = 'recover'; e.stateTimer = e.isBoss ? 1.15 : 0.95;
-              spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '风鹰破招!', 'is-heal');
-              onQBreakWindup(e);
-              if (b.punchRank >= 2) {
-                state.hp = Math.min(state.maxHp, state.hp + 12);
-                spawnFloatText(p.x, 2.3, p.z, '+12 铠甲', 'is-heal');
+              if (e.isBoss && e.bossWarnType === 'red') {
+                spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '红光霸体不可打断!', 'is-crit');
+                applyBossStagger(e, 8);
+              } else {
+                if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
+                e.state = 'recover'; e.stateTimer = e.isBoss ? 1.15 : 0.95;
+                spawnFloatText(e.x, e.rig.baseHeight + 0.5, e.z, '风鹰破招!', 'is-heal');
+                onQBreakWindup(e);
+                if (b.punchRank >= 2) {
+                  state.hp = Math.min(state.maxHp, state.hp + 12);
+                  spawnFloatText(p.x, 2.3, p.z, '+12 铠甲', 'is-heal');
+                }
               }
             }
             e.slowTimer = 1.5;
@@ -7446,6 +7539,7 @@
     p.aimAngle = angle;
     p.facingSign = dx >= 0 ? 1 : -1;
     p.qSealBoost = b.sealTraining > 0 && p.sealChainTimer > 0 ? (b.sealTraining >= 3 ? 1.5 : 1.25) : 1;
+    p.qBlastDone = false;
     p.qSealEnergyGranted = false;
     if (p.qSealBoost > 1) p.sealChainTimer = 0;
 
@@ -7461,7 +7555,7 @@
     if (state.heroId === 'fengying') {
       // 风鹰侠 Q：原作封印技「风鹰腿」——3~5 段极速折返穿梭踢击（锚定战区中心防镜头猛甩！）
       p.punchCd = (b.punchRank >= 1 ? 4.2 : 5.2) * cdFactor;
-      const steps = b.punchRank >= 2 ? 5 : b.punchRank >= 1 ? 4 : 3;
+      const steps = b.punchRank >= 3 ? 6 : b.punchRank >= 2 ? 5 : b.punchRank >= 1 ? 4 : 3;
       p.kickChain = { stepsLeft: steps, timer: 0, visited: new Set(), camX: p.x, camZ: p.z };
       executeFengyingKickStep();
       return;
@@ -8051,7 +8145,14 @@
   });
 
   window.addEventListener('keyup', e => keys.delete(e.code));
-  window.addEventListener('blur', () => { keys.clear(); mouse.down = false; });
+  window.addEventListener('blur', () => {
+    keys.clear();
+    mouse.down = false;
+    if (state.mode === 'playing') openPauseModal();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && state.mode === 'playing') openPauseModal();
+  });
 
   canvas.addEventListener('pointermove', e => {
     const rect = canvas.getBoundingClientRect();
@@ -8186,6 +8287,7 @@
     p.flashTimer = Math.max(0, p.flashTimer - rawDt);
     p.ultFreezeTimer = Math.max(0, (p.ultFreezeTimer || 0) - rawDt);
     p.sealChainTimer = Math.max(0, (p.sealChainTimer || 0) - dt);
+    p.qStanceTimer = Math.max(0, (p.qStanceTimer || 0) - dt);
     if (p.windStackTimer > 0) {
       p.windStackTimer -= dt;
       if (p.windStackTimer <= 0) p.windStacks = 0;
@@ -8541,7 +8643,7 @@
       state.bowTimer -= dt;
       if (state.bowTimer <= 0) {
         state.bowTimer = Math.max(1.15, 2.35 - b.bowRank * 0.35);
-        const count = 1 + b.bowRank;
+        const count = 1 + b.bowRank + ((b.artFlags && b.artFlags.multiShot) ? 2 : 0);
         const alive = enemies.filter(e => e.hp > 0);
         if (alive.length > 0) {
           const primary = alive[0];
@@ -8574,6 +8676,7 @@
         } else {
           launchBoomerang(p.x, p.z, angle, 1, false, true);
         }
+        if (b.artFlags && b.artFlags.multiShot) launchBoomerang(p.x, p.z, angle, 1, false, true);
         sfx.boomerangThrow();
       }
     }
@@ -8588,6 +8691,20 @@
           if (e.hp > 0 && Math.hypot(e.x - p.x, e.z - p.z) <= auraR + e.radius) {
             damageEnemy(e, 7 + b.auraRank * 4, 0.5, false, false, false, 'passive');
             if (b.auraRank >= 2) e.slowTimer = 0.6;
+            if (b.artFlags && b.artFlags.hitVuln) applyEnemyVuln(e, 0.18, 2.5);
+            if (b.artFlags && b.artFlags.auraBlast) {
+              state.auraHits = (state.auraHits || 0) + 1;
+              if (state.auraHits >= 4) {
+                state.auraHits = 0;
+                spawnRingVfx(e.x, e.z, 3.2, heroCfg().glowColor || '#45c8ff', 0.32);
+                spawnFirePillarVfx(e.x, e.z, 1.9, heroCfg().glowColor || '#45c8ff', '#ffffff');
+                for (const o of enemies) {
+                  if (o.hp > 0 && Math.hypot(o.x - e.x, o.z - e.z) <= 3.2 + o.radius) {
+                    damageEnemy(o, 34, 3.0, false, false, true, 'element');
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -8976,6 +9093,14 @@
         }
       }
       if (bz.life <= 0) {
+        if (b && b.wxFireBurst) {
+          spawnRingVfx(bz.x, bz.z, bz.radius * 1.25, '#ff5d28', 0.3);
+          for (const e of enemies) {
+            if (e.hp > 0 && Math.hypot(e.x - bz.x, e.z - bz.z) <= bz.radius * 1.25 + e.radius) {
+              damageEnemy(e, 26, 3.0, false, false, true, 'element');
+            }
+          }
+        }
         scene.remove(bz.mesh); bz.geo.dispose(); bz.mat.dispose(); burnZones.splice(i, 1);
       }
     }
@@ -9226,6 +9351,7 @@
       if (d < 0.85) {
         state.xp += c.xp * bonuses.xpMult * b.riskXpMult * eclipseXpMult;
         addEnergy(c.energy);
+        if (b.crystalEnergy) addEnergy(1.5);
         state.crystalStreak = Math.min(14, state.crystalStreak + 1);
         state.crystalStreakTimer = 0.9;
         sfx.crystal(state.crystalStreak);
@@ -10251,6 +10377,13 @@
             continue;
           }
         }
+        if (b && b.artFlags && b.artFlags.trailFire && !bm.studioPreview) {
+          bm.trailTick = (bm.trailTick || 0) - dt;
+          if (bm.trailTick <= 0) {
+            bm.trailTick = 0.16;
+            spawnBurnZone(bm.x, bm.z, 1.6, 2.4);
+          }
+        }
         bm.group.position.set(bm.x, 0.92, bm.z);
         if (bm.chainOuter && bm.chainCore) {
           const sx = bm.studioPreview ? 0 : state.player.x;
@@ -10814,7 +10947,16 @@
   });
   $('btn-control-mode').addEventListener('click', () => setControlMode(state.controlMode === 'auto' ? 'manual' : 'auto'));
   $('btn-studio').addEventListener('click', () => { if (state.mode === 'studio') resetRun('playing'); else enterStudio(); });
-  $('btn-restart').addEventListener('click', () => resetRun('playing'));
+  let restartArmedUntil = 0;
+  $('btn-restart').addEventListener('click', () => {
+    if (state.mode === 'playing' && performance.now() > restartArmedUntil) {
+      restartArmedUntil = performance.now() + 3000;
+      showToast('再点一次「重来」确认放弃本局', 2.6);
+      return;
+    }
+    restartArmedUntil = 0;
+    resetRun('playing');
+  });
 
   const togglePauseAction = () => {
     if (state.mode === 'playing') openPauseModal();

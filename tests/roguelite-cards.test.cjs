@@ -32,6 +32,7 @@ const U = sb.YanlongUpgrades;
 const B = sb.LightShadowBase;
 const C = sb.ArmorCombat;
 const R = sb.ArmorRoster;
+const HEROES = ['yanlong', 'fengying', 'heixi', 'dihu', 'xueao', 'emperor'];
 
 let passed = 0;
 function test(name, fn) {
@@ -40,188 +41,261 @@ function test(name, fn) {
   console.log(`  [PASS] ${name}`);
 }
 
-console.log('Running Module 1 (Plan A): Equal-Value Same-Category Roguelite Card System tests...');
+function healthyState() {
+  return { hp: 110, maxHp: 110, energy: 30, maxEnergy: 150 };
+}
 
-test('Every card strictly obeys 1 tag + 4-char name + <=18-char plain effect', () => {
-  assert.ok(U.CATALOG.length >= 65, 'Catalog should contain expanded canon signature/evo/wuxing/tactical/rescue pool');
-  for (const c of U.CATALOG) {
-    assert.ok(c.tag && [...c.tag].length >= 2 && [...c.tag].length <= 5, `${c.id} tag valid`);
-    assert.equal([...c.name].length, 4, `${c.id} name "${c.name}" must be 4 chars`);
-    assert.ok([...c.effect].length > 0 && [...c.effect].length <= 18, `${c.id} effect "${c.effect}" must be <=18 chars`);
-    assert.ok(!/undefined|NaN/.test(c.tag + c.name + c.effect), `${c.id} has no invalid text`);
-  }
-});
+function snapshotFields(build, fields) {
+  const snap = {};
+  for (const f of fields) snap[f] = build[f];
+  return snap;
+}
 
-test('Anti-repeat memory prevents identical consecutive offers and new combat hooks wire cleanly', () => {
-  const build = U.createEmptyBuild();
-  const state = { hp: 110, maxHp: 110, energy: 30, maxEnergy: 100 };
-  const offerA = U.rollEqualCategoryOffer('yanlong', build, state, { source: 'level', forceCategory: 'tactical', rng: () => 0.1 });
-  const idsA = new Set(offerA.choices.map(c => c.id));
-  const offerB = U.rollEqualCategoryOffer('yanlong', build, state, { source: 'level', forceCategory: 'tactical', rng: () => 0.1 });
-  const overlap = offerB.choices.filter(c => idsA.has(c.id));
-  assert.equal(overlap.length, 0, 'Consecutive tactical offers should not repeat recently offered cards');
+console.log('Running Tri-Line (武装 / 五行 / 支援) roguelite card system tests...');
 
-  U.applyCardChoice('yanlong', 'evo_taiji_seal', build, state, { source: 'evo_box' });
-  U.applyCardChoice('yanlong', 'evo_zen_flash', build, state, { source: 'evo_box' });
-  U.applyCardChoice('yanlong', 'core_water_blood', build, state, { source: 'level' });
-  U.applyCardChoice('yanlong', 'core_earth_blood', build, state, { source: 'level' });
-  U.applyCardChoice('yanlong', 'tac_quiet_breath', build, state, { source: 'level' });
-  assert.ok(build.killCdRefund > 0 && build.killEnergy > 0 && build.critMultBonus > 0);
-  assert.ok(build.dashNova > 0 && build.comboFury > 0 && build.thornsBlast > 0 && build.lowHpFury > 0 && build.killHeal > 0);
-});
-
-test('Evo Box (1st pick) offers 3 equal-value mutually-exclusive hero signature styles across all 6 heroes', () => {
-  const heroes = ['yanlong', 'fengying', 'heixi', 'dihu', 'xueao', 'emperor'];
-  for (const hid of heroes) {
-    const styles = U.getHeroSignatureStyles(hid);
-    assert.equal(styles.length, 4, `${hid} has 4 signature styles so reroll guarantees fresh style`);
-
-    const build = U.createEmptyBuild();
-    const offer = U.rollEqualCategoryOffer(hid, build, { hp: 100, maxHp: 100 }, { source: 'evo_box', rng: () => 0.1 });
-    assert.equal(offer.category, 'signature');
-    assert.equal(offer.meta.themeClass, 'theme-signature');
-    assert.equal(offer.choices.length, 3);
-    const ids = new Set(offer.choices.map(c => c.id));
-    assert.equal(ids.size, 3, `${hid} 3 signature choices are unique`);
-    for (const c of offer.choices) {
-      assert.equal(c.category, 'signature');
-      assert.equal(c.heroId, hid, `${hid} signature card belongs strictly to hero`);
-      assert.match(c.synergyHint, /互斥流派/);
+test('卡池结构：6 英雄 × 4 流派 × 4 张武装卡 + 5 张五行卡 + 6 张支援卡，无共鸣卡', () => {
+  assert.equal(U.ART_CARDS.length, 96);
+  assert.equal(U.WUXING_CARDS.length, 5);
+  assert.equal(U.SUPPORT_CARDS.length, 6);
+  assert.equal(U.CATALOG.length, 107);
+  for (const hid of HEROES) {
+    const styles = U.ART_STYLES[hid];
+    assert.equal(styles.length, 4, `${hid} 4 流派`);
+    for (const st of styles) {
+      assert.equal(st.cards.length, 4, `${hid}/${st.key} 4 张`);
+      assert.equal(st.cards.map(c => c.tier).join(','), '1,2,2,3', `${hid}/${st.key} 阶序 1/2/2/3`);
     }
   }
+  assert.equal(U.CATALOG.filter(c => c.isResonance).length, 0, '共鸣不再是卡');
+  assert.equal(U.CATALOG.filter(c => c.category === 'signature_evo').length, 0, '旧公用进化已删除');
+  assert.equal(U.CATALOG.filter(c => c.category === 'rescue').length, 0, '旧救急池已删除');
 });
 
-test('Evo Box transitions from Signature Style Lock -> Signature Super-Evolution on subsequent opens', () => {
-  const build = U.createEmptyBuild();
-  const state = { hp: 110, maxHp: 110, energy: 40, maxEnergy: 100 };
-
-  const offer1 = U.rollEqualCategoryOffer('yanlong', build, state, { source: 'evo_box', rng: () => 0.1 });
-  assert.equal(offer1.category, 'signature');
-  const res1 = U.applyCardChoice('yanlong', offer1.choices[0], build, state, { source: 'evo_box' });
-  assert.equal(res1.ok, true);
-  assert.ok(build.signatureStyle, '1st Evo Box locks signatureStyle');
-  assert.equal(build.levelPickCount, 0, 'Evo Box pick does not disturb normal level-up alternation');
-
-  const offer2 = U.rollEqualCategoryOffer('yanlong', build, state, { source: 'evo_box', rng: () => 0.2 });
-  assert.equal(offer2.category, 'signature_evo');
-  assert.equal(offer2.choices.length, 3);
-  assert.ok(offer2.choices.every(c => c.category === 'signature_evo' && c.isEvolution), 'All 3 cards are equal-value super evolutions');
-
-  const res2 = U.applyCardChoice('yanlong', offer2.choices[0], build, state, { source: 'evo_box' });
-  assert.equal(res2.isEvolution, true);
-  assert.equal(build.signatureEvoCount, 1);
-});
-
-test('Normal level-ups alternate strictly between WuXing and Tactical equal-value pools; low HP (<55%) switches to Rescue 3-choice', () => {
-  const build = U.createEmptyBuild();
-  const healthy = { hp: 110, maxHp: 110, energy: 30, maxEnergy: 100 };
-
-  // Level-up #1 -> wuxing
-  const lv1 = U.rollEqualCategoryOffer('yanlong', build, healthy, { source: 'level', rng: () => 0.2 });
-  assert.equal(lv1.category, 'wuxing');
-  assert.equal(lv1.choices.length, 3);
-  assert.ok(lv1.choices.every(c => c.category === 'wuxing'));
-  U.applyCardChoice('yanlong', lv1.choices[0], build, healthy, { source: 'level' });
-  assert.equal(build.levelPickCount, 1);
-
-  // Level-up #2 -> tactical (mix of Risk Contracts & Tactical Support)
-  const lv2 = U.rollEqualCategoryOffer('yanlong', build, healthy, { source: 'level', rng: () => 0.2 });
-  assert.equal(lv2.category, 'tactical');
-  assert.equal(lv2.choices.length, 3);
-  assert.ok(lv2.choices.every(c => c.category === 'tactical'));
-  assert.ok(lv2.choices.some(c => c.isRisk), 'Tactical pool presents Risk Contracts alongside Support');
-  assert.ok(lv2.choices.some(c => !c.isRisk), 'Tactical pool includes zero-downside Tactical Support');
-  U.applyCardChoice('yanlong', lv2.choices[0], build, healthy, { source: 'level' });
-  assert.equal(build.levelPickCount, 2);
-
-  // Level-up #3 at low HP (<55%) -> rescue 3-choice!
-  const injured = { hp: 40, maxHp: 110, energy: 10, maxEnergy: 100 };
-  const lvRescue = U.rollEqualCategoryOffer('yanlong', build, injured, { source: 'level', rng: () => 0.2 });
-  assert.equal(lvRescue.category, 'rescue');
-  assert.equal(lvRescue.choices.length, 3);
-  assert.ok(lvRescue.choices.every(c => c.isRescue && c.isLowHpRescue), 'All 3 rescue cards are equal-value survival options');
-
-  const hpBefore = injured.hp;
-  U.applyCardChoice('yanlong', lvRescue.choices[0], build, injured, { source: 'level' });
-  assert.ok(injured.hp > hpBefore + 25, 'Rescue card substantially restores HP');
-});
-
-test('WuXing pool highlights & activates all 5 dual-element resonances in game.js', () => {
-  const pairs = [
-    { hero: 'yanlong',  coreId: 'core_wood',  resId: 'res_wood_fire',   flag: 'resWoodFire',   a: 'woodWind',     b: 'wxFire' },
-    { hero: 'yanlong',  coreId: 'core_earth', resId: 'res_fire_earth',  flag: 'resFireEarth',  a: 'wxFire',       b: 'earthQuake' },
-    { hero: 'dihu',     coreId: 'core_metal', resId: 'res_earth_metal', flag: 'resEarthMetal', a: 'earthQuake',   b: 'metalThunder' },
-    { hero: 'xueao',    coreId: 'core_water', resId: 'res_metal_water', flag: 'resMetalWater', a: 'metalThunder', b: 'waterShield' },
-    { hero: 'heixi',    coreId: 'core_wood',  resId: 'res_water_wood',  flag: 'resWaterWood',  a: 'waterShield',  b: 'woodWind' }
-  ];
-
-  for (const p of pairs) {
-    const build = U.createEmptyBuild();
-    const state = { hp: 110, maxHp: 110 };
-    U.applyCardChoice(p.hero, p.coreId, build, state, { source: 'evo_box' });
-
-    const ready = U.getReadyResonances(p.hero, build);
-    assert.ok(ready.some(r => r.id === p.resId), `${p.resId} should be ready after ${p.coreId} on ${p.hero}`);
-
-    const offer = U.rollEqualCategoryOffer(p.hero, build, state, { source: 'level', forceCategory: 'wuxing', rng: () => 0.1 });
-    const resCard = offer.choices.find(c => c.id === p.resId);
-    assert.ok(resCard, `WuXing offer surfaces ready resonance ${p.resId}`);
-    assert.equal(resCard.isResonance, true);
-    assert.equal(resCard.highlightType, 'resonance');
-
-    const applied = U.applyCardChoice(p.hero, resCard, build, state, { source: 'level' });
-    assert.equal(applied.isResonance, true);
-    assert.equal(build[p.flag], true, `Flag ${p.flag} activated`);
-    assert.ok(build[p.a] >= 1 && build[p.b] >= 1, `Both underlying elements ${p.a}/${p.b} enabled`);
+test('卡面规范：名称 2-4 字、效果文案非空、每张卡都标注 hook', () => {
+  for (const c of U.CATALOG) {
+    assert.ok(c.id && c.name && c.tag && c.icon && c.color, `${c.id} 基础字段齐全`);
+    const nameLen = [...c.name].length;
+    assert.ok(nameLen >= 2 && nameLen <= 4, `${c.id} 名称「${c.name}」2-4 字`);
+    const effect = Array.isArray(c.ranks) ? c.ranks.join('') : c.effect;
+    assert.ok(effect && effect.length > 0 && !/undefined|NaN/.test(effect), `${c.id} 效果文案有效`);
+    assert.ok(c.hook && c.hook.length > 0, `${c.id} 标注了 hook`);
   }
 });
 
-test('Each run grants exactly 2 rerolls; reroll preserves category & guarantees fresh signature style', () => {
-  const build = U.createEmptyBuild();
-  const state = { hp: 110, maxHp: 110 };
-  assert.equal(build.rerollsLeft, 2);
-
-  const offer1 = U.rollEqualCategoryOffer('yanlong', build, state, { source: 'evo_box', rng: () => 0.1 });
-  const ids1 = new Set(offer1.choices.map(c => c.id));
-  const r1 = U.rerollOffer('yanlong', build, state, offer1, { source: 'evo_box', rng: () => 0.1 });
-  assert.equal(r1.ok, true);
-  assert.equal(r1.rerollsLeft, 1);
-  assert.equal(r1.offer.category, 'signature');
-  assert.equal(r1.offer.choices.length, 3);
-  const newOnes = r1.offer.choices.filter(c => !ids1.has(c.id));
-  assert.ok(newOnes.length >= 1, 'Reroll surfaces the 4th unseen hero signature style');
-
-  const r2 = U.rerollOffer('yanlong', build, state, r1.offer, { source: 'evo_box', rng: () => 0.5 });
-  assert.equal(r2.ok, true);
-  assert.equal(r2.rerollsLeft, 0);
-
-  const r3 = U.rerollOffer('yanlong', build, state, r2.offer, { source: 'evo_box', rng: () => 0.5 });
-  assert.equal(r3.ok, false, '3rd reroll must be rejected');
-  assert.equal(r3.rerollsLeft, 0);
+test('每张卡都必须真的改变构筑（杜绝“卡面是假的”）', () => {
+  for (const c of U.CATALOG) {
+    const build = U.createEmptyBuild();
+    const state = healthyState();
+    U.ensureWuxing(build, c.heroId || 'yanlong');
+    const before = JSON.stringify(build);
+    const res = U.applyCardChoice(c.heroId || 'yanlong', c, build, state, { source: 'level' });
+    assert.equal(res.ok, true, `${c.id} 可应用`);
+    const after = JSON.stringify(build);
+    const stateChanged = !!(c.isSupply || c.id === 'sup_burn');
+    assert.ok(after !== before || stateChanged, `${c.id} 必须改变构筑或状态`);
+  }
 });
 
-test('Full 7-upgrade run simulation (3 Evo Boxes + 4 Level-ups) across all 6 heroes produces clean stats & Emperor readiness', () => {
-  const tb = B.getTalentBonuses(B.loadSave(), 'yanlong');
-  const schedule = ['evo_box', 'level', 'level', 'evo_box', 'level', 'level', 'evo_box'];
-  for (const hid of ['yanlong', 'fengying', 'heixi', 'dihu', 'xueao', 'emperor']) {
+test('卡牌禁止写入纯乘区字段（BANNED_BUILD_FIELDS 动态校验）', () => {
+  for (const c of U.CATALOG) {
     const build = U.createEmptyBuild();
-    const state = { hp: 110, maxHp: 110, energy: 35, maxEnergy: 100 };
-    for (let i = 0; i < schedule.length; i++) {
-      const src = schedule[i];
-      const offer = U.rollEqualCategoryOffer(hid, build, state, { source: src, rng: () => 0.15 });
-      assert.equal(offer.choices.length, 3);
-      const res = U.applyCardChoice(hid, offer.choices[0], build, state, { source: src });
+    const state = healthyState();
+    U.ensureWuxing(build, c.heroId || 'yanlong');
+    const before = snapshotFields(build, U.BANNED_BUILD_FIELDS);
+    const maxHpBefore = state.maxHp;
+    U.applyCardChoice(c.heroId || 'yanlong', c, build, state, { source: 'level' });
+    for (const f of U.BANNED_BUILD_FIELDS) {
+      assert.equal(build[f], before[f], `${c.id} 不得改动乘区字段 ${f}`);
+    }
+    assert.ok(state.maxHp >= maxHpBefore, `${c.id} 不得降低生命上限`);
+  }
+});
+
+test('首次发牌是流派定型（4 选 3），定型后每轮固定三条线各一张', () => {
+  for (const hid of HEROES) {
+    const build = U.createEmptyBuild();
+    const state = healthyState();
+    const first = U.rollOffer(hid, build, state, { rng: () => 0.2 });
+    assert.equal(first.mode, 'style');
+    assert.equal(first.choices.length, 3);
+    assert.ok(first.choices.every(c => c.line === 'art' && c.tier === 1 && c.isStyleLock));
+    assert.equal(new Set(first.choices.map(c => c.id)).size, 3, '三张定型卡互不相同');
+    assert.ok(first.choices.every(c => c.icon && c.color && c.styleLabel), '定型卡带图标/颜色/流派名');
+
+    const lock = U.applyCardChoice(hid, first.choices[0], build, state, { source: 'evo_box' });
+    assert.equal(lock.ok, true);
+    assert.equal(lock.isStyleLock, true);
+    assert.ok(build.artStyle && build.artStyleLabel);
+
+    const second = U.rollOffer(hid, build, state, { rng: () => 0.2 });
+    assert.equal(second.mode, 'mixed');
+    assert.equal(second.choices.length, 3);
+    assert.equal(second.choices.map(c => c.line).join(','), 'art,wuxing,support');
+    assert.ok(second.choices.every(c => !c.isFull), '三条线此时都有候选');
+    assert.ok(second.choices.every(c => c.effectText && c.effectText.length > 0), '每张卡都有当前阶文案');
+  }
+});
+
+test('武装线只出已锁定流派，并按 进阶×2 → 终极 的顺序推进', () => {
+  for (const hid of HEROES) {
+    const build = U.createEmptyBuild();
+    const state = healthyState();
+    const style = U.ART_STYLES[hid][0];
+    U.applyCardChoice(hid, style.cards[0], build, state, { source: 'evo_box' });
+
+    const tier2 = U.getAvailableCards('art', hid, build, state);
+    assert.equal(tier2.length, 2);
+    assert.ok(tier2.every(c => c.tier === 2 && c.styleKey === style.key));
+
+    U.applyCardChoice(hid, tier2[0], build, state, { source: 'level' });
+    const tier2b = U.getAvailableCards('art', hid, build, state);
+    assert.equal(tier2b.length, 1);
+    assert.equal(tier2b[0].id, tier2[1].id, '另一张进阶卡仍可被重抽换出');
+
+    U.applyCardChoice(hid, tier2b[0], build, state, { source: 'level' });
+    const tier3 = U.getAvailableCards('art', hid, build, state);
+    assert.equal(tier3.length, 1);
+    assert.equal(tier3[0].tier, 3);
+
+    U.applyCardChoice(hid, tier3[0], build, state, { source: 'level' });
+    assert.equal(U.getAvailableCards('art', hid, build, state).length, 0, '流派满阶后武装线为空');
+    const offer = U.rollOffer(hid, build, state, { rng: () => 0.4 });
+    assert.equal(offer.choices[0].isFull, true, '空线显示「本线已满」占位');
+    const fullPick = U.applyCardChoice(hid, offer.choices[0], build, state, { source: 'level' });
+    assert.equal(fullPick.ok, false, '占位卡不可选');
+  }
+});
+
+test('五行：本命元素自带一阶，两行相生自动觉醒共鸣（5 个共鸣全部可达）', () => {
+  const pairs = [
+    { hero: 'yanlong', el: 'wood', flag: 'resWoodFire', resId: 'res_wood_fire' },
+    { hero: 'yanlong', el: 'earth', flag: 'resFireEarth', resId: 'res_fire_earth' },
+    { hero: 'dihu', el: 'metal', flag: 'resEarthMetal', resId: 'res_earth_metal' },
+    { hero: 'xueao', el: 'water', flag: 'resMetalWater', resId: 'res_metal_water' },
+    { hero: 'heixi', el: 'wood', flag: 'resWaterWood', resId: 'res_water_wood' }
+  ];
+  for (const p of pairs) {
+    const build = U.createEmptyBuild();
+    const state = healthyState();
+    U.ensureWuxing(build, p.hero);
+    assert.equal(build.wuxing[U.HERO_INNATE_ELEMENT[p.hero]], 1, '本命元素一阶');
+    const res = U.applyCardChoice(p.hero, `wx_${p.el}`, build, state, { source: 'level' });
+    assert.equal(res.ok, true);
+    assert.equal(build[p.flag], true, `${p.resId} 自动觉醒`);
+    assert.ok(res.activatedResonances.some(r => r.id === p.resId), '返回觉醒列表供 UI 提示');
+  }
+  const emp = U.createEmptyBuild();
+  U.ensureWuxing(emp, 'emperor');
+  const activated = U.syncResonances(emp, 'emperor');
+  assert.equal(activated.length, 5, '帝皇五行合一：五个共鸣开局全部觉醒');
+});
+
+test('五行卡 3 阶且满阶后不再出现；满级卡无法被应用', () => {
+  const build = U.createEmptyBuild();
+  const state = healthyState();
+  for (let i = 1; i <= 3; i++) {
+    const r = U.applyCardChoice('yanlong', 'wx_fire', build, state, { source: 'level' });
+    assert.equal(r.ok, true);
+    assert.equal(r.newRank, i);
+  }
+  assert.equal(U.getAvailableCards('wuxing', 'yanlong', build, state).some(c => c.id === 'wx_fire'), false);
+  const over = U.applyCardChoice('yanlong', 'wx_fire', build, state, { source: 'level' });
+  assert.equal(over.ok, false);
+  assert.equal(over.reason, 'maxed');
+  assert.equal(build.wxFire, 3);
+  assert.equal(build.wxFireBurst, true);
+  assert.equal(build.wxFirePyre, true);
+});
+
+test('支援线：低血量只出补给，补给只回血不加属性；契约代价写入可见字段', () => {
+  const build = U.createEmptyBuild();
+  const hurt = { hp: 30, maxHp: 110, energy: 20, maxEnergy: 150 };
+  const lowPool = U.getAvailableCards('support', 'yanlong', build, hurt);
+  assert.equal(lowPool.length, 1);
+  assert.equal(lowPool[0].id, 'sup_supply');
+
+  const res = U.applyCardChoice('yanlong', 'sup_supply', build, hurt, { source: 'level' });
+  assert.equal(res.ok, true);
+  assert.equal(res.isSupply, true);
+  assert.equal(hurt.hp, 30 + Math.round(110 * 0.4));
+  assert.equal(Object.keys(build.artFlags).length, 0, '补给不加任何机制');
+  assert.equal(build.killHeal + build.killEnergy + build.killCdRefund + build.dashNova + build.magnetBonus, 0, '补给不加属性');
+  assert.equal(build.totalPicks, 1);
+
+  const healthy = healthyState();
+  const okPool = U.getAvailableCards('support', 'yanlong', build, healthy);
+  assert.equal(okPool.some(c => c.isSupply), false, '健康时不提供补给');
+
+  const war = U.applyCardChoice('yanlong', 'sup_war', build, healthy, { source: 'level' });
+  assert.equal(war.isRisk, true);
+  assert.ok(build.riskEnemySpeedMult > 1, '契约代价写入敌速倍率');
+  assert.ok(build.killEnergy > 0 && build.killCdRefund > 0);
+
+  const burn = U.applyCardChoice('yanlong', 'sup_burn', build, healthy, { source: 'level' });
+  assert.equal(burn.ok, true);
+  assert.equal(healthy.maxEnergy, Math.round(150 * 0.7));
+  assert.equal(build.artFlags.qBlast, true);
+});
+
+test('重抽：每局 2 次、无替代候选时不消耗、三条线各自在本线内换', () => {
+  const build = U.createEmptyBuild();
+  const state = healthyState();
+  const offer = U.rollOffer('yanlong', build, state, { rng: () => 0.1 });
+  const ids = offer.choices.map(c => c.id);
+  const r1 = U.rerollOffer('yanlong', build, state, offer, { rng: () => 0.1 });
+  assert.equal(r1.ok, true);
+  assert.equal(build.rerollsLeft, 1);
+  assert.equal(r1.offer.mode, 'style');
+  assert.ok(r1.offer.choices.some(c => !ids.includes(c.id)), '重抽换出第 4 个流派');
+
+  const r2 = U.rerollOffer('yanlong', build, state, r1.offer, { rng: () => 0.5 });
+  assert.equal(r2.ok, true);
+  assert.equal(build.rerollsLeft, 0);
+  const r3 = U.rerollOffer('yanlong', build, state, r2.offer, { rng: () => 0.5 });
+  assert.equal(r3.ok, false);
+  assert.equal(r3.reason, 'no-rerolls');
+});
+
+test('跳过按能量上限百分比结算，不会因上限 150 而倒扣', () => {
+  const build = U.createEmptyBuild();
+  const state = { hp: 110, maxHp: 110, energy: 120, maxEnergy: 150 };
+  const res = U.skipOffer(build, state, 25);
+  assert.equal(res.ok, true);
+  assert.equal(res.energyAdded, 38);
+  assert.equal(state.energy, 150, '封顶在 maxEnergy');
+});
+
+test('整局 7 选模拟（6 英雄）产出干净数值', () => {
+  const tb = B.getTalentBonuses(B.loadSave(), 'yanlong');
+  for (const hid of HEROES) {
+    const build = U.createEmptyBuild();
+    const state = healthyState();
+    for (let i = 0; i < 7; i++) {
+      const src = i % 2 === 0 ? 'evo_box' : 'level';
+      const offer = U.rollOffer(hid, build, state, { source: src, rng: () => 0.15 + i * 0.1 });
+      const pick = offer.choices.find(c => !c.isFull);
+      assert.ok(pick, `${hid} 第 ${i + 1} 轮有可选卡`);
+      const res = U.applyCardChoice(hid, pick, build, state, { source: src });
       assert.equal(res.ok, true);
     }
     assert.equal(build.totalPicks, 7);
-    assert.ok(build.signatureStyle, `${hid} locked signature style`);
-    assert.ok(build.signatureEvoCount >= 1, `${hid} unlocked super evolution`);
-    assert.equal(U.hasEmperorEvolutionReady(build), true, `${hid} reaches Emperor readiness`);
-    const chips = U.getBuildSummaryChips(hid, build);
-    assert.ok(chips.length >= 5, `${hid} summary chips populated`);
-    const stats = C.computeStats(R.HEROES[hid], build, { level: 6, solar: 70, player: {} }, tb, null);
-    assert.ok(Number.isFinite(stats.power) && stats.power > 1, `${hid} power finite & boosted`);
+    assert.ok(build.artStyle, `${hid} 已定型`);
+    assert.equal(U.getBuildSummaryChips(hid, build).length, 7);
+    const stats = C.computeStats(R.HEROES[hid], build, { level: 6, solar: 70, comboHits: 0, player: {} }, tb, null);
+    assert.ok(Number.isFinite(stats.power) && Number.isFinite(stats.critChance) && Number.isFinite(stats.moveSpeed));
   }
 });
 
-console.log(`All ${passed} roguelite card tests passed!`);
+test('帝皇觉醒条件：流派终极 或（武装≥2 且已有共鸣）', () => {
+  const build = U.createEmptyBuild();
+  const state = healthyState();
+  assert.equal(U.hasEmperorEvolutionReady(build), false);
+  const style = U.ART_STYLES.yanlong[0];
+  U.applyCardChoice('yanlong', style.cards[0], build, state, { source: 'evo_box' });
+  U.applyCardChoice('yanlong', style.cards[1], build, state, { source: 'level' });
+  U.applyCardChoice('yanlong', 'wx_wood', build, state, { source: 'level' });
+  assert.equal(build.resWoodFire, true);
+  assert.equal(U.hasEmperorEvolutionReady(build), true);
+});
+
+console.log(`All ${passed} tri-line card tests passed!`);

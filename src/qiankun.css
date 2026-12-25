@@ -1193,3 +1193,25 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+
+/* ---- 三线卡牌：hook 行与「本线已满」占位 ---- */
+.rc-card .rc-hook {
+  margin: 2px 0 0;
+  font-size: 12px;
+  letter-spacing: .04em;
+  color: rgba(226, 232, 240, .72);
+}
+.rc-card.is-full {
+  opacity: .55;
+  cursor: not-allowed;
+  filter: grayscale(.6);
+}
+.rc-card.is-full:hover,
+.rc-card.is-full:focus-visible {
+  transform: none;
+  box-shadow: none;
+}
+.rc-card.is-full .rc-key {
+  opacity: .4;
+}

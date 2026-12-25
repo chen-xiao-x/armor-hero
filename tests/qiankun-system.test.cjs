@@ -42,44 +42,53 @@ function test(name, fn) {
 
 console.log('Running Upgrade Integration (Plan A), Shenshan Skill Tree & CombatSystem tests...');
 
-test('All 5 heroes + Emperor have 4 signature styles + 4 super evolutions + 5 WuXing resonances', () => {
+test('三线卡池与旧池彻底解耦：6 英雄各 4 流派 × 4 张武装卡，无旧公用进化/救急/战术池', () => {
   for (const hid of ['yanlong', 'fengying', 'heixi', 'dihu', 'xueao', 'emperor']) {
-    const styles = U.getHeroSignatureStyles(hid);
-    assert.equal(styles.length, 4, `${hid} has 4 equal-value signature styles`);
+    const styles = U.ART_STYLES[hid];
+    assert.equal(styles.length, 4, `${hid} 4 流派`);
+    assert.equal(U.ART_CARDS.filter(c => c.heroId === hid).length, 16, `${hid} 16 张专属武装卡`);
   }
-  assert.ok(U.SIGNATURE_EVOLUTIONS.length >= 6);
+  assert.equal(U.SIGNATURE_EVOLUTIONS, undefined, '旧公用进化池已移除');
+  assert.equal(U.RESCUE_CARDS, undefined, '旧救急池已移除');
+  assert.equal(U.TACTICAL_CARDS, undefined, '旧战术池已移除');
   assert.equal(U.WUXING_RESONANCES.length, 5);
+  assert.equal(U.rollEqualCategoryOffer, undefined, '旧同品类发牌入口已移除');
 });
 
-test('Equal-value offer flow: Evo Box lock -> Evo Box super evolution -> WuXing resonance -> Risk Contract', () => {
+test('三线发牌流程：定型 → 混合三线 → 共鸣自动觉醒 → 满阶占位', () => {
   const build = U.createEmptyBuild();
-  const state = { hp: 110, maxHp: 110, energy: 35, maxEnergy: 100 };
+  const state = { hp: 110, maxHp: 110, energy: 35, maxEnergy: 150 };
   assert.equal(build.unlockedE, true);
   assert.equal(build.unlockedQ, true);
   assert.equal(build.rerollsLeft, 2);
 
-  const evo1 = U.rollEqualCategoryOffer('yanlong', build, state, { source: 'evo_box', rng: () => 0.1 });
-  assert.equal(evo1.category, 'signature');
-  assert.equal(U.applyCardChoice('yanlong', evo1.choices[0], build, state, { source: 'evo_box' }).ok, true);
-  assert.ok(build.signatureStyle);
+  const first = U.rollOffer('yanlong', build, state, { source: 'evo_box', rng: () => 0.1 });
+  assert.equal(first.mode, 'style');
+  const lock = U.applyCardChoice('yanlong', first.choices[0], build, state, { source: 'evo_box' });
+  assert.equal(lock.ok, true);
+  assert.equal(lock.isStyleLock, true);
+  assert.ok(build.artStyle && build.artStyleLabel);
 
-  const evo2 = U.rollEqualCategoryOffer('yanlong', build, state, { source: 'evo_box', rng: () => 0.1 });
-  assert.equal(evo2.category, 'signature_evo');
-  const resEvo = U.applyCardChoice('yanlong', evo2.choices[0], build, state, { source: 'evo_box' });
-  assert.equal(resEvo.isEvolution, true);
+  const second = U.rollOffer('yanlong', build, state, { source: 'level', rng: () => 0.1 });
+  assert.equal(second.mode, 'mixed');
+  assert.equal(second.choices.map(c => c.line).join(','), 'art,wuxing,support');
 
-  assert.equal(U.applyCardChoice('yanlong', 'core_wood', build, state, { source: 'level' }).ok, true);
-  const wxOffer = U.rollEqualCategoryOffer('yanlong', build, state, { source: 'level', forceCategory: 'wuxing', rng: () => 0.1 });
-  const resCard = wxOffer.choices.find(c => c.id === 'res_wood_fire');
-  assert.ok(resCard, 'WuXing offer surfaces ready Wood+Fire resonance');
-  assert.equal(U.applyCardChoice('yanlong', resCard, build, state, { source: 'level' }).isResonance, true);
-  assert.equal(build.resWoodFire, true);
+  const wx = U.applyCardChoice('yanlong', 'wx_wood', build, state, { source: 'level' });
+  assert.equal(wx.ok, true);
+  assert.equal(build.resWoodFire, true, '木生火共鸣自动觉醒');
 
   const tb = B.getTalentBonuses(B.loadSave(), 'yanlong');
-  const beforeStats = C.computeStats(R.HEROES.yanlong, build, { level: 3, solar: 50, player: {} }, tb, null);
-  U.applyCardChoice('yanlong', 'tac_risk_glass', build, state, { source: 'level' });
-  const afterStats = C.computeStats(R.HEROES.yanlong, build, { level: 3, solar: 50, player: {} }, tb, null);
-  assert.ok(afterStats.power > beforeStats.power * 1.3, 'Risk Contract scales live ArmorCombat power');
+  const stats = C.computeStats(R.HEROES.yanlong, build, { level: 3, solar: 50, comboHits: 0, player: {} }, tb, null);
+  assert.ok(Number.isFinite(stats.power) && stats.power >= 1, '卡牌不改全局乘区，力量只来自等级/天赋/超频');
+
+  // 武装线满阶后给占位，且不会跨线回填
+  const style = U.ART_STYLES.yanlong.find(st => st.key === build.artStyle);
+  for (const card of style.cards) {
+    if (card.tier > 1) U.applyCardChoice('yanlong', card, build, state, { source: 'level' });
+  }
+  const third = U.rollOffer('yanlong', build, state, { source: 'level', rng: () => 0.3 });
+  assert.equal(third.choices[0].isFull, true);
+  assert.ok(third.choices[1] && third.choices[1].line === 'wuxing');
 });
 
 test('Standalone Shenshan map & single-currency (Shadow Stones) Skill Tree with free respec', () => {
