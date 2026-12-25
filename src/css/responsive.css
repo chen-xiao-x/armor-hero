@@ -530,3 +530,76 @@ body[data-bp="mobile-portrait"] .modal-wide {
     padding: 8px 10px !important;
   }
 }
+
+
+/* ============================================================================
+ * 5. 结算页 / 弹窗：手机端必须可滚动，操作按钮常驻可见
+ *    （修复横屏手机上结算内容被 overflow:hidden 裁掉、按钮点不到的问题）
+ * ========================================================================== */
+body.is-touch-ui #result-overlay .modal-box.result-report,
+body.is-compact-ui #result-overlay .modal-box.result-report {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  max-height: calc(100dvh - 14px) !important;
+  height: auto !important;
+  padding: 12px !important;
+  gap: 10px !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+body.is-touch-ui #result-overlay .result-col,
+body.is-compact-ui #result-overlay .result-col {
+  padding: 10px !important;
+  gap: 8px !important;
+}
+body.is-touch-ui #result-overlay .result-build,
+body.is-compact-ui #result-overlay .result-build {
+  max-height: 26vh !important;
+}
+body.is-touch-ui #result-overlay .result-footer,
+body.is-compact-ui #result-overlay .result-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  padding: 10px 0 2px;
+  background: linear-gradient(180deg, rgba(10, 16, 28, 0), rgba(10, 16, 28, 0.96) 45%);
+}
+body.is-touch-ui #result-overlay .result-primary-actions {
+  flex-wrap: nowrap;
+}
+body.is-touch-ui #result-overlay .result-primary-actions button {
+  flex: 1 1 0 !important;
+  min-height: 46px !important;
+}
+
+/* 触屏下所有弹窗内按钮统一抬到 44px，覆盖内联 min-height */
+body.is-touch-ui .overlay-backdrop .hud-btn,
+body.is-touch-ui .overlay-backdrop .btn-primary,
+body.is-touch-ui .overlay-backdrop .btn-secondary,
+body.is-touch-ui .overlay-backdrop .tab-pill,
+body.is-touch-ui .overlay-backdrop button {
+  min-height: 44px !important;
+}
+
+/* 选卡弹窗自身不滚，只让卡片区滚（避免头部和按钮被卷走） */
+body.is-compact-ui #upgrade-overlay .modal-box.rc-modal,
+body.is-touch-ui #upgrade-overlay .modal-box.rc-modal {
+  overflow: hidden !important;
+  max-height: calc(100dvh - 12px) !important;
+  display: flex;
+  flex-direction: column;
+}
+body.is-compact-ui #upgrade-overlay #upgrade-cards,
+body.is-touch-ui #upgrade-overlay #upgrade-cards {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto !important;
+  touch-action: pan-y;
+}
+
+@media (max-width: 420px) {
+  body.is-touch-ui #result-overlay .result-primary-actions {
+    flex-wrap: wrap;
+  }
+}

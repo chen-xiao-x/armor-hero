@@ -205,7 +205,7 @@
     return x < 0 ? 'sw' : 'se';
   }
 
-  // 一张贴地叠加层：区域底色 + 核心环 + 对角干道 + 环道 + 方位色带 + 贴地区域名
+  // 贴地叠加层：柔和区域底色 + 步道 + 环境细节（不含任何文字）
   function makeZoneOverlay(themeId, pxSize) {
     const cfg = THEME_ZONES[themeId] || THEME_ZONES.plaza;
     const S = pxSize;
@@ -215,58 +215,142 @@
     const m = S / (WORLD_HALF * 2);
     const X = wx => (wx + WORLD_HALF) * m;
     const Y = wz => (wz + WORLD_HALF) * m;
-    const FONT = '"PingFang SC","Microsoft YaHei","Noto Sans SC","Hiragino Sans GB",sans-serif';
 
-    // 1) 四象限柔和底色
-    for (const z of ZONE_LAYOUT) {
-      const zc = cfg[z.key];
-      const r = 17 * m;
-      const g = ctx.createRadialGradient(X(z.cx), Y(z.cz), r * 0.12, X(z.cx), Y(z.cz), r);
-      g.addColorStop(0, rgba(zc.color, cfg.tintAlpha * 1.55));
-      g.addColorStop(0.62, rgba(zc.color, cfg.tintAlpha));
-      g.addColorStop(1, rgba(zc.color, 0));
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(X(z.cx), Y(z.cz), r, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // 2) 核心区圆盘 + 虚线环
+    // 1) 只保留核心区，不再铺四象限色块（色块会像污渍）
     const coreR = ZONE_CORE_RADIUS * m;
-    const cg = ctx.createRadialGradient(X(0), Y(0), coreR * 0.18, X(0), Y(0), coreR);
-    cg.addColorStop(0, rgba(cfg.core.color, cfg.tintAlpha * 1.7));
+    const cg = ctx.createRadialGradient(X(0), Y(0), coreR * 0.15, X(0), Y(0), coreR);
+    cg.addColorStop(0, rgba(cfg.core.color, cfg.tintAlpha * 1.2));
     cg.addColorStop(1, rgba(cfg.core.color, 0));
     ctx.fillStyle = cg;
     ctx.beginPath(); ctx.arc(X(0), Y(0), coreR, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = rgba(cfg.core.color, 0.5);
-    ctx.lineWidth = Math.max(1.5, 0.2 * m);
-    ctx.setLineDash([1.2 * m, 0.8 * m]);
+    ctx.strokeStyle = rgba(cfg.core.color, 0.35);
+    ctx.lineWidth = Math.max(1.5, 0.16 * m);
+    ctx.setLineDash([1.2 * m, 0.9 * m]);
     ctx.beginPath(); ctx.arc(X(0), Y(0), coreR, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
 
-    // 3) 路线：四条对角干道（带路肩）+ 环道
+    // 3) 步道：四条对角宽步道（柔边）+ 环道
     ctx.lineCap = 'round';
     for (const z of ZONE_LAYOUT) {
       const ang = Math.atan2(z.cz, z.cx);
       const ca = Math.cos(ang), sa = Math.sin(ang);
       const x1 = ca * ZONE_CORE_RADIUS, z1 = sa * ZONE_CORE_RADIUS;
       const x2 = ca * ZONE_SPOKE_END, z2 = sa * ZONE_SPOKE_END;
-      ctx.strokeStyle = rgba(cfg.route, cfg.routeAlpha);
-      ctx.lineWidth = 1.5 * m;
-      ctx.setLineDash([2.2 * m, 1.3 * m]);
-      ctx.beginPath(); ctx.moveTo(X(x1), Y(z1)); ctx.lineTo(X(x2), Y(z2)); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.lineWidth = Math.max(1, 0.13 * m);
-      const nx = -sa * 0.98, nz = ca * 0.98;
+      ctx.strokeStyle = rgba(cfg.route, cfg.routeAlpha * 0.3);
+      for (const lw of [2.6, 1.8, 1.1]) {
+        ctx.lineWidth = lw * m;
+        ctx.beginPath(); ctx.moveTo(X(x1), Y(z1)); ctx.lineTo(X(x2), Y(z2)); ctx.stroke();
+      }
+      ctx.strokeStyle = rgba(cfg.route, cfg.routeAlpha * 0.5);
+      ctx.lineWidth = Math.max(1, 0.09 * m);
+      const nx = -sa * 1.3, nz = ca * 1.3;
       ctx.beginPath(); ctx.moveTo(X(x1 + nx), Y(z1 + nz)); ctx.lineTo(X(x2 + nx), Y(z2 + nz)); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(X(x1 - nx), Y(z1 - nz)); ctx.lineTo(X(x2 - nx), Y(z2 - nz)); ctx.stroke();
     }
-    ctx.lineWidth = 1.05 * m;
-    ctx.strokeStyle = rgba(cfg.route, cfg.routeAlpha * 0.72);
+    ctx.strokeStyle = rgba(cfg.route, cfg.routeAlpha * 0.36);
+    ctx.lineWidth = 1.3 * m;
     ctx.beginPath(); ctx.arc(X(0), Y(0), ZONE_RING_RADIUS * m, 0, Math.PI * 2); ctx.stroke();
 
-    // 4) 场地边缘方位色带：靠近边界即可辨认自己身处哪个区域
+    // 4) 主题化地面细节
+    if (themeId === 'harbor') {
+      // 水洼与油渍
+      for (let i = 0; i < 30; i++) {
+        const x = (Math.random() - 0.5) * 62, z = (Math.random() - 0.5) * 62;
+        if (Math.max(Math.abs(x), Math.abs(z)) < 15) continue;
+        const rx = (0.8 + Math.random() * 1.5) * m, rz = rx * (0.45 + Math.random() * 0.35);
+        ctx.fillStyle = Math.random() > 0.45 ? rgba('#0b2233', 0.2) : rgba('#8fd3f4', 0.14);
+        ctx.beginPath(); ctx.ellipse(X(x), Y(z), rx, rz, Math.random() * Math.PI, 0, Math.PI * 2); ctx.fill();
+      }
+      // 边缘黄黑警示斜纹
+      const band = 1.7 * m;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, S, band); ctx.rect(0, S - band, S, band);
+      ctx.rect(0, 0, band, S); ctx.rect(S - band, 0, band, S);
+      ctx.clip();
+      ctx.strokeStyle = rgba('#f5c242', 0.22);
+      ctx.lineWidth = 0.9 * m;
+      for (let i = -S; i < S * 2; i += 2.2 * m) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + S, S); ctx.stroke();
+      }
+      ctx.restore();
+    } else if (themeId === 'virtual_room') {
+      // 同心科技环 + 刻度
+      for (const r of [7.5, 10.5, 14.5, 18.5, 24.5]) {
+        ctx.strokeStyle = rgba(cfg.core.color, 0.16);
+        ctx.lineWidth = Math.max(1, 0.09 * m);
+        ctx.beginPath(); ctx.arc(X(0), Y(0), r * m, 0, Math.PI * 2); ctx.stroke();
+      }
+      for (let i = 0; i < 64; i++) {
+        const a = (i / 64) * Math.PI * 2;
+        const r0 = 14.5, r1 = i % 4 === 0 ? 16.6 : 15.6;
+        ctx.strokeStyle = rgba('#7dd3fc', 0.22);
+        ctx.lineWidth = Math.max(1, 0.1 * m);
+        ctx.beginPath();
+        ctx.moveTo(X(Math.cos(a) * r0), Y(Math.sin(a) * r0));
+        ctx.lineTo(X(Math.cos(a) * r1), Y(Math.sin(a) * r1));
+        ctx.stroke();
+      }
+      // 四象限数据方格
+      for (const z of ZONE_LAYOUT) {
+        const cx = z.cx, cz = z.cz;
+        for (let gx = -2; gx <= 2; gx++) {
+          for (let gz = -2; gz <= 2; gz++) {
+            ctx.fillStyle = rgba(cfg[z.key].color, (gx + gz) % 2 === 0 ? 0.12 : 0.05);
+            const w = 1.5 * m;
+            ctx.fillRect(X(cx + gx * 2.4) - w / 2, Y(cz + gz * 2.4) - w / 2, w, w);
+          }
+        }
+      }
+    } else if (themeId === 'shadow_realm') {
+      // 熔岩裂纹
+      for (let k = 0; k < 12; k++) {
+        let x = (Math.random() - 0.5) * 60, z = (Math.random() - 0.5) * 60;
+        if (Math.hypot(x, z) < 13) x += x < 0 ? -16 : 16;
+        ctx.beginPath();
+        ctx.moveTo(X(x), Y(z));
+        let ang = Math.random() * Math.PI * 2;
+        for (let st = 0; st < 9; st++) {
+          ang += (Math.random() - 0.5) * 1.1;
+          x += Math.cos(ang) * 1.7; z += Math.sin(ang) * 1.7;
+          ctx.lineTo(X(x), Y(z));
+        }
+        ctx.strokeStyle = rgba('#ff428e', 0.2);
+        ctx.lineWidth = 0.26 * m;
+        ctx.stroke();
+        ctx.strokeStyle = rgba('#ffb066', 0.14);
+        ctx.lineWidth = 0.1 * m;
+        ctx.stroke();
+      }
+    } else {
+      // plaza：四角小广场边框 + 放射铺石 + 落叶
+      ctx.strokeStyle = rgba('#ffffff', 0.2);
+      ctx.lineWidth = Math.max(1.5, 0.14 * m);
+      for (const z of ZONE_LAYOUT) {
+        const s2 = 6.2 * m;
+        ctx.strokeRect(X(z.cx) - s2, Y(z.cz) - s2, s2 * 2, s2 * 2);
+      }
+      ctx.strokeStyle = rgba('#ffffff', 0.14);
+      ctx.lineWidth = Math.max(1, 0.1 * m);
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(X(Math.cos(a) * ZONE_CORE_RADIUS), Y(Math.sin(a) * ZONE_CORE_RADIUS));
+        ctx.lineTo(X(Math.cos(a) * (ZONE_CORE_RADIUS + 3.4)), Y(Math.sin(a) * (ZONE_CORE_RADIUS + 3.4)));
+        ctx.stroke();
+      }
+      for (let i = 0; i < 200; i++) {
+        const x = (Math.random() - 0.5) * 64, z = (Math.random() - 0.5) * 64;
+        if (Math.max(Math.abs(x), Math.abs(z)) < 16) continue;
+        ctx.fillStyle = Math.random() > 0.5 ? rgba('#3b8c42', 0.14) : rgba('#f2c14e', 0.1);
+        ctx.beginPath(); ctx.arc(X(x), Y(z), (0.08 + Math.random() * 0.14) * m, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // 5) 场地边缘方位色带（细描边，提示分区但不刺眼）
     const edge = WORLD_HALF - 0.95;
     ctx.lineCap = 'butt';
-    ctx.lineWidth = 0.55 * m;
+    ctx.lineWidth = 0.42 * m;
     const edges = [
       ['nw', -edge, -edge, 0, -edge], ['ne', 0, -edge, edge, -edge],
       ['sw', -edge, edge, 0, edge], ['se', 0, edge, edge, edge],
@@ -274,35 +358,578 @@
       ['ne', edge, -edge, edge, 0], ['se', edge, 0, edge, edge]
     ];
     for (const [key, ax, az, bx, bz] of edges) {
-      ctx.strokeStyle = rgba(cfg[key].color, 0.6);
+      ctx.strokeStyle = rgba(cfg[key].color, 0.42);
       ctx.beginPath(); ctx.moveTo(X(ax), Y(az)); ctx.lineTo(X(bx), Y(bz)); ctx.stroke();
-    }
-
-    // 5) 贴地区域名（从南向北看为正向）
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    for (const z of ZONE_LAYOUT) {
-      const zc = cfg[z.key];
-      const tx = X(z.cx), ty = Y(z.cz);
-      const fs = Math.max(14, Math.round(1.85 * m));
-      ctx.font = '900 ' + fs + 'px ' + FONT;
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = fs * 0.18;
-      ctx.strokeStyle = rgba('#000000', 0.38);
-      ctx.strokeText(zc.name, tx, ty);
-      ctx.fillStyle = rgba(zc.color, 0.94);
-      ctx.fillText(zc.name, tx, ty);
-      ctx.font = '800 ' + Math.max(10, Math.round(fs * 0.46)) + 'px ' + FONT;
-      ctx.lineWidth = fs * 0.1;
-      ctx.strokeText(z.label + '区', tx, ty - fs * 1.02);
-      ctx.fillStyle = rgba(cfg.labelInk, 0.78);
-      ctx.fillText(z.label + '区', tx, ty - fs * 1.02);
     }
 
     const tex = new T.CanvasTexture(c);
     tex.colorSpace = T.SRGBColorSpace;
     tex.anisotropy = 4;
     return tex;
+  }
+
+  // ---- 场景装饰：锚点与实例化工具（只做表现，不写 obstacles，不影响碰撞与刷怪） ----
+  const SCX = WORLD_HALF + 7;  // 地标锚点：四角与东西侧，全部落在可行动区域之外且始终位于镜头前方（南侧会被镜头挡在身后）
+
+  function stdMat(color, extra) {
+    return new T.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.82, metalness: 0.12 }, extra || {}));
+  }
+  function glowMat(color, opacity) {
+    if (opacity === undefined) return new T.MeshBasicMaterial({ color: color });
+    return new T.MeshBasicMaterial({ color: color, transparent: true, opacity: opacity, blending: T.AdditiveBlending, depthWrite: false });
+  }
+  function addInstanced(parent, geo, mat, list) {
+    if (!list || !list.length) return null;
+    const mesh = new T.InstancedMesh(geo, mat, list.length);
+    const mtx = new T.Matrix4();
+    const quat = new T.Quaternion();
+    const eul = new T.Euler();
+    const pos = new T.Vector3();
+    const scl = new T.Vector3();
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i];
+      pos.set(t.x || 0, t.y || 0, t.z || 0);
+      eul.set(t.rx || 0, t.ry || 0, t.rz || 0);
+      quat.setFromEuler(eul);
+      scl.set(t.sx || 1, t.sy || 1, t.sz || 1);
+      mtx.compose(pos, quat, scl);
+      mesh.setMatrixAt(i, mtx);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.frustumCulled = false;
+    parent.add(mesh);
+    return mesh;
+  }
+
+  // 场内小道具槽位：位于现有掩体之间的空档（半径约 24m，避开 ±15/±14 与 0/±22 的既有障碍）
+  const ARENA_PROP_SLOTS = [
+    [22.2, 9.2], [9.2, 22.2], [-9.2, 22.2], [-22.2, 9.2],
+    [-22.2, -9.2], [-9.2, -22.2], [9.2, -22.2], [22.2, -9.2]
+  ];
+
+  // 沿北 / 东 / 西三面布置道具的坐标（南侧在镜头背后，不放东西）
+  const EDGE_SLOTS = [
+    [-27, -(WORLD_HALF + 1.6)], [-9, -(WORLD_HALF + 1.6)], [9, -(WORLD_HALF + 1.6)], [27, -(WORLD_HALF + 1.6)],
+    [-(WORLD_HALF + 1.6), -27], [-(WORLD_HALF + 1.6), -9],
+    [WORLD_HALF + 1.6, -27], [WORLD_HALF + 1.6, -9]
+  ];
+
+  function buildPlazaScenery(parent, addObstacle) {
+    const stone = stdMat('#e4eaf1', { roughness: 0.78 });
+    const stoneDark = stdMat('#c3cdd8', { roughness: 0.86 });
+    const wood = stdMat('#8a5a3c', { roughness: 0.92 });
+    const roofMat = stdMat('#2f6f4a', { roughness: 0.72 });
+    const gold = stdMat('#f2c14e', { roughness: 0.35, metalness: 0.72 });
+    const water = new T.MeshStandardMaterial({ color: '#7dd3fc', transparent: true, opacity: 0.62, roughness: 0.12, metalness: 0.1, emissive: '#0b3a5e', emissiveIntensity: 0.4 });
+    const leafA = stdMat('#3b8c42', { roughness: 0.88, flatShading: true });
+    const leafB = stdMat('#54ab52', { roughness: 0.88, flatShading: true });
+
+    // 西北：六角凉亭
+    (function () {
+      const g = new T.Group();
+      const base = new T.Mesh(new T.CylinderGeometry(3.2, 3.5, 0.5, 6), stone);
+      base.position.y = 0.25; g.add(base);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const col = new T.Mesh(new T.CylinderGeometry(0.17, 0.2, 3.3, 8), stoneDark);
+        col.position.set(Math.cos(a) * 2.5, 2.15, Math.sin(a) * 2.5);
+        g.add(col);
+      }
+      const ring = new T.Mesh(new T.TorusGeometry(2.5, 0.09, 6, 24), gold);
+      ring.rotation.x = Math.PI / 2; ring.position.y = 3.7; g.add(ring);
+      const dome = new T.Mesh(new T.ConeGeometry(3.6, 1.9, 6), roofMat);
+      dome.position.y = 4.72; g.add(dome);
+      const finial = new T.Mesh(new T.SphereGeometry(0.3, 10, 8), gold);
+      finial.position.y = 5.82; g.add(finial);
+      for (let i = 0; i < 3; i++) {
+        const a = (Math.PI * 2 * i) / 3;
+        const lamp = new T.Mesh(new T.SphereGeometry(0.2, 10, 8), glowMat('#ffe9a8'));
+        lamp.position.set(Math.cos(a) * 1.5, 3.25, Math.sin(a) * 1.5);
+        g.add(lamp);
+      }
+      g.position.set(-SCX, 0, -SCX);
+      g.rotation.y = Math.PI * 0.25;
+      parent.add(g);
+    })();
+
+    // 东北：三层喷泉
+    (function () {
+      const g = new T.Group();
+      const basin = new T.Mesh(new T.CylinderGeometry(3.4, 3.7, 0.9, 20), stone);
+      basin.position.y = 0.45; g.add(basin);
+      const pool = new T.Mesh(new T.CircleGeometry(3.05, 24), water);
+      pool.rotation.x = -Math.PI / 2; pool.position.y = 0.94; g.add(pool);
+      const tier1 = new T.Mesh(new T.CylinderGeometry(1.5, 1.7, 0.8, 16), stone);
+      tier1.position.y = 1.15; g.add(tier1);
+      const pool2 = new T.Mesh(new T.CircleGeometry(1.32, 20), water);
+      pool2.rotation.x = -Math.PI / 2; pool2.position.y = 1.58; g.add(pool2);
+      const stem = new T.Mesh(new T.CylinderGeometry(0.3, 0.44, 1.4, 12), stone);
+      stem.position.y = 2.35; g.add(stem);
+      const bowl = new T.Mesh(new T.CylinderGeometry(0.8, 0.55, 0.32, 12), stone);
+      bowl.position.y = 3.1; g.add(bowl);
+      const jet = new T.Mesh(new T.CylinderGeometry(0.1, 0.26, 2.4, 10, 1, true), water);
+      jet.position.y = 4.4; g.add(jet);
+      const mist = new T.Mesh(new T.SphereGeometry(0.85, 10, 8), new T.MeshBasicMaterial({ color: '#dff4ff', transparent: true, opacity: 0.16, depthWrite: false }));
+      mist.position.y = 6.0; g.add(mist);
+      g.position.set(SCX, 0, -SCX);
+      parent.add(g);
+    })();
+
+    // 西侧：花架长廊
+    (function () {
+      const g = new T.Group();
+      [[-2.2, -1.4], [2.2, -1.4], [-2.2, 1.4], [2.2, 1.4]].forEach(p => {
+        const post = new T.Mesh(new T.CylinderGeometry(0.16, 0.18, 2.3, 8), wood);
+        post.position.set(p[0], 1.15, p[1]); g.add(post);
+      });
+      for (let i = -2; i <= 2; i++) {
+        const beam = new T.Mesh(new T.BoxGeometry(0.14, 0.12, 3.4), wood);
+        beam.position.set(i * 1.05, 2.36, 0); g.add(beam);
+      }
+      for (const bz of [-1.6, 1.6]) {
+        const top = new T.Mesh(new T.BoxGeometry(5.0, 0.14, 0.16), wood);
+        top.position.set(0, 2.42, bz); g.add(top);
+      }
+      const vines = [];
+      for (let i = 0; i < 8; i++) {
+        vines.push({ x: -2.3 + i * 0.65, y: 2.62, z: (i % 2 ? -1.5 : 1.5), sx: 1 + (i % 3) * 0.2, sy: 1, sz: 1 + (i % 2) * 0.25 });
+      }
+      addInstanced(g, new T.IcosahedronGeometry(0.34, 0), leafA, vines);
+      g.position.set(-SCX, 0, -26);
+      g.rotation.y = 0.15;
+      parent.add(g);
+    })();
+
+    // 东侧：树阵 + 长椅
+    (function () {
+      const g = new T.Group();
+      const trees = [[-1.8, -2.6], [1.9, -2.2], [0.2, 2.6]];
+      trees.forEach(([tx, tz], i) => {
+        const stem = new T.Mesh(new T.CylinderGeometry(0.24, 0.34, 2.4, 7), stdMat('#6e4c36', { roughness: 0.95 }));
+        stem.position.set(tx, 1.2, tz); g.add(stem);
+        const crown = new T.Mesh(new T.DodecahedronGeometry(i === 2 ? 1.0 : 1.35, 0), i % 2 ? leafA : leafB);
+        crown.position.set(tx, 2.9 + (i === 2 ? 0.1 : 0), tz); g.add(crown);
+      });
+      const bench = new T.Mesh(new T.BoxGeometry(3.2, 0.42, 0.72), wood);
+      bench.position.set(0, 0.46, 0.2); g.add(bench);
+      const back = new T.Mesh(new T.BoxGeometry(3.2, 0.5, 0.14), wood);
+      back.position.set(0, 0.78, 0.56); g.add(back);
+      g.position.set(SCX, 0, -26);
+      parent.add(g);
+    })();
+
+    // 中景：路灯（实例化）
+    addInstanced(parent, new T.CylinderGeometry(0.09, 0.13, 3.4, 8), stdMat('#4b5563', { metalness: 0.55, roughness: 0.45 }),
+      EDGE_SLOTS.map(p => ({ x: p[0], y: 1.7, z: p[1] })));
+    addInstanced(parent, new T.SphereGeometry(0.26, 10, 8), glowMat('#ffe9a8'),
+      EDGE_SLOTS.map(p => ({ x: p[0], y: 3.55, z: p[1] })));
+
+    // 中景：沿边花带（实例化，三色）
+    const flowerA = [], flowerB = [], flowerC = [];
+    for (let i = 0; i < 54; i++) {
+      const side = i % 3;
+      const t = -30 + ((i * 7) % 60);
+      let x, z;
+      if (side === 0) { x = t; z = -(WORLD_HALF + 0.9); }
+      else if (side === 1) { x = -(WORLD_HALF + 0.9); z = t; }
+      else { x = WORLD_HALF + 0.9; z = t; }
+      const item = { x: x, y: 0.24, z: z, sx: 0.8 + (i % 3) * 0.2, sy: 0.8, sz: 0.8 + (i % 2) * 0.3 };
+      if (i % 3 === 0) flowerA.push(item); else if (i % 3 === 1) flowerB.push(item); else flowerC.push(item);
+    }
+    addInstanced(parent, new T.IcosahedronGeometry(0.3, 0), stdMat('#3b8c42', { roughness: 0.9, flatShading: true }), flowerA);
+    addInstanced(parent, new T.IcosahedronGeometry(0.24, 0), stdMat('#f6c7d6', { roughness: 0.85, flatShading: true }), flowerB);
+    addInstanced(parent, new T.IcosahedronGeometry(0.22, 0), stdMat('#fbe38a', { roughness: 0.85, flatShading: true }), flowerC);
+
+    // 中景护栏：北 / 东 / 西三面矮绿篱，南面只留低沿
+    const hedge = stdMat('#356e3a', { roughness: 0.95, flatShading: true });
+    addInstanced(parent, new T.BoxGeometry(5.6, 0.95, 1.0), hedge, [
+      { x: -24, y: 0.48, z: -(WORLD_HALF + 2.9) }, { x: -12, y: 0.48, z: -(WORLD_HALF + 2.9) },
+      { x: 12, y: 0.48, z: -(WORLD_HALF + 2.9) }, { x: 24, y: 0.48, z: -(WORLD_HALF + 2.9) },
+      { x: -(WORLD_HALF + 2.9), y: 0.48, z: -24 }, { x: -(WORLD_HALF + 2.9), y: 0.48, z: -12 },
+      { x: WORLD_HALF + 2.9, y: 0.48, z: -24 }, { x: WORLD_HALF + 2.9, y: 0.48, z: -12 }
+    ]);
+
+    // 场内：花钵（8 座，可环绕的小掩体）
+    (function () {
+      const bloomsA = [], bloomsB = [], leaves = [];
+      ARENA_PROP_SLOTS.forEach(([px, pz], i) => {
+        const g = new T.Group();
+        const pot = new T.Mesh(new T.CylinderGeometry(0.8, 0.62, 1.15, 12), stone);
+        pot.position.y = 0.575; g.add(pot);
+        addObstacle(px, pz, 1.7, 1.4, 1.7, g, '#7ec86a');
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2 + i;
+          const item = { x: px + Math.cos(a) * 0.4, y: 1.42, z: pz + Math.sin(a) * 0.4, sx: 1, sy: 1, sz: 1 };
+          if (k % 2) bloomsA.push(item); else bloomsB.push(item);
+          leaves.push({ x: px + Math.cos(a + 0.6) * 0.48, y: 1.2, z: pz + Math.sin(a + 0.6) * 0.48 });
+        }
+      });
+      addInstanced(parent, new T.IcosahedronGeometry(0.3, 0), stdMat('#f6c7d6', { roughness: 0.85, flatShading: true }), bloomsA);
+      addInstanced(parent, new T.IcosahedronGeometry(0.28, 0), stdMat('#fbe38a', { roughness: 0.85, flatShading: true }), bloomsB);
+      addInstanced(parent, new T.IcosahedronGeometry(0.38, 0), leafA, leaves);
+    })();
+
+    // 远景：地平线低多边形山脊
+    const hills = [];
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + 0.2;
+      if (Math.sin(a) > 0.55) continue;
+      const r = 86 + (i % 3) * 9;
+      hills.push({ x: Math.cos(a) * r, y: 5, z: Math.sin(a) * r, ry: i * 0.7, sx: 1 + (i % 4) * 0.22, sy: 0.75 + (i % 3) * 0.3, sz: 1 + (i % 4) * 0.22 });
+    }
+    addInstanced(parent, new T.ConeGeometry(14, 20, 5), stdMat('#5b7f63', { roughness: 0.95, flatShading: true }), hills);
+  }
+
+  function buildHarborScenery(parent, addObstacle) {
+    const steel = stdMat('#48586b', { roughness: 0.66, metalness: 0.4 });
+    const steelDark = stdMat('#2f3d4c', { roughness: 0.72, metalness: 0.35 });
+    const white = stdMat('#e6edf3', { roughness: 0.6, metalness: 0.1 });
+    const redMat = stdMat('#c0392b', { roughness: 0.7 });
+    const amber = stdMat('#e0a43a', { roughness: 0.6, metalness: 0.3 });
+    const glass = new T.MeshStandardMaterial({ color: '#bfe9ff', transparent: true, opacity: 0.4, roughness: 0.1, metalness: 0.2, emissive: '#1e6b9e', emissiveIntensity: 0.5 });
+
+    // 西北：集装箱堆场
+    (function () {
+      const g = new T.Group();
+      const cols = ['#b83c34', '#266d85', '#c98826', '#2e587a'];
+      const boxes = [[5.8, 2.4, 2.6, 0, 1.2, 0, 0], [5.8, 2.4, 2.6, 0.3, 3.65, 0.1, 0], [4.8, 2.2, 2.4, -1.4, 6.0, 0.4, 0], [2.6, 2.4, 5.8, 5.8, 1.2, 0.6, 0.18]];
+      boxes.forEach((bx, i) => {
+        const m = new T.Mesh(new T.BoxGeometry(bx[0], bx[1], bx[2]), stdMat(cols[i % cols.length], { roughness: 0.68, metalness: 0.3 }));
+        m.position.set(bx[3], bx[4], bx[5]); m.rotation.y = bx[6];
+        g.add(m);
+      });
+      g.position.set(-SCX, 0, -SCX);
+      g.rotation.y = 0.35;
+      parent.add(g);
+    })();
+
+    // 东北：灯塔 + 光束
+    (function () {
+      const g = new T.Group();
+      const base = new T.Mesh(new T.CylinderGeometry(2.0, 2.6, 1.2, 12), steelDark); base.position.y = 0.6; g.add(base);
+      const tower = new T.Mesh(new T.CylinderGeometry(1.15, 1.75, 9.5, 14), white); tower.position.y = 5.35; g.add(tower);
+      const b1 = new T.Mesh(new T.CylinderGeometry(1.5, 1.62, 1.1, 14), redMat); b1.position.y = 3.4; g.add(b1);
+      const b2 = new T.Mesh(new T.CylinderGeometry(1.3, 1.4, 1.1, 14), redMat); b2.position.y = 6.6; g.add(b2);
+      const gallery = new T.Mesh(new T.CylinderGeometry(1.7, 1.7, 0.28, 14), steelDark); gallery.position.y = 10.2; g.add(gallery);
+      const lantern = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 1.5, 12), glass); lantern.position.y = 11.1; g.add(lantern);
+      const lightSrc = new T.Mesh(new T.SphereGeometry(0.5, 10, 8), glowMat('#fff0a8')); lightSrc.position.y = 11.1; g.add(lightSrc);
+      const cap = new T.Mesh(new T.ConeGeometry(1.4, 1.3, 12), redMat); cap.position.y = 12.5; g.add(cap);
+      const beam = new T.Mesh(new T.ConeGeometry(1.4, 16, 10, 1, true), glowMat('#ffe9a8', 0.14));
+      beam.rotation.z = Math.PI / 2; beam.position.set(8, 11.1, 0); g.add(beam);
+      g.position.set(SCX, 0, -SCX);
+      g.rotation.y = Math.PI;
+      parent.add(g);
+    })();
+
+    // 西侧：储油罐
+    (function () {
+      const g = new T.Group();
+      [[-2.6, 0], [2.4, 0.6], [0, -3.6]].forEach(([ox, oz]) => {
+        const tank = new T.Mesh(new T.CylinderGeometry(1.9, 1.9, 2.8, 16), white);
+        tank.position.set(ox, 1.4, oz); g.add(tank);
+        const rim = new T.Mesh(new T.TorusGeometry(1.9, 0.1, 6, 20), amber);
+        rim.rotation.x = Math.PI / 2; rim.position.set(ox, 2.8, oz); g.add(rim);
+      });
+      g.position.set(-SCX, 0, -26);
+      parent.add(g);
+    })();
+
+    // 东侧：仓库 + 卷帘门
+    (function () {
+      const g = new T.Group();
+      const body = new T.Mesh(new T.BoxGeometry(10, 3.0, 5.6), steel); body.position.y = 1.5; g.add(body);
+      const roof = new T.Mesh(new T.CylinderGeometry(0.001, 4.2, 1.6, 4), steelDark);
+      roof.rotation.y = Math.PI / 4; roof.scale.set(1.7, 1, 0.95); roof.position.y = 3.75; g.add(roof);
+      for (const dx of [-3.0, 0, 3.0]) {
+        const door = new T.Mesh(new T.BoxGeometry(2.2, 2.0, 0.16), amber); door.position.set(dx, 1.0, 2.85); g.add(door);
+      }
+      g.position.set(SCX, 0, -26);
+      g.rotation.y = -0.1;
+      parent.add(g);
+    })();
+
+    // 中景：高杆灯
+    const mastPos = [[-26, -(WORLD_HALF + 2.4)], [26, -(WORLD_HALF + 2.4)], [-(WORLD_HALF + 2.4), -12], [WORLD_HALF + 2.4, -12]];
+    addInstanced(parent, new T.CylinderGeometry(0.14, 0.2, 9.5, 8), stdMat('#5a6b7d', { metalness: 0.5, roughness: 0.5 }),
+      mastPos.map(p => ({ x: p[0], y: 4.75, z: p[1] })));
+    addInstanced(parent, new T.BoxGeometry(2.4, 0.22, 0.5), glowMat('#ffe9a8'),
+      mastPos.map(p => ({ x: p[0], y: 9.55, z: p[1] })));
+
+    // 中景：系缆桩（沿北 / 东西边缘）
+    const bollards = [];
+    for (let i = 0; i < 16; i++) {
+      const t = -30 + i * 4;
+      if (i % 2 === 0) bollards.push({ x: t, y: 0.45, z: -(WORLD_HALF + 2.2) });
+      else bollards.push({ x: (i % 4 === 1 ? -1 : 1) * (WORLD_HALF + 2.2), y: 0.45, z: -30 + (i - 1) * 2 });
+    }
+    addInstanced(parent, new T.CylinderGeometry(0.26, 0.32, 0.9, 10), stdMat('#2b3642', { metalness: 0.5, roughness: 0.6 }), bollards);
+    addInstanced(parent, new T.CylinderGeometry(0.34, 0.34, 0.16, 10), amber, bollards.map(b => ({ x: b.x, y: 0.94, z: b.z })));
+
+    // 中景：防撞栏杆（北 / 东 / 西）
+    addInstanced(parent, new T.BoxGeometry(6.4, 0.16, 0.16), stdMat('#d98a2b', { metalness: 0.45, roughness: 0.5 }), [
+      { x: -20, y: 0.95, z: -(WORLD_HALF + 3.2) }, { x: -6, y: 0.95, z: -(WORLD_HALF + 3.2) },
+      { x: 8, y: 0.95, z: -(WORLD_HALF + 3.2) }, { x: 22, y: 0.95, z: -(WORLD_HALF + 3.2) },
+      { x: -(WORLD_HALF + 3.2), y: 0.95, z: -18 }, { x: -(WORLD_HALF + 3.2), y: 0.95, z: -4 },
+      { x: WORLD_HALF + 3.2, y: 0.95, z: -18 }, { x: WORLD_HALF + 3.2, y: 0.95, z: -4 }
+    ]);
+
+    // 场内：货箱堆（8 处，可环绕的小掩体）
+    (function () {
+      const bands = [], pallets = [];
+      ARENA_PROP_SLOTS.forEach(([px, pz], i) => {
+        const g = new T.Group();
+        const box = new T.Mesh(new T.BoxGeometry(1.7, 1.5, 1.5), stdMat(['#b83c34', '#266d85', '#c98826'][i % 3], { roughness: 0.7, metalness: 0.25 }));
+        box.position.y = 0.75; box.rotation.y = (i % 2 ? 0.18 : -0.12);
+        g.add(box);
+        addObstacle(px, pz, 2.0, 1.5, 1.9, g, '#e89d38');
+        bands.push({ x: px, y: 0.75, z: pz, ry: box.rotation.y });
+        pallets.push({ x: px, y: 0.06, z: pz, ry: box.rotation.y });
+      });
+      addInstanced(parent, new T.BoxGeometry(1.78, 0.18, 1.58), stdMat('#f2d06b', { roughness: 0.6 }), bands);
+      addInstanced(parent, new T.BoxGeometry(2.1, 0.12, 2.0), stdMat('#6b5540', { roughness: 0.95 }), pallets);
+    })();
+
+    // 远景：浮标 / 航标灯（水面）
+    const buoys = [];
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + 0.5;
+      if (Math.sin(a) > 0.5) continue;
+      const r = 52 + (i % 3) * 12;
+      buoys.push({ x: Math.cos(a) * r, y: 0.5, z: Math.sin(a) * r });
+    }
+    addInstanced(parent, new T.ConeGeometry(1.1, 1.8, 8), redMat, buoys);
+    addInstanced(parent, new T.SphereGeometry(0.34, 8, 8), glowMat('#ffe9a8'), buoys.map(b => ({ x: b.x, y: 1.9, z: b.z })));
+  }
+
+  function buildVirtualScenery(parent, addObstacle) {
+    const navy = stdMat('#1e3a5f', { roughness: 0.25, metalness: 0.55, emissive: '#0284c7', emissiveIntensity: 0.45 });
+    const gold = stdMat('#f4ca54', { roughness: 0.3, metalness: 0.6, emissive: '#b47812', emissiveIntensity: 0.4 });
+    const cyan = glowMat('#38bdf8', 0.5);
+    const goldGlow = glowMat('#fde047', 0.5);
+    const holoMat = new T.MeshBasicMaterial({ color: '#7dd3fc', transparent: true, opacity: 0.24, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false });
+    const holoGold = new T.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.22, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false });
+
+    // 西北：全息数据屏阵（三块倾斜光屏 + 底座）
+    (function () {
+      const g = new T.Group();
+      for (let i = 0; i < 3; i++) {
+        const panel = new T.Mesh(new T.PlaneGeometry(5.6, 3.2), i % 2 ? holoGold : holoMat);
+        panel.position.set(-3.2 + i * 3.2, 4.2 + (i % 2) * 0.8, -1.2 + (i % 2) * 0.6);
+        panel.rotation.y = -0.35 + i * 0.35;
+        panel.rotation.x = -0.18;
+        g.add(panel);
+        const frame = new T.Mesh(new T.BoxGeometry(5.8, 0.14, 0.14), i % 2 ? gold : navy);
+        frame.position.set(panel.position.x, panel.position.y - 1.66, panel.position.z);
+        frame.rotation.y = panel.rotation.y;
+        g.add(frame);
+        const pole = new T.Mesh(new T.CylinderGeometry(0.12, 0.16, 4.0, 8), navy);
+        pole.position.set(panel.position.x, 2.0, panel.position.z + 0.4);
+        g.add(pole);
+      }
+      g.position.set(-SCX, 0, -SCX);
+      g.rotation.y = 0.5;
+      parent.add(g);
+    })();
+
+    // 东北：能量拱门
+    (function () {
+      const g = new T.Group();
+      for (const px of [-2.6, 2.6]) {
+        const p = new T.Mesh(new T.CylinderGeometry(0.5, 0.62, 7.2, 10), navy);
+        p.position.set(px, 3.6, 0); g.add(p);
+        const cap = new T.Mesh(new T.BoxGeometry(1.1, 0.4, 1.1), gold);
+        cap.position.set(px, 7.4, 0); g.add(cap);
+      }
+      const arch = new T.Mesh(new T.TorusGeometry(2.6, 0.26, 8, 24, Math.PI), goldGlow);
+      arch.position.y = 7.2; g.add(arch);
+      const inner = new T.Mesh(new T.TorusGeometry(2.6, 0.1, 6, 24, Math.PI), cyan);
+      inner.position.y = 7.2; inner.scale.set(0.82, 0.82, 0.82); g.add(inner);
+      g.position.set(SCX, 0, -SCX);
+      g.rotation.y = -0.35;
+      parent.add(g);
+    })();
+
+    // 西侧：能量塔群 + 悬浮环
+    (function () {
+      const g = new T.Group();
+      [[-2.6, 0], [2.4, -1.6], [0.6, 2.4]].forEach(([ox, oz], i) => {
+        const tower = new T.Mesh(new T.CylinderGeometry(0.5, 0.72, 5.2 + i * 0.9, 12), navy);
+        tower.position.set(ox, (5.2 + i * 0.9) / 2, oz); g.add(tower);
+        const band = new T.Mesh(new T.TorusGeometry(0.62, 0.08, 6, 18), i % 2 ? goldGlow : cyan);
+        band.rotation.x = Math.PI / 2; band.position.set(ox, 3.4, oz); g.add(band);
+      });
+      const halo = new T.Mesh(new T.TorusGeometry(4.2, 0.08, 8, 40), cyan);
+      halo.rotation.x = Math.PI / 2; halo.position.y = 7.2; g.add(halo);
+      const halo2 = new T.Mesh(new T.TorusGeometry(3.0, 0.06, 8, 36), goldGlow);
+      halo2.rotation.x = Math.PI / 2; halo2.position.y = 8.6; g.add(halo2);
+      g.position.set(-SCX, 0, -26);
+      parent.add(g);
+    })();
+
+    // 东侧：核心机柜阵列
+    (function () {
+      const g = new T.Group();
+      const rackMat = stdMat('#16283f', { roughness: 0.4, metalness: 0.5 });
+      for (let i = 0; i < 4; i++) {
+        const rack = new T.Mesh(new T.BoxGeometry(1.5, 2.4, 1.1), rackMat);
+        rack.position.set(-2.4 + i * 1.6, 1.2, 0); g.add(rack);
+      }
+      const strips = [];
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 4; j++) {
+          strips.push({ x: -2.4 + i * 1.6, y: 0.8 + j * 0.5, z: 0.58 });
+        }
+      }
+      addInstanced(g, new T.BoxGeometry(1.1, 0.1, 0.06), glowMat('#34d399'), strips);
+      g.position.set(SCX, 0, -26);
+      parent.add(g);
+    })();
+
+    // 场内：全息终端（8 座，可环绕的小掩体）
+    (function () {
+      const rings = [], cores = [];
+      ARENA_PROP_SLOTS.forEach(([px, pz], i) => {
+        const g = new T.Group();
+        const base = new T.Mesh(new T.CylinderGeometry(0.7, 0.9, 0.35, 10), navy);
+        base.position.y = 0.175; g.add(base);
+        const body = new T.Mesh(new T.BoxGeometry(0.9, 1.5, 0.9), stdMat('#16283f', { roughness: 0.35, metalness: 0.55 }));
+        body.position.y = 1.05; body.rotation.y = 0.4 + i * 0.3; g.add(body);
+        addObstacle(px, pz, 1.8, 1.8, 1.8, g, '#38bdf8');
+        rings.push({ x: px, y: 1.86, z: pz, rx: Math.PI / 2, ry: 0, rz: 0, sx: 1, sy: 1, sz: 1 });
+        cores.push({ x: px, y: 1.86, z: pz });
+      });
+      addInstanced(parent, new T.TorusGeometry(0.42, 0.06, 6, 20), glowMat('#38bdf8'), rings);
+      addInstanced(parent, new T.OctahedronGeometry(0.22, 0), glowMat('#fde047'), cores);
+    })();
+
+    // 中景：能量柱（沿北 / 东 / 西边缘）
+    addInstanced(parent, new T.BoxGeometry(0.5, 6.5, 0.5), navy, EDGE_SLOTS.map(p => ({ x: p[0], y: 3.25, z: p[1] })));
+    addInstanced(parent, new T.OctahedronGeometry(0.3, 0), glowMat('#7dd3fc'), EDGE_SLOTS.map(p => ({ x: p[0], y: 7.0, z: p[1] })));
+
+    // 中景：悬浮光环（远近各一圈）
+    const ringA = new T.Mesh(new T.TorusGeometry(9, 0.12, 6, 48), cyan);
+    ringA.rotation.x = Math.PI / 2; ringA.position.set(0, 9.5, -WORLD_HALF - 6); parent.add(ringA);
+    const ringB = new T.Mesh(new T.TorusGeometry(6, 0.1, 6, 40), goldGlow);
+    ringB.rotation.x = Math.PI / 2; ringB.position.set(0, 12.5, -WORLD_HALF - 6); parent.add(ringB);
+  }
+
+  function buildShadowScenery(parent, addObstacle) {
+    const rock = stdMat('#422056', { roughness: 0.55, metalness: 0.42, flatShading: true });
+    const rockDark = stdMat('#2a1438', { roughness: 0.6, metalness: 0.35, flatShading: true });
+    const bone = stdMat('#cbb8d6', { roughness: 0.7, metalness: 0.1 });
+    const magenta = glowMat('#ff428e');
+    const emberG = glowMat('#ffb066', 0.65);
+
+    // 西北：紫晶簇
+    (function () {
+      const g = new T.Group();
+      const shards = [[0, 0, 0, 2.2, 4.2], [-1.8, 0.6, -1.2, 1.4, 2.6], [1.6, 0.4, -1.4, 1.3, 2.2], [0.4, 0.8, 1.8, 1.2, 2.8], [-1.2, 0.3, 1.6, 1.0, 1.8]];
+      shards.forEach((sh, i) => {
+        const cru = new T.Mesh(new T.OctahedronGeometry(sh[3], 0), i % 2 ? rock : rockDark);
+        cru.scale.set(1, sh[4] / sh[3] * 0.8, 1);
+        cru.position.set(sh[0], sh[4] * 0.55, sh[2]);
+        cru.rotation.set(0.08 * (i % 2 ? 1 : -1), i * 0.7, 0.06 * (i % 3));
+        g.add(cru);
+      });
+      const core = new T.Mesh(new T.OctahedronGeometry(0.7, 0), magenta);
+      core.position.y = 4.4; g.add(core);
+      g.position.set(-SCX, 0, -SCX);
+      parent.add(g);
+    })();
+
+    // 东北：祭坛（低矮，前景不挡镜头）
+    (function () {
+      const g = new T.Group();
+      const dais = new T.Mesh(new T.CylinderGeometry(3.4, 3.8, 0.7, 8), rockDark);
+      dais.position.y = 0.35; g.add(dais);
+      const ring = new T.Mesh(new T.TorusGeometry(2.6, 0.12, 6, 32), magenta);
+      ring.rotation.x = Math.PI / 2; ring.position.y = 0.72; g.add(ring);
+      const step2 = new T.Mesh(new T.CylinderGeometry(1.8, 2.1, 0.6, 8), rock);
+      step2.position.y = 1.0; g.add(step2);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + 0.4;
+        const horn = new T.Mesh(new T.ConeGeometry(0.28, 2.2, 6), bone);
+        horn.position.set(Math.cos(a) * 2.9, 1.8, Math.sin(a) * 2.9);
+        horn.rotation.z = Math.cos(a) * 0.22; horn.rotation.x = -Math.sin(a) * 0.22;
+        g.add(horn);
+      }
+      const flame = new T.Mesh(new T.OctahedronGeometry(0.5, 0), emberG);
+      flame.position.y = 2.4; g.add(flame);
+      g.position.set(SCX, 0, -SCX);
+      parent.add(g);
+    })();
+
+    // 西侧：骨柱群
+    (function () {
+      const g = new T.Group();
+      [[-2.4, 0.4, 3.4, 0.1], [0.2, -1.6, 4.2, -0.08], [2.6, 0.8, 2.8, 0.06]].forEach(([ox, oz, h, tilt], i) => {
+        const col = new T.Mesh(new T.CylinderGeometry(0.3, 0.46, h, 7), bone);
+        col.position.set(ox, h / 2, oz); col.rotation.z = tilt; g.add(col);
+        const cap = new T.Mesh(new T.OctahedronGeometry(0.36, 0), rock);
+        cap.position.set(ox - tilt * h * 0.5, h + 0.18, oz); g.add(cap);
+      });
+      g.position.set(-SCX, 0, -26);
+      parent.add(g);
+    })();
+
+    // 东侧：碎石堆 + 悬浮碎晶
+    (function () {
+      const g = new T.Group();
+      const rocks = [];
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        const r = 1.4 + (i % 3) * 0.9;
+        rocks.push({
+          x: Math.cos(a) * r, y: 0.35 + (i % 3) * 0.32, z: Math.sin(a) * r,
+          rx: i * 0.6, ry: i * 0.9, sx: 0.6 + (i % 4) * 0.18, sy: 0.5 + (i % 3) * 0.25, sz: 0.6 + (i % 2) * 0.2
+        });
+      }
+      addInstanced(g, new T.OctahedronGeometry(0.7, 0), rockDark, rocks);
+      addInstanced(g, new T.OctahedronGeometry(0.28, 0), magenta, [
+        { x: -1.2, y: 3.2, z: 0.4, rx: 0.4, ry: 0.3 }, { x: 1.4, y: 3.8, z: -0.6, rx: 0.9, ry: 0.8 },
+        { x: 0.2, y: 4.6, z: 0.9, rx: 0.6, ry: 1.2 }
+      ]);
+      g.position.set(SCX, 0, -26);
+      parent.add(g);
+    })();
+
+    // 场内：晶簇（8 处，可环绕的小掩体）
+    (function () {
+      const smalls = [], glints = [];
+      ARENA_PROP_SLOTS.forEach(([px, pz], i) => {
+        const g = new T.Group();
+        const main = new T.Mesh(new T.OctahedronGeometry(0.85, 0), i % 2 ? rock : rockDark);
+        main.scale.set(1, 1.35, 1); main.position.y = 1.05; main.rotation.y = i * 0.5; g.add(main);
+        const side = new T.Mesh(new T.OctahedronGeometry(0.55, 0), rockDark);
+        side.position.set(0.5, 0.5, 0.4); side.rotation.y = i; g.add(side);
+        addObstacle(px, pz, 1.8, 1.7, 1.8, g, '#e84898');
+        smalls.push({ x: px - 0.5, y: 0.42, z: pz - 0.4, rx: 0.2, ry: i, rz: 0.1, sx: 0.8, sy: 1.1, sz: 0.8 });
+        glints.push({ x: px, y: 2.1, z: pz });
+      });
+      addInstanced(parent, new T.OctahedronGeometry(0.42, 0), rockDark, smalls);
+      addInstanced(parent, new T.OctahedronGeometry(0.16, 0), glowMat('#ff428e'), glints);
+    })();
+
+    // 中景：锯齿岩墙（北 / 东 / 西）
+    const wallRocks = [];
+    EDGE_SLOTS.forEach((p, i) => {
+      wallRocks.push({ x: p[0], y: 0.6, z: p[1], rx: 0.1, ry: i * 0.8, rz: 0.08, sx: 1.1, sy: 1.3 + (i % 3) * 0.5, sz: 1.1 });
+    });
+    addInstanced(parent, new T.OctahedronGeometry(0.9, 0), rockDark, wallRocks);
+
+    // 中景：漂浮碎晶（沿北 / 东 / 西上空）
+    const floaters = [];
+    for (let i = 0; i < 26; i++) {
+      const t = i % 3;
+      const u = -32 + ((i * 5) % 64);
+      let x, z;
+      if (t === 0) { x = u; z = -(WORLD_HALF + 4 + (i % 3) * 3); }
+      else if (t === 1) { x = -(WORLD_HALF + 4 + (i % 3) * 3); z = u; }
+      else { x = WORLD_HALF + 4 + (i % 3) * 3; z = u; }
+      floaters.push({ x: x, y: 4.5 + (i % 5) * 1.6, z: z, rx: i * 0.4, ry: i * 0.7, sx: 0.5 + (i % 3) * 0.25, sy: 0.8 + (i % 4) * 0.3, sz: 0.5 + (i % 3) * 0.25 });
+    }
+    addInstanced(parent, new T.OctahedronGeometry(0.5, 0), rock, floaters);
+    addInstanced(parent, new T.OctahedronGeometry(0.16, 0), magenta, floaters.map(f => ({ x: f.x, y: f.y + 0.1, z: f.z })));
   }
 
   function makeSkyEnvironment(renderer, stops) {
@@ -672,7 +1299,7 @@
       }
     }
 
-    // ---- 区域叠加层（底色 / 路线 / 方位带 / 贴地名）——单张贴图，1 次绘制 ----
+    // ---- 贴地叠加层（道路 / 分区底色 / 地面细节，无文字） ----
     const zoneCfg = THEME_ZONES[themeId] || THEME_ZONES.plaza;
     const coarsePtr = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     const zoneTex = makeZoneOverlay(themeId, coarsePtr ? 1024 : 2048);
@@ -685,51 +1312,11 @@
     zoneMesh.renderOrder = 1;
     group.add(zoneMesh);
 
-    // ---- 四角区域地标：北侧两座高碑、南侧两座矮台（南侧压低，绝不遮挡镜头） ----
-    const lm = zoneCfg.landmark;
-    const lmBaseMat = new T.MeshStandardMaterial({
-      color: lm.base, roughness: lm.rough, metalness: lm.metal,
-      emissive: lm.emissive || '#000000', emissiveIntensity: lm.emissive ? 0.45 : 0
-    });
-    const lmAccentMat = new T.MeshStandardMaterial({ color: lm.accent, roughness: 0.5, metalness: 0.4 });
-    for (const z of ZONE_LAYOUT) {
-      const zc = zoneCfg[z.key];
-      const isSouth = z.cz > 0;
-      const h = isSouth ? 1.5 : 7.4;
-      const g = new T.Group();
-      const base = new T.Mesh(new T.CylinderGeometry(1.55, 1.95, 0.6, 8), lmBaseMat);
-      base.position.y = 0.3; g.add(base);
-      const body = new T.Mesh(new T.BoxGeometry(1.5, h, 1.5), lmBaseMat);
-      body.position.y = 0.6 + h / 2; g.add(body);
-      const bandMat = new T.MeshBasicMaterial({ color: zc.color });
-      const band = new T.Mesh(new T.BoxGeometry(1.64, 0.36, 1.64), bandMat);
-      band.position.y = 0.6 + h * 0.82; g.add(band);
-      const band2 = new T.Mesh(new T.BoxGeometry(1.64, 0.14, 1.64), bandMat);
-      band2.position.y = 0.6 + h * 0.2; g.add(band2);
-      const orb = new T.Mesh(new T.OctahedronGeometry(isSouth ? 0.52 : 0.92, 0), bandMat);
-      orb.position.y = 0.6 + h + (isSouth ? 0.72 : 1.25); g.add(orb);
-      if (!isSouth) {
-        const cap = new T.Mesh(new T.ConeGeometry(1.35, 1.1, 4), lmAccentMat);
-        cap.position.y = 0.6 + h + 0.02; cap.rotation.y = Math.PI / 4; g.add(cap);
-      }
-      g.position.set(Math.sign(z.cx) * (WORLD_HALF + 6.5), 0, Math.sign(z.cz) * (WORLD_HALF + 6.5));
-      g.rotation.y = Math.atan2(-z.cx, -z.cz);
-      group.add(g);
-    }
-
-    // ---- 中景围栏：北 / 东 / 西三面矮墙，南面只留一道贴地矮沿（构成近-中-远三层景深） ----
-    const railLen = WORLD_HALF * 2 + 3;
-    const railMat = new T.MeshStandardMaterial({ color: lm.base, roughness: Math.min(0.95, lm.rough + 0.1), metalness: lm.metal * 0.6 });
-    for (const [rx, rz, sx, sz, hh] of [
-      [0, -WORLD_HALF - 2.6, railLen, 0.7, 1.25],
-      [-WORLD_HALF - 2.6, 0, 0.7, railLen, 1.25],
-      [WORLD_HALF + 2.6, 0, 0.7, railLen, 1.25],
-      [0, WORLD_HALF + 2.6, railLen, 0.7, 0.32]
-    ]) {
-      const rail = new T.Mesh(new T.BoxGeometry(sx, hh, sz), railMat);
-      rail.position.set(rx, hh / 2, rz);
-      group.add(rail);
-    }
+    // ---- 场景装饰：四主题各自的地标建筑、街道道具、中景与远景层次 ----
+    if (themeId === 'harbor') buildHarborScenery(group, addObstacle);
+    else if (themeId === 'virtual_room') buildVirtualScenery(group, addObstacle);
+    else if (themeId === 'shadow_realm') buildShadowScenery(group, addObstacle);
+    else buildPlazaScenery(group, addObstacle);
 
     // ---- Ambient Drifting Particles (Sunlit Pollen / Sunset Sea Mist / Shadow Embers) ----
     const pCount = 110;
@@ -887,15 +1474,6 @@
       ctx.beginPath();
       ctx.arc(toX(0), toY(0), Math.max(6, (world.zones.coreRadius / (half * 2)) * (W - 10)), 0, Math.PI * 2);
       ctx.stroke();
-      if (W >= 110) {
-        ctx.font = '700 10px "PingFang SC","Microsoft YaHei",sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        for (const z of world.zones.layout) {
-          ctx.fillStyle = rgba(zc[z.key].color, 0.95);
-          ctx.fillText(z.label, toX(z.cx * 0.9), toY(z.cz * 0.9));
-        }
-      }
     }
 
     // Obstacles
