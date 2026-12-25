@@ -11356,43 +11356,6 @@
     camera.updateProjectionMatrix();
   }
 
-  // ---- 自适应分辨率：连续掉帧就降渲染像素比，连续流畅再缓慢回升（移动端优先保帧率） ----
-  const perf = (() => {
-    const hard = Math.min(_isCoarsePtr ? 1.5 : 2, window.devicePixelRatio || 1);
-    return { acc: 0, frames: 0, bad: 0, good: 0, ratio: hard, cap: hard, hardCap: hard, min: Math.min(0.7, hard) };
-  })();
-  function applyPixelRatio(next) {
-    perf.ratio = next;
-    renderer.setPixelRatio(next);
-    handleResize();
-  }
-  function frameGovernor(rawDt) {
-    if (rawDt > 0.25 || state.mode !== 'playing') { perf.acc = 0; perf.frames = 0; return; }
-    perf.acc += rawDt; perf.frames++;
-    if (perf.acc < 1) return;
-    const avg = perf.acc / perf.frames;
-    perf.acc = 0; perf.frames = 0;
-    if (avg > 1 / 48) {
-      perf.good = 0;
-      if (++perf.bad >= 2 && perf.ratio > perf.min + 0.01) {
-        perf.cap = Math.max(perf.min, perf.ratio - 0.15);
-        applyPixelRatio(perf.cap);
-        perf.bad = 0;
-      }
-    } else {
-      perf.bad = 0;
-      if (avg < 1 / 57) {
-        if (++perf.good >= 12) {
-          perf.good = 0;
-          // 每 12 秒流畅才尝试回升一档，且不超过硬上限
-          const up = Math.min(perf.hardCap, perf.ratio + 0.1);
-          if (up > perf.ratio + 0.01) applyPixelRatio(up);
-        }
-      } else {
-        perf.good = 0;
-      }
-    }
-  }
   window.addEventListener('resize', handleResize);
   handleResize();
 
@@ -11447,10 +11410,8 @@
 
   let lastTs = performance.now();
   function tick(ts) {
-    const rawDt = (ts - lastTs) / 1000;
-    const dt = Math.min(0.05, rawDt);
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
-    frameGovernor(rawDt);
     if (state.mode === 'playing') {
       updateCombat(dt);
       syncHud();

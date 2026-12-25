@@ -603,3 +603,85 @@ body.is-touch-ui #upgrade-overlay #upgrade-cards {
     flex-wrap: wrap;
   }
 }
+
+/* ============================================================================
+ * 6. 结算页紧凑化：删掉空白左列，统计横排，一屏放得下（不再需要滑动）
+ * ========================================================================== */
+body.is-touch-ui #result-overlay .modal-lead,
+body.is-compact-ui #result-overlay .modal-lead {
+  display: none !important;
+}
+body.is-touch-ui #result-overlay .result-grid,
+body.is-compact-ui #result-overlay .result-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  align-items: stretch !important;
+}
+body.is-touch-ui #result-overlay .result-col,
+body.is-compact-ui #result-overlay .result-col {
+  width: 100% !important;
+  padding: 8px 10px !important;
+  gap: 6px !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+/* 标题 + 战报按钮压成一行头部条 */
+body.is-touch-ui #result-overlay .result-col:first-child,
+body.is-compact-ui #result-overlay .result-col:first-child {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 0 0 6px !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18) !important;
+}
+body.is-touch-ui #result-overlay .result-col:first-child h2,
+body.is-compact-ui #result-overlay .result-col:first-child h2 {
+  margin: 0 !important;
+  font-size: 17px !important;
+  line-height: 1.2 !important;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+body.is-touch-ui #result-overlay #btn-result-dps-toggle,
+body.is-compact-ui #result-overlay #btn-result-dps-toggle {
+  flex: 0 0 auto;
+  min-height: 38px !important;
+  padding: 0 12px !important;
+  font-size: 12.5px !important;
+}
+/* 三项战绩横排 */
+body.is-touch-ui #result-overlay .result-stats,
+body.is-compact-ui #result-overlay .result-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+body.is-touch-ui #result-overlay .stat-cell,
+body.is-compact-ui #result-overlay .stat-cell {
+  padding: 6px 8px !important;
+  min-width: 0;
+}
+body.is-touch-ui #result-overlay .stat-cell strong,
+body.is-compact-ui #result-overlay .stat-cell strong {
+  font-size: 15px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.is-touch-ui #result-overlay .lobby-section-title,
+body.is-compact-ui #result-overlay .lobby-section-title {
+  font-size: 12px !important;
+  margin: 0 !important;
+}
+/* 构筑时间线限高，超出自身滚动 */
+body.is-touch-ui #result-overlay .result-build,
+body.is-compact-ui #result-overlay .result-build {
+  max-height: 76px !important;
+  overflow-y: auto !important;
+  gap: 4px !important;
+}
+body.is-touch-ui #result-overlay .result-footer,
+body.is-compact-ui #result-overlay .result-footer {
+  padding-top: 8px !important;
+}
