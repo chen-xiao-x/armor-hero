@@ -402,3 +402,131 @@ body[data-bp="mobile-portrait"] .pause-drawer-panel {
   width: 100% !important;
   max-width: 100% !important;
 }
+
+/* ============================================================================
+ * 4. 触控端专项：触控尺寸下限 / 防误触 / 层级 / 矮屏与窄屏
+ * ========================================================================== */
+
+/* 4.1 禁用长按菜单、文本选中与整页回弹 */
+body.is-touch-ui {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: none;
+}
+body.is-touch-ui #game-canvas,
+body.is-touch-ui .top-bar,
+body.is-touch-ui .skill-deck {
+  touch-action: none;
+}
+body.is-touch-ui .overlay-backdrop {
+  touch-action: pan-y;
+}
+
+/* 4.2 触控目标下限 44px —— 按钮过小是手机端最常见的误触来源 */
+body.is-touch-ui .hud-btn,
+body.is-touch-ui .btn-primary,
+body.is-touch-ui .btn-secondary,
+body.is-touch-ui .tab-pill,
+body.is-touch-ui .lobby-nav-btn,
+body.is-touch-ui .map-launch-btn,
+body.is-touch-ui .rc-card {
+  min-height: 44px;
+}
+body.is-touch-ui .hud-menu-trigger {
+  width: 44px !important;
+  height: 44px !important;
+}
+body.is-touch-ui .hud-menu-pop button,
+body.is-touch-ui .top-actions-group .hud-btn {
+  min-height: 44px;
+}
+
+/* 4.3 摇杆区：跟随顶栏实际高度，宽度封顶避免吞掉右侧操作区 */
+.touch-zone-left {
+  top: var(--touch-zone-top, 76px);
+  width: min(46%, 460px);
+}
+
+/* 4.4 技能盘：按屏高缩放（CSS 变量由 mobile.js 实时写入） */
+body.is-touch-ui .skill-deck {
+  transform: scale(var(--deck-scale, 1));
+  transform-origin: bottom right;
+}
+
+/* 4.5 窄屏顶栏减负：全屏 / 横屏开关在「☰ → 战斗设置」与暂停面板里都有入口 */
+body.is-touch-ui[data-bp="tablet"] #btn-fullscreen-toggle,
+body.is-touch-ui[data-bp="tablet"] #btn-landscape-toggle,
+body.is-touch-ui[data-bp="mobile-portrait"] #btn-fullscreen-toggle,
+body.is-touch-ui[data-bp="mobile-portrait"] #btn-landscape-toggle {
+  display: none !important;
+}
+
+/* 更窄的横屏（≤600 有效宽度）：只保留 ☰ 与「暂停」，时钟与首领条不再被挤掉 */
+body.is-touch-ui[data-bp="mobile-portrait"] #btn-mobile-menu {
+  display: none !important;
+}
+body.is-touch-ui[data-bp="mobile-portrait"] .top-bar,
+body.is-touch-ui[data-bp="tablet"][data-orientation="landscape"] .top-bar {
+  grid-template-columns: minmax(150px, 1fr) minmax(110px, auto) auto !important;
+  gap: 6px !important;
+}
+
+/* 4.6 弹窗裁切修复：矮屏 / 窄屏允许内部滚动，卡片不再被压成 286px 高 */
+body.is-compact-ui .rc-modal,
+body[data-bp="mobile-portrait"] .rc-modal {
+  max-height: calc(100dvh - 12px);
+  overflow: hidden;
+}
+body.is-compact-ui #upgrade-cards.rc-cards,
+body[data-bp="mobile-portrait"] #upgrade-cards.rc-cards {
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+body.is-compact-ui .rc-card,
+body[data-bp="mobile-portrait"] .rc-card {
+  min-height: 0;
+}
+body.is-compact-ui .modal-box,
+body.is-compact-ui .modal-wide,
+body[data-bp="mobile-portrait"] .modal-box,
+body[data-bp="mobile-portrait"] .modal-wide {
+  max-height: calc(100% - 12px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* 4.7 超矮横屏（≤400px 高，如 667x375 / 568x320）：进一步收紧 */
+@media (max-height: 400px) {
+  body.is-touch-ui .skill-deck {
+    transform: scale(var(--deck-scale, 0.85));
+  }
+  body.is-touch-ui .combo-badge {
+    top: 38px !important;
+  }
+  body.is-compact-ui .rc-modal {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+  body.is-compact-ui .rc-card {
+    padding: 8px 10px !important;
+    gap: 4px !important;
+  }
+}
+
+/* 4.8 超窄竖屏（≤360px 宽）：大厅与选卡再收紧一档 */
+@media (max-width: 360px) {
+  body[data-bp="mobile-portrait"] .lobby-title-wrap h1 {
+    font-size: 15px !important;
+  }
+  body[data-bp="mobile-portrait"] .lobby-nav-btn {
+    font-size: 11px !important;
+    padding: 4px 2px !important;
+  }
+  body[data-bp="mobile-portrait"] #upgrade-cards .rc-card {
+    padding: 8px 10px !important;
+  }
+}

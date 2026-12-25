@@ -2658,53 +2658,78 @@
     return { group, geos, mats };
   }
 
-  // Helper: Build a thick glowing jagged Lightning Ribbon Mesh (replaces 1px THREE.Line!)
-  function createLightningRibbon(x1, z1, x2, z2, color = '#ffe570', width = 0.24) {
+  // 闪电：白芯 + 元素色外沿 + 宽柔光三层结构；主干低抖动更干净，1~2 条短分叉增加冲击力
+  function createLightningRibbon(x1, z1, x2, z2, color = '#ffe570', width = 0.24, opts = {}) {
     const group = new T.Group();
     const dx = x2 - x1, dz = z2 - z1;
     const totalLen = Math.hypot(dx, dz) || 0.01;
-    const segs = Math.max(4, Math.min(8, Math.round(totalLen * 1.1)));
-    const pts = [];
-    for (let i = 0; i <= segs; i++) {
-      const t = i / segs;
-      const jit = (i === 0 || i === segs) ? 0 : 0.46;
-      pts.push({
-        x: x1 + dx * t + (Math.random() - 0.5) * jit,
-        y: 1.05 + (Math.random() - 0.5) * 0.28,
-        z: z1 + dz * t + (Math.random() - 0.5) * jit
-      });
-    }
+    const segs = Math.max(5, Math.min(10, Math.round(totalLen * 1.3)));
+    const jitter = opts.jitter !== undefined ? opts.jitter : 0.22;
+    const branchCount = opts.branches !== undefined ? opts.branches : (totalLen > 3.2 ? 2 : 1);
 
-    const outerMat = new T.MeshBasicMaterial({
+    const glowMat = new T.MeshBasicMaterial({
+      color, transparent: true, opacity: 0.34, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+    });
+    const bodyMat = new T.MeshBasicMaterial({
       color, transparent: true, opacity: 0.92, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const coreMat = new T.MeshBasicMaterial({
-      color: '#ffffff', transparent: true, opacity: 0.98, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      color: '#ffffff', transparent: true, opacity: 1.0, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
     });
     const geos = [];
+    const tilt = -Math.PI * 0.36;
 
-    for (let i = 0; i < segs; i++) {
-      const a = pts[i], b = pts[i + 1];
-      const sdx = b.x - a.x, sdy = b.y - a.y, sdz = b.z - a.z;
+    function addRun(ax, ay, az, bx, by, bz, w, thin) {
+      const sdx = bx - ax, sdy = by - ay, sdz = bz - az;
       const len = Math.hypot(sdx, sdy, sdz) || 0.01;
-      const segGeo = new T.PlaneGeometry(len + 0.08, width);
-      const coreGeo = new T.PlaneGeometry(len + 0.06, width * 0.38);
-      geos.push(segGeo, coreGeo);
-
-      const segM = new T.Mesh(segGeo, outerMat);
-      const coreM = new T.Mesh(coreGeo, coreMat);
-      const mx = (a.x + b.x) * 0.5, my = (a.y + b.y) * 0.5, mz = (a.z + b.z) * 0.5;
       const yaw = Math.atan2(sdz, sdx);
-
-      segM.position.set(mx, my, mz);
-      segM.rotation.set(-Math.PI * 0.36, -yaw, 0);
-      coreM.position.set(mx, my + 0.03, mz);
-      coreM.rotation.set(-Math.PI * 0.36, -yaw, 0);
-
-      group.add(segM, coreM);
+      const mx = (ax + bx) * 0.5, my = (ay + by) * 0.5, mz = (az + bz) * 0.5;
+      const layers = [
+        [w * 3.0, glowMat, 0],
+        [w, bodyMat, 0.02],
+        [w * 0.4, coreMat, 0.04]
+      ];
+      for (const [lw, mat, lift] of layers) {
+        const g = new T.PlaneGeometry(len + 0.1, lw * (thin ? 0.6 : 1));
+        geos.push(g);
+        const m = new T.Mesh(g, mat);
+        m.position.set(mx, my + lift, mz);
+        m.rotation.set(tilt, -yaw, 0);
+        group.add(m);
+      }
     }
 
-    return { group, geos, mats: [outerMat, coreMat] };
+    const pts = [];
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      const jit = (i === 0 || i === segs) ? 0 : jitter;
+      pts.push({
+        x: x1 + dx * t + (Math.random() - 0.5) * jit,
+        y: 1.05 + (Math.random() - 0.5) * 0.16,
+        z: z1 + dz * t + (Math.random() - 0.5) * jit
+      });
+    }
+    for (let i = 0; i < segs; i++) {
+      addRun(pts[i].x, pts[i].y, pts[i].z, pts[i + 1].x, pts[i + 1].y, pts[i + 1].z, width, false);
+    }
+
+    // 分叉：从主干中段分出，短、细、向外偏 25~40 度
+    const ux = dx / totalLen, uz = dz / totalLen;
+    for (let b = 0; b < branchCount; b++) {
+      const idx = Math.max(1, Math.min(segs - 1, Math.round(segs * (0.3 + 0.35 * b + Math.random() * 0.15))));
+      const o = pts[idx];
+      const side = (b % 2 === 0 ? 1 : -1) * (Math.random() < 0.5 ? 1 : -1);
+      const ang = (0.45 + Math.random() * 0.3) * side;
+      const blen = totalLen * (0.16 + Math.random() * 0.12);
+      const bx = o.x + (ux * Math.cos(ang) - uz * Math.sin(ang)) * blen;
+      const bz = o.z + (uz * Math.cos(ang) + ux * Math.sin(ang)) * blen;
+      const midx = (o.x + bx) * 0.5 + (Math.random() - 0.5) * 0.18;
+      const midz = (o.z + bz) * 0.5 + (Math.random() - 0.5) * 0.18;
+      addRun(o.x, o.y, o.z, midx, o.y - 0.04, midz, width * 0.62, true);
+      addRun(midx, o.y - 0.04, midz, bx, o.y - 0.1, bz, width * 0.4, true);
+    }
+
+    return { group, geos, mats: [glowMat, bodyMat, coreMat] };
   }
 
   window.ArmorVfx = {

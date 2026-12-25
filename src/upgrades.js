@@ -70,6 +70,10 @@
     'moveMult', 'dashCdMult', 'slashDamage', 'lowHpFury', 'comboFury', 'riskShieldBonus'
   ];
 
+  // 分技能冷却缩减：E / Q / R / 闪避 各自独立，合计封顶 35%
+  const CDR_CAP = 0.35;
+  const CDR_LABEL = { e: 'E 副武装', q: 'Q 封印技', r: 'R 必杀', dash: '闪避' };
+
   // ---- 五行线：每行 3 阶，每阶都是行为变化 ----
   const WUXING_FIELD = { fire: 'wxFire', wood: 'woodWind', water: 'waterShield', earth: 'earthQuake', metal: 'metalThunder' };
 
@@ -204,6 +208,38 @@
       apply(b) {
         b.qBreakHeal = (b.qBreakHeal || 0) + 12;
         b.qBreakEnergy = (b.qBreakEnergy || 0) + 10;
+      }
+    },
+    {
+      id: 'sup_cdr_e', line: 'support', category: 'support', maxRank: 2, cdrKey: 'e',
+      tag: 'ERP支援', name: '迅捷副武', icon: '🪃', color: '#38bdf8', hook: '副武装',
+      effect: '副武装冷却 -15%',
+      apply(b) {
+        b.cdr.e = Math.min(CDR_CAP, (b.cdr.e || 0) + 0.15);
+      }
+    },
+    {
+      id: 'sup_cdr_q', line: 'support', category: 'support', maxRank: 2, cdrKey: 'q',
+      tag: '光影武学', name: '封印调息', icon: '🧘', color: '#a78bfa', hook: '封印技',
+      effect: '封印技冷却 -15%',
+      apply(b) {
+        b.cdr.q = Math.min(CDR_CAP, (b.cdr.q || 0) + 0.15);
+      }
+    },
+    {
+      id: 'sup_cdr_dash', line: 'support', category: 'support', maxRank: 2, cdrKey: 'dash',
+      tag: '神山武学', name: '轻身步法', icon: '💨', color: '#7dd3fc', hook: '闪避',
+      effect: '闪避冷却 -12%',
+      apply(b) {
+        b.cdr.dash = Math.min(CDR_CAP, (b.cdr.dash || 0) + 0.12);
+      }
+    },
+    {
+      id: 'sup_cdr_r', line: 'support', category: 'support', maxRank: 1, cdrKey: 'r',
+      tag: 'ERP支援', name: '必杀调息', icon: '🔋', color: '#fbbf24', hook: '必杀',
+      effect: '必杀调息时间 -20%',
+      apply(b) {
+        b.cdr.r = Math.min(CDR_CAP, (b.cdr.r || 0) + 0.20);
       }
     },
     {
@@ -471,6 +507,118 @@
     ]
   };
 
+  // 每流派追加 2 张（进阶 + 终极），把流派深度从 4 张扩到 6 张，保证中后期武装线不断档
+  const ART_EXTRAS = {
+    'yanlong.blade': [
+      c(2, 'yl_blade_2c', '刀罡回响', '主武进阶', '普攻', '剑气命中后追加二段回响', b => { b.artFlags.waveEcho = true; }),
+      c(3, 'yl_blade_3b', '烈阳刀势', '主武终极', '普攻', '强光时每五刀追加剑气', b => { b.artFlags.solarSurge = true; })
+    ],
+    'yanlong.boom': [
+      c(2, 'yl_boom_2c', '镖火连爆', '副武进阶', '普攻', '第三击命中引发烈焰爆裂', b => { b.artFlags.finisherBurst = true; }),
+      c(3, 'yl_boom_3b', '回气镖', '副武终极', '副武装', '技能命中三敌返还三成冷却', b => { b.artFlags.skillRefund = true; })
+    ],
+    'yanlong.bow': [
+      c(2, 'yl_bow_2c', '连珠箭', '远程进阶', '远程', '齐射后追加一轮回响', b => { b.artFlags.volleyEcho = true; }),
+      c(3, 'yl_bow_3b', '险境疾走', '远程终极', '闪避', '残血时闪避冷却减半', b => { b.artFlags.lowHpGuard = true; })
+    ],
+    'yanlong.punch': [
+      c(2, 'yl_punch_2c', '炎柱回气', '破招进阶', '封印技', '技能命中三敌返还三成冷却', b => { b.artFlags.skillRefund = true; }),
+      c(3, 'yl_punch_3b', '烈阳拳势', '破招终极', '普攻', '强光时每五刀追加剑气', b => { b.artFlags.solarSurge = true; })
+    ],
+
+    'fengying.blade': [
+      c(2, 'fy_blade_2c', '剑罡回响', '主武进阶', '普攻', '剑气命中后追加二段回响', b => { b.artFlags.waveEcho = true; }),
+      c(3, 'fy_blade_3b', '疾风烈阳', '主武终极', '普攻', '强光时每五刀追加剑气', b => { b.artFlags.solarSurge = true; })
+    ],
+    'fengying.xbow': [
+      c(2, 'fy_xbow_2c', '连珠弩', '副武进阶', '副武装', '齐射后追加一轮回响', b => { b.artFlags.volleyEcho = true; }),
+      c(3, 'fy_xbow_3b', '险境疾走', '副武终极', '闪避', '残血时闪避冷却减半', b => { b.artFlags.lowHpGuard = true; })
+    ],
+    'fengying.ring': [
+      c(2, 'fy_ring_2c', '环刃回响', '远程进阶', '远程', '齐射后追加一轮回响', b => { b.artFlags.volleyEcho = true; }),
+      c(3, 'fy_ring_3b', '烈阳环势', '远程终极', '远程', '强光时每五刀追加剑气', b => { b.artFlags.solarSurge = true; })
+    ],
+    'fengying.kick': [
+      c(2, 'fy_kick_2c', '腿影回气', '破招进阶', '封印技', '技能命中三敌返还三成冷却', b => { b.artFlags.skillRefund = true; }),
+      c(3, 'fy_kick_3b', '岚风爆裂', '破招终极', '普攻', '第三击命中引发烈焰爆裂', b => { b.artFlags.finisherBurst = true; })
+    ],
+
+    'heixi.lance': [
+      c(2, 'hx_lance_2c', '枪芒回响', '主武进阶', '普攻', '枪芒命中后追加二段回响', b => { b.artFlags.waveEcho = true; }),
+      c(3, 'hx_lance_3b', '烈阳枪势', '主武终极', '普攻', '强光时每五刀追加剑气', b => { b.artFlags.solarSurge = true; })
+    ],
+    'heixi.guard': [
+      c(2, 'hx_guard_2c', '盾反回气', '副武进阶', '副武装', '技能命中三敌返还三成冷却', b => { b.artFlags.skillRefund = true; }),
+      c(3, 'hx_guard_3b', '险境护体', '副武终极', '闪避', '残血时闪避冷却减半', b => { b.artFlags.lowHpGuard = true; })
+    ],
+    'heixi.aura': [
+      c(2, 'hx_aura_2c', '寒潮爆裂', '防御进阶', '普攻', '第三击命中引发烈焰爆裂', b => { b.artFlags.finisherBurst = true; }),
+      c(3, 'hx_aura_3b', '怒海回气', '防御终极', '周身', '技能命中三敌返还三成冷却', b => { b.artFlags.skillRefund = true; })
+    ],
+    'heixi.ram': [
+      c(2, 'hx_ram_2c', '冲锋回气', '破招进阶', '封印技', '技能命中三敌返还三成冷却', b => { b.artFlags.skillRefund = true; }),
+      c(3, 'hx_ram_3b', '潮涌爆裂', '破招终极', '普攻', '第三击命中引发烈焰爆裂', b => { b.artFlags.finisherBurst = true; })
+    ],
+
+    'dihu.blade': [
+      c(2, 'dh_blade_2c', '刀罡回响', '主武进阶', '普攻', '刀罡命中后追加二段回响', b => { b.artFlags.waveEcho = true; }),
+      c(3, 'dh_blade_3b', '烈阳刀势', '主武终极', '普攻', '强光时每五刀追加剑气', b => { b.artFlags.solarSurge = true; })
+    ],
+    'dihu.claw': [
+      c(2, 'dh_claw_2c', '裂爪回气', '副武进阶', '副武装', '技能命中三敌返还三成冷却', b => { b.artFlags.skillRefund = true; }),
+      c(3, 'dh_claw_3b', '崩山爆裂', '副武终极', '普攻', '第三击命中引发烈焰爆裂', b => { b.artFlags.finisherBurst = true; })
+    ],
+    'dihu.leap': [
+      c(2, 'dh_leap_2c', '险境跃击', '机动进阶', '闪避', '残血时闪避冷却减半', b => { b.artFlags.lowHpGuard = true; }),
+      c(3, 'dh_leap_3b', '烈阳跃势', '机动终极', '普攻', '强光时每五刀追加剑气', b => { b.artFlags.solarSurge = true; })
+    ],
+    'dihu.palm': [
+      c(2, 'dh_palm_2c', '掌风回气', '破招进阶', '封印技', '技能命中三敌返还三成冷却', b => { b.artFlags.skillRefund = true; }),
+      c(3, 'dh_palm_3b', '裂地爆裂', '破招终极', '普攻', '第三击命中引发烈焰爆裂', b => { b.artFlags.finisherBurst = true; })
+    ],
+
+    'xueao.axe': [
+      c(2, 'xa_axe_2c', '斧芒回响', '主武进阶', '普攻', '斧芒命中后追加二段回响', b => { b.artFlags.waveEcho = true; }),
+      c(3, 'xa_axe_3b', '烈阳斧势', '主武终极', '普攻', '强光时每五刀追加剑气', b => { b.artFlags.solarSurge = true; })
+    ],
+    'xueao.staff': [
+      c(2, 'xa_staff_2c', '雷斧回气', '副武进阶', '副武装', '技能命中三敌返还三成冷却', b => { b.artFlags.skillRefund = true; }),
+      c(3, 'xa_staff_3b', '旋风爆裂', '副武终极', '普攻', '第三击命中引发烈焰爆裂', b => { b.artFlags.finisherBurst = true; })
+    ],
+    'xueao.domain': [
+      c(2, 'xa_domain_2c', '雷域爆裂', '领域进阶', '普攻', '第三击命中引发烈焰爆裂', b => { b.artFlags.finisherBurst = true; }),
+      c(3, 'xa_domain_3b', '雷域回气', '领域终极', '周身', '技能命中三敌返还三成冷却', b => { b.artFlags.skillRefund = true; })
+    ],
+    'xueao.fist': [
+      c(2, 'xa_fist_2c', '拳风回气', '破招进阶', '封印技', '技能命中三敌返还三成冷却', b => { b.artFlags.skillRefund = true; }),
+      c(3, 'xa_fist_3b', '险境雷步', '破招终极', '闪避', '残血时闪避冷却减半', b => { b.artFlags.lowHpGuard = true; })
+    ],
+
+    'emperor.sword': [
+      c(2, 'em_sword_2c', '剑芒回响', '主武进阶', '普攻', '剑芒命中后追加二段回响', b => { b.artFlags.waveEcho = true; }),
+      c(3, 'em_sword_3b', '烈阳剑势', '主武终极', '普攻', '强光时每五刀追加剑气', b => { b.artFlags.solarSurge = true; })
+    ],
+    'emperor.shield': [
+      c(2, 'em_shield_2c', '盾反回气', '副武进阶', '副武装', '技能命中三敌返还三成冷却', b => { b.artFlags.skillRefund = true; }),
+      c(3, 'em_shield_3b', '险境光盾', '副武终极', '闪避', '残血时闪避冷却减半', b => { b.artFlags.lowHpGuard = true; })
+    ],
+    'emperor.arrow': [
+      c(2, 'em_arrow_2c', '连珠神矢', '远程进阶', '远程', '齐射后追加一轮回响', b => { b.artFlags.volleyEcho = true; }),
+      c(3, 'em_arrow_3b', '烈阳矢势', '远程终极', '远程', '强光时每五刀追加剑气', b => { b.artFlags.solarSurge = true; })
+    ],
+    'emperor.halberd': [
+      c(2, 'em_halberd_2c', '戟风回气', '破招进阶', '封印技', '技能命中三敌返还三成冷却', b => { b.artFlags.skillRefund = true; }),
+      c(3, 'em_halberd_3b', '天罚爆裂', '破招终极', '普攻', '第三击命中引发烈焰爆裂', b => { b.artFlags.finisherBurst = true; })
+    ]
+  };
+  for (const heroId of Object.keys(ART_STYLES)) {
+    for (const style of ART_STYLES[heroId]) {
+      const extra = ART_EXTRAS[heroId + '.' + style.key];
+      if (extra) style.cards.push(...extra);
+      style.cards.sort((x, y) => x.tier - y.tier);
+    }
+  }
+
   // 规范化：补齐 line / category / maxRank / heroId / styleKey / styleLabel / icon / color
   const ART_CARDS = [];
   for (const heroId of Object.keys(ART_STYLES)) {
@@ -582,7 +730,8 @@
       woodKillBlink: false,
       crystalEnergy: false,
       qBreakHeal: 0,
-      qBreakEnergy: 0
+      qBreakEnergy: 0,
+      cdr: { e: 0, q: 0, r: 0, dash: 0 }
     };
   }
 
@@ -663,6 +812,24 @@
     });
   }
 
+  // 分技能冷却缩减：单项不超过 CDR_CAP，合计超过 CDR_CAP 时按比例压缩
+  function getCooldownCut(build, kind) {
+    if (!build || !build.cdr) return 0;
+    const c = build.cdr;
+    const raw = { e: c.e || 0, q: c.q || 0, r: c.r || 0, dash: c.dash || 0 };
+    const sum = raw.e + raw.q + raw.r + raw.dash;
+    const scale = sum > CDR_CAP ? CDR_CAP / sum : 1;
+    return Math.min(CDR_CAP, raw[kind] || 0) * scale;
+  }
+
+  function getCooldownSummary(build) {
+    const out = {};
+    for (const k of Object.keys(CDR_LABEL)) out[k] = getCooldownCut(build, k);
+    out.total = Object.keys(CDR_LABEL).reduce((acc, k) => acc + out[k], 0);
+    out.capped = out.total >= CDR_CAP - 0.001;
+    return out;
+  }
+
   // ---- 候选池：发牌与界面共用的唯一入口 ----
   function getAvailableCards(line, heroId, build, state, avoidIds) {
     if (!build) return [];
@@ -734,6 +901,9 @@
     } else {
       synergyHint = `支援 ${nextRank}/${card.maxRank} 次`;
     }
+    if (card.cdrKey) {
+      synergyHint = `当前${CDR_LABEL[card.cdrKey]}冷却 -${Math.round(getCooldownCut(build, card.cdrKey) * 100)}% · 合计上限 ${Math.round(CDR_CAP * 100)}%`;
+    }
     return Object.assign({}, card, {
       line,
       category: line,
@@ -795,12 +965,27 @@
     }
 
     const lines = ['art', 'wuxing', 'support'];
-    const choices = lines.map(line => {
-      const pool = getAvailableCards(line, heroId, safeBuild, state, avoid);
-      if (!pool.length) return fullPlaceholder(line);
+    const usedIds = new Set();
+    const takeFrom = (line) => {
+      const pool = getAvailableCards(line, heroId, safeBuild, state, avoid).filter(card => !usedIds.has(card.id));
+      if (!pool.length) return null;
       const card = pickOne(pool, line === 'wuxing' ? wuxingWeight(safeBuild) : null, rng);
-      return presentCard(card, line, safeBuild);
+      usedIds.add(card.id);
+      return card;
+    };
+    const choices = lines.map(line => {
+      const card = takeFrom(line);
+      return card ? presentCard(card, line, safeBuild) : null;
     });
+    // 补位：某条线耗尽时，从其他线剩余候选补一张真卡，保证永远 3 张可选（不再出现「只剩两张」）
+    for (let i = 0; i < choices.length; i++) {
+      if (choices[i]) continue;
+      for (const altLine of lines) {
+        const card = takeFrom(altLine);
+        if (card) { choices[i] = presentCard(card, altLine, safeBuild); break; }
+      }
+      if (!choices[i]) choices[i] = fullPlaceholder(lines[i]);
+    }
     if (!options.dryRun) rememberOffered(safeBuild, choices);
     return { mode: 'mixed', line: 'mixed', category: 'mixed', meta: LINE_META.mixed, choices };
   }
@@ -944,6 +1129,10 @@
     SUPPORT_CARDS,
     WUXING_FIELD,
     BANNED_BUILD_FIELDS,
+    CDR_CAP,
+    CDR_LABEL,
+    getCooldownCut,
+    getCooldownSummary,
     CATALOG: ALL_CARDS,
     CARD_BY_ID,
     createEmptyBuild,

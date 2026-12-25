@@ -142,6 +142,8 @@
     const active = forceLandscape && H > W;
     document.body.classList.toggle('force-landscape', active);
 
+    syncLayoutMetrics();
+
     if (root) {
       if (active) {
         root.style.width = `${H}px`;
@@ -185,6 +187,24 @@
         resizeDispatchGuard = false;
       });
     }
+  }
+
+  // ---- 布局度量：摇杆区避开顶栏、技能盘按屏高缩放（始终保证 ≥44px 触控目标） ----
+  function syncLayoutMetrics() {
+    const root = document.querySelector('.stage-root');
+    const { w: W, h: H } = getViewportSize();
+    const stageH = root && root.clientHeight > 0 ? root.clientHeight : Math.min(W, H);
+    const stageW = root && root.clientWidth > 0 ? root.clientWidth : Math.max(W, H);
+
+    // 摇杆区上沿 = 顶栏实际高度 + 6px，避免摇杆区吞掉血条 / 时钟 / 首领条的点击
+    const bar = document.querySelector('.top-bar');
+    const barH = bar && bar.offsetHeight ? bar.offsetHeight : 76;
+    const zoneTop = Math.max(56, Math.min(140, barH + 6));
+    document.documentElement.style.setProperty('--touch-zone-top', zoneTop + 'px');
+
+    // 技能盘缩放：以 430px 屏高为基准，矮屏收紧、宽屏放大；下限 0.8 保证 58px 按钮仍 ≥46px
+    const deckScale = Math.max(0.8, Math.min(1.15, Math.min(stageH / 430, stageW / 620)));
+    document.documentElement.style.setProperty('--deck-scale', deckScale.toFixed(3));
   }
 
   function setForceLandscape(on) {
@@ -304,6 +324,13 @@
       checkPortraitHint();
     }, 180));
     window.addEventListener('blur', releaseAllKeys);
+
+    // 战斗界面禁用长按菜单 / 选中文本（避免手指按住摇杆时弹出系统菜单）
+    document.addEventListener('contextmenu', e => {
+      if (!touchUiEnabled) return;
+      const t = e.target;
+      if (t && t.closest && t.closest('.stage-root')) e.preventDefault();
+    });
 
     // Portrait prompt buttons
     const btnStay = $('btn-stay-portrait');
@@ -517,9 +544,16 @@
     }
 
     applyForceLandscapeLayout();
+    syncLayoutMetrics();
     syncTouchZoneVisibility();
     syncUltRing();
     checkPortraitHint();
+
+    // 顶栏内容随首领登场 / 通讯条出现而变高，实时重算摇杆区上沿
+    const topBar = document.querySelector('.top-bar');
+    if (topBar && window.ResizeObserver) {
+      try { new ResizeObserver(() => syncLayoutMetrics()).observe(topBar); } catch {}
+    }
   }
 
   if (document.readyState === 'loading') {

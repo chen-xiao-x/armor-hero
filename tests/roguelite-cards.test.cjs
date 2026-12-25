@@ -53,17 +53,17 @@ function snapshotFields(build, fields) {
 
 console.log('Running Tri-Line (武装 / 五行 / 支援) roguelite card system tests...');
 
-test('卡池结构：6 英雄 × 4 流派 × 4 张武装卡 + 5 张五行卡 + 6 张支援卡，无共鸣卡', () => {
-  assert.equal(U.ART_CARDS.length, 96);
+test('卡池结构：6 英雄 × 4 流派 × 6 张武装卡 + 5 张五行卡 + 10 张支援卡，无共鸣卡', () => {
+  assert.equal(U.ART_CARDS.length, 144);
   assert.equal(U.WUXING_CARDS.length, 5);
-  assert.equal(U.SUPPORT_CARDS.length, 6);
-  assert.equal(U.CATALOG.length, 107);
+  assert.equal(U.SUPPORT_CARDS.length, 10);
+  assert.equal(U.CATALOG.length, 159);
   for (const hid of HEROES) {
     const styles = U.ART_STYLES[hid];
     assert.equal(styles.length, 4, `${hid} 4 流派`);
     for (const st of styles) {
-      assert.equal(st.cards.length, 4, `${hid}/${st.key} 4 张`);
-      assert.equal(st.cards.map(c => c.tier).join(','), '1,2,2,3', `${hid}/${st.key} 阶序 1/2/2/3`);
+      assert.equal(st.cards.length, 6, `${hid}/${st.key} 6 张`);
+      assert.equal(st.cards.map(c => c.tier).join(','), '1,2,2,2,3,3', `${hid}/${st.key} 阶序 1/2/2/2/3/3`);
     }
   }
   assert.equal(U.CATALOG.filter(c => c.isResonance).length, 0, '共鸣不再是卡');
@@ -136,7 +136,7 @@ test('首次发牌是流派定型（4 选 3），定型后每轮固定三条线�
   }
 });
 
-test('武装线只出已锁定流派，并按 进阶×2 → 终极 的顺序推进', () => {
+test('武装线只出已锁定流派（进阶 3 → 终极 2），耗尽后由其他线补位、永远 3 张真卡', () => {
   for (const hid of HEROES) {
     const build = U.createEmptyBuild();
     const state = healthyState();
@@ -144,26 +144,49 @@ test('武装线只出已锁定流派，并按 进阶×2 → 终极 的顺序推�
     U.applyCardChoice(hid, style.cards[0], build, state, { source: 'evo_box' });
 
     const tier2 = U.getAvailableCards('art', hid, build, state);
-    assert.equal(tier2.length, 2);
+    assert.equal(tier2.length, 3);
     assert.ok(tier2.every(c => c.tier === 2 && c.styleKey === style.key));
 
     U.applyCardChoice(hid, tier2[0], build, state, { source: 'level' });
-    const tier2b = U.getAvailableCards('art', hid, build, state);
-    assert.equal(tier2b.length, 1);
-    assert.equal(tier2b[0].id, tier2[1].id, '另一张进阶卡仍可被重抽换出');
+    U.applyCardChoice(hid, tier2[1], build, state, { source: 'level' });
+    const tier2c = U.getAvailableCards('art', hid, build, state);
+    assert.equal(tier2c.length, 1);
+    assert.equal(tier2c[0].id, tier2[2].id);
 
-    U.applyCardChoice(hid, tier2b[0], build, state, { source: 'level' });
+    U.applyCardChoice(hid, tier2c[0], build, state, { source: 'level' });
     const tier3 = U.getAvailableCards('art', hid, build, state);
-    assert.equal(tier3.length, 1);
-    assert.equal(tier3[0].tier, 3);
+    assert.equal(tier3.length, 2);
+    assert.ok(tier3.every(c => c.tier === 3));
 
     U.applyCardChoice(hid, tier3[0], build, state, { source: 'level' });
+    U.applyCardChoice(hid, tier3[1], build, state, { source: 'level' });
     assert.equal(U.getAvailableCards('art', hid, build, state).length, 0, '流派满阶后武装线为空');
+
+    // 关键：武装线耗尽后，offer 仍然是 3 张真卡（由五行/支援补位），不再出现「只剩两张」
     const offer = U.rollOffer(hid, build, state, { rng: () => 0.4 });
-    assert.equal(offer.choices[0].isFull, true, '空线显示「本线已满」占位');
-    const fullPick = U.applyCardChoice(hid, offer.choices[0], build, state, { source: 'level' });
-    assert.equal(fullPick.ok, false, '占位卡不可选');
+    assert.equal(offer.choices.length, 3);
+    assert.ok(offer.choices.every(c => !c.isFull), `${hid} 满阶后仍给 3 张真卡`);
+    assert.equal(new Set(offer.choices.map(c => c.id)).size, 3, '三张互不重复');
   }
+});
+
+test('分技能冷却缩减：单项可叠、合计封顶 35%', () => {
+  const build = U.createEmptyBuild();
+  const state = healthyState();
+  U.applyCardChoice('yanlong', 'sup_cdr_e', build, state, { source: 'level' });
+  U.applyCardChoice('yanlong', 'sup_cdr_e', build, state, { source: 'level' });
+  assert.ok(Math.abs(U.getCooldownCut(build, 'e') - 0.30) < 1e-6);
+  const over = U.applyCardChoice('yanlong', 'sup_cdr_e', build, state, { source: 'level' });
+  assert.equal(over.ok, false, '满级后不可再叠');
+
+  U.applyCardChoice('yanlong', 'sup_cdr_q', build, state, { source: 'level' });
+  U.applyCardChoice('yanlong', 'sup_cdr_q', build, state, { source: 'level' });
+  U.applyCardChoice('yanlong', 'sup_cdr_dash', build, state, { source: 'level' });
+  U.applyCardChoice('yanlong', 'sup_cdr_r', build, state, { source: 'level' });
+  const sum = U.getCooldownSummary(build);
+  assert.ok(sum.total <= U.CDR_CAP + 1e-6, '合计不超过 35%');
+  assert.ok(sum.capped, '已封顶标记');
+  assert.ok(Math.abs(sum.total - U.CDR_CAP) < 1e-6, '超出部分按比例压缩到上限');
 });
 
 test('五行：本命元素自带一阶，两行相生自动觉醒共鸣（5 个共鸣全部可达）', () => {

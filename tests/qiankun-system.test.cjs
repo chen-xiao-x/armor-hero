@@ -42,11 +42,11 @@ function test(name, fn) {
 
 console.log('Running Upgrade Integration (Plan A), Shenshan Skill Tree & CombatSystem tests...');
 
-test('三线卡池与旧池彻底解耦：6 英雄各 4 流派 × 4 张武装卡，无旧公用进化/救急/战术池', () => {
+test('三线卡池与旧池彻底解耦：6 英雄各 4 流派 × 6 张武装卡，无旧公用进化/救急/战术池', () => {
   for (const hid of ['yanlong', 'fengying', 'heixi', 'dihu', 'xueao', 'emperor']) {
     const styles = U.ART_STYLES[hid];
     assert.equal(styles.length, 4, `${hid} 4 流派`);
-    assert.equal(U.ART_CARDS.filter(c => c.heroId === hid).length, 16, `${hid} 16 张专属武装卡`);
+    assert.equal(U.ART_CARDS.filter(c => c.heroId === hid).length, 24, `${hid} 24 张专属武装卡`);
   }
   assert.equal(U.SIGNATURE_EVOLUTIONS, undefined, '旧公用进化池已移除');
   assert.equal(U.RESCUE_CARDS, undefined, '旧救急池已移除');
@@ -87,8 +87,8 @@ test('三线发牌流程：定型 → 混合三线 → 共鸣自动觉醒 → �
     if (card.tier > 1) U.applyCardChoice('yanlong', card, build, state, { source: 'level' });
   }
   const third = U.rollOffer('yanlong', build, state, { source: 'level', rng: () => 0.3 });
-  assert.equal(third.choices[0].isFull, true);
-  assert.ok(third.choices[1] && third.choices[1].line === 'wuxing');
+  assert.ok(third.choices.every(c => !c.isFull), '武装线耗尽后由其他线补位，仍是 3 张真卡');
+  assert.equal(new Set(third.choices.map(c => c.id)).size, 3, '三张互不重复');
 });
 
 test('Standalone Shenshan map & single-currency (Shadow Stones) Skill Tree with free respec', () => {

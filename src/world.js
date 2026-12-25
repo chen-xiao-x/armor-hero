@@ -142,6 +142,169 @@
     return tex;
   }
 
+  // ---- 区域 / 路线 / 地标定义（纯表现层，不参与碰撞与刷怪） ----
+  const ZONE_LAYOUT = [
+    { key: 'nw', label: '西北', cx: -21, cz: -21 },
+    { key: 'ne', label: '东北', cx: 21, cz: -21 },
+    { key: 'sw', label: '西南', cx: -21, cz: 21 },
+    { key: 'se', label: '东南', cx: 21, cz: 21 }
+  ];
+  const ZONE_CORE_RADIUS = 11.5;
+  const ZONE_RING_RADIUS = 20.5;
+  const ZONE_SPOKE_END = 24;
+
+  const THEME_ZONES = {
+    plaza: {
+      core: { name: '中央广场', color: '#f8fafc' },
+      nw: { name: '林荫花坛', color: '#3fa34d' },
+      ne: { name: '喷泉平台', color: '#3b82f6' },
+      sw: { name: '商业长廊', color: '#f59e0b' },
+      se: { name: '观景台阶', color: '#ec4899' },
+      route: '#ffffff', routeAlpha: 0.34, tintAlpha: 0.17, labelInk: '#0f172a',
+      landmark: { base: '#d8e0e8', accent: '#94a3b8', rough: 0.8, metal: 0.1 }
+    },
+    harbor: {
+      core: { name: '码头前沿', color: '#fde047' },
+      nw: { name: '集装箱堆场', color: '#ef4444' },
+      ne: { name: '货轮泊位', color: '#38bdf8' },
+      sw: { name: '龙门吊区', color: '#f59e0b' },
+      se: { name: '仓储栈桥', color: '#14b8a6' },
+      route: '#ffd66b', routeAlpha: 0.36, tintAlpha: 0.16, labelInk: '#0b1220',
+      landmark: { base: '#48586b', accent: '#d98a2b', rough: 0.68, metal: 0.35 }
+    },
+    virtual_room: {
+      core: { name: '太极阵眼', color: '#fde047' },
+      nw: { name: '数据碑林', color: '#38bdf8' },
+      ne: { name: '神山云台', color: '#fde047' },
+      sw: { name: '全息回廊', color: '#a78bfa' },
+      se: { name: '核心机房', color: '#34d399' },
+      route: '#7dd3fc', routeAlpha: 0.38, tintAlpha: 0.15, labelInk: '#e2f1ff',
+      landmark: { base: '#1e3a5f', accent: '#38bdf8', rough: 0.25, metal: 0.55, emissive: '#0284c7' }
+    },
+    shadow_realm: {
+      core: { name: '暗影裂隙', color: '#ff428e' },
+      nw: { name: '紫晶丛', color: '#c084fc' },
+      ne: { name: '熔岩裂谷', color: '#fb7185' },
+      sw: { name: '骨碑荒原', color: '#fbbf24' },
+      se: { name: '噬魂祭坛', color: '#2dd4bf' },
+      route: '#ff7ab8', routeAlpha: 0.36, tintAlpha: 0.16, labelInk: '#ffe4f1',
+      landmark: { base: '#422056', accent: '#ff428e', rough: 0.55, metal: 0.42 }
+    }
+  };
+
+  function rgba(hex, a) {
+    const h = String(hex).replace('#', '');
+    const full = h.length === 3 ? h.split('').map(ch => ch + ch).join('') : h;
+    const n = parseInt(full, 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+
+  function getZoneAt(x, z) {
+    if (Math.hypot(x, z) <= ZONE_CORE_RADIUS) return 'core';
+    if (z < 0) return x < 0 ? 'nw' : 'ne';
+    return x < 0 ? 'sw' : 'se';
+  }
+
+  // 一张贴地叠加层：区域底色 + 核心环 + 对角干道 + 环道 + 方位色带 + 贴地区域名
+  function makeZoneOverlay(themeId, pxSize) {
+    const cfg = THEME_ZONES[themeId] || THEME_ZONES.plaza;
+    const S = pxSize;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const ctx = c.getContext('2d');
+    const m = S / (WORLD_HALF * 2);
+    const X = wx => (wx + WORLD_HALF) * m;
+    const Y = wz => (wz + WORLD_HALF) * m;
+    const FONT = '"PingFang SC","Microsoft YaHei","Noto Sans SC","Hiragino Sans GB",sans-serif';
+
+    // 1) 四象限柔和底色
+    for (const z of ZONE_LAYOUT) {
+      const zc = cfg[z.key];
+      const r = 17 * m;
+      const g = ctx.createRadialGradient(X(z.cx), Y(z.cz), r * 0.12, X(z.cx), Y(z.cz), r);
+      g.addColorStop(0, rgba(zc.color, cfg.tintAlpha * 1.55));
+      g.addColorStop(0.62, rgba(zc.color, cfg.tintAlpha));
+      g.addColorStop(1, rgba(zc.color, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(X(z.cx), Y(z.cz), r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 2) 核心区圆盘 + 虚线环
+    const coreR = ZONE_CORE_RADIUS * m;
+    const cg = ctx.createRadialGradient(X(0), Y(0), coreR * 0.18, X(0), Y(0), coreR);
+    cg.addColorStop(0, rgba(cfg.core.color, cfg.tintAlpha * 1.7));
+    cg.addColorStop(1, rgba(cfg.core.color, 0));
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.arc(X(0), Y(0), coreR, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = rgba(cfg.core.color, 0.5);
+    ctx.lineWidth = Math.max(1.5, 0.2 * m);
+    ctx.setLineDash([1.2 * m, 0.8 * m]);
+    ctx.beginPath(); ctx.arc(X(0), Y(0), coreR, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 3) 路线：四条对角干道（带路肩）+ 环道
+    ctx.lineCap = 'round';
+    for (const z of ZONE_LAYOUT) {
+      const ang = Math.atan2(z.cz, z.cx);
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const x1 = ca * ZONE_CORE_RADIUS, z1 = sa * ZONE_CORE_RADIUS;
+      const x2 = ca * ZONE_SPOKE_END, z2 = sa * ZONE_SPOKE_END;
+      ctx.strokeStyle = rgba(cfg.route, cfg.routeAlpha);
+      ctx.lineWidth = 1.5 * m;
+      ctx.setLineDash([2.2 * m, 1.3 * m]);
+      ctx.beginPath(); ctx.moveTo(X(x1), Y(z1)); ctx.lineTo(X(x2), Y(z2)); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.lineWidth = Math.max(1, 0.13 * m);
+      const nx = -sa * 0.98, nz = ca * 0.98;
+      ctx.beginPath(); ctx.moveTo(X(x1 + nx), Y(z1 + nz)); ctx.lineTo(X(x2 + nx), Y(z2 + nz)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(X(x1 - nx), Y(z1 - nz)); ctx.lineTo(X(x2 - nx), Y(z2 - nz)); ctx.stroke();
+    }
+    ctx.lineWidth = 1.05 * m;
+    ctx.strokeStyle = rgba(cfg.route, cfg.routeAlpha * 0.72);
+    ctx.beginPath(); ctx.arc(X(0), Y(0), ZONE_RING_RADIUS * m, 0, Math.PI * 2); ctx.stroke();
+
+    // 4) 场地边缘方位色带：靠近边界即可辨认自己身处哪个区域
+    const edge = WORLD_HALF - 0.95;
+    ctx.lineCap = 'butt';
+    ctx.lineWidth = 0.55 * m;
+    const edges = [
+      ['nw', -edge, -edge, 0, -edge], ['ne', 0, -edge, edge, -edge],
+      ['sw', -edge, edge, 0, edge], ['se', 0, edge, edge, edge],
+      ['nw', -edge, -edge, -edge, 0], ['sw', -edge, 0, -edge, edge],
+      ['ne', edge, -edge, edge, 0], ['se', edge, 0, edge, edge]
+    ];
+    for (const [key, ax, az, bx, bz] of edges) {
+      ctx.strokeStyle = rgba(cfg[key].color, 0.6);
+      ctx.beginPath(); ctx.moveTo(X(ax), Y(az)); ctx.lineTo(X(bx), Y(bz)); ctx.stroke();
+    }
+
+    // 5) 贴地区域名（从南向北看为正向）
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const z of ZONE_LAYOUT) {
+      const zc = cfg[z.key];
+      const tx = X(z.cx), ty = Y(z.cz);
+      const fs = Math.max(14, Math.round(1.85 * m));
+      ctx.font = '900 ' + fs + 'px ' + FONT;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = fs * 0.18;
+      ctx.strokeStyle = rgba('#000000', 0.38);
+      ctx.strokeText(zc.name, tx, ty);
+      ctx.fillStyle = rgba(zc.color, 0.94);
+      ctx.fillText(zc.name, tx, ty);
+      ctx.font = '800 ' + Math.max(10, Math.round(fs * 0.46)) + 'px ' + FONT;
+      ctx.lineWidth = fs * 0.1;
+      ctx.strokeText(z.label + '区', tx, ty - fs * 1.02);
+      ctx.fillStyle = rgba(cfg.labelInk, 0.78);
+      ctx.fillText(z.label + '区', tx, ty - fs * 1.02);
+    }
+
+    const tex = new T.CanvasTexture(c);
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
   function makeSkyEnvironment(renderer, stops) {
     const W = 512, H = 256;
     const c = document.createElement('canvas');
@@ -509,6 +672,65 @@
       }
     }
 
+    // ---- 区域叠加层（底色 / 路线 / 方位带 / 贴地名）——单张贴图，1 次绘制 ----
+    const zoneCfg = THEME_ZONES[themeId] || THEME_ZONES.plaza;
+    const coarsePtr = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    const zoneTex = makeZoneOverlay(themeId, coarsePtr ? 1024 : 2048);
+    const zoneMesh = new T.Mesh(
+      new T.PlaneGeometry(WORLD_HALF * 2, WORLD_HALF * 2),
+      new T.MeshBasicMaterial({ map: zoneTex, transparent: true, depthWrite: false })
+    );
+    zoneMesh.rotation.x = -Math.PI / 2;
+    zoneMesh.position.y = 0.012;
+    zoneMesh.renderOrder = 1;
+    group.add(zoneMesh);
+
+    // ---- 四角区域地标：北侧两座高碑、南侧两座矮台（南侧压低，绝不遮挡镜头） ----
+    const lm = zoneCfg.landmark;
+    const lmBaseMat = new T.MeshStandardMaterial({
+      color: lm.base, roughness: lm.rough, metalness: lm.metal,
+      emissive: lm.emissive || '#000000', emissiveIntensity: lm.emissive ? 0.45 : 0
+    });
+    const lmAccentMat = new T.MeshStandardMaterial({ color: lm.accent, roughness: 0.5, metalness: 0.4 });
+    for (const z of ZONE_LAYOUT) {
+      const zc = zoneCfg[z.key];
+      const isSouth = z.cz > 0;
+      const h = isSouth ? 1.5 : 7.4;
+      const g = new T.Group();
+      const base = new T.Mesh(new T.CylinderGeometry(1.55, 1.95, 0.6, 8), lmBaseMat);
+      base.position.y = 0.3; g.add(base);
+      const body = new T.Mesh(new T.BoxGeometry(1.5, h, 1.5), lmBaseMat);
+      body.position.y = 0.6 + h / 2; g.add(body);
+      const bandMat = new T.MeshBasicMaterial({ color: zc.color });
+      const band = new T.Mesh(new T.BoxGeometry(1.64, 0.36, 1.64), bandMat);
+      band.position.y = 0.6 + h * 0.82; g.add(band);
+      const band2 = new T.Mesh(new T.BoxGeometry(1.64, 0.14, 1.64), bandMat);
+      band2.position.y = 0.6 + h * 0.2; g.add(band2);
+      const orb = new T.Mesh(new T.OctahedronGeometry(isSouth ? 0.52 : 0.92, 0), bandMat);
+      orb.position.y = 0.6 + h + (isSouth ? 0.72 : 1.25); g.add(orb);
+      if (!isSouth) {
+        const cap = new T.Mesh(new T.ConeGeometry(1.35, 1.1, 4), lmAccentMat);
+        cap.position.y = 0.6 + h + 0.02; cap.rotation.y = Math.PI / 4; g.add(cap);
+      }
+      g.position.set(Math.sign(z.cx) * (WORLD_HALF + 6.5), 0, Math.sign(z.cz) * (WORLD_HALF + 6.5));
+      g.rotation.y = Math.atan2(-z.cx, -z.cz);
+      group.add(g);
+    }
+
+    // ---- 中景围栏：北 / 东 / 西三面矮墙，南面只留一道贴地矮沿（构成近-中-远三层景深） ----
+    const railLen = WORLD_HALF * 2 + 3;
+    const railMat = new T.MeshStandardMaterial({ color: lm.base, roughness: Math.min(0.95, lm.rough + 0.1), metalness: lm.metal * 0.6 });
+    for (const [rx, rz, sx, sz, hh] of [
+      [0, -WORLD_HALF - 2.6, railLen, 0.7, 1.25],
+      [-WORLD_HALF - 2.6, 0, 0.7, railLen, 1.25],
+      [WORLD_HALF + 2.6, 0, 0.7, railLen, 1.25],
+      [0, WORLD_HALF + 2.6, railLen, 0.7, 0.32]
+    ]) {
+      const rail = new T.Mesh(new T.BoxGeometry(sx, hh, sz), railMat);
+      rail.position.set(rx, hh / 2, rz);
+      group.add(rail);
+    }
+
     // ---- Ambient Drifting Particles (Sunlit Pollen / Sunset Sea Mist / Shadow Embers) ----
     const pCount = 110;
     const pPos = new Float32Array(pCount * 3);
@@ -530,6 +752,7 @@
       skyTex.dispose();
       if (envMap) envMap.dispose();
       groundTex.dispose();
+      zoneTex.dispose();
       group.traverse(o => {
         if (o.geometry) o.geometry.dispose();
         if (o.material) {
@@ -539,7 +762,10 @@
       });
     }
 
-    return { id: themeId, group, embers, obstacles, worldHalf: WORLD_HALF, dispose };
+    return {
+      id: themeId, group, embers, obstacles, worldHalf: WORLD_HALF, dispose,
+      zones: { layout: ZONE_LAYOUT, cfg: zoneCfg, coreRadius: ZONE_CORE_RADIUS, ringRadius: ZONE_RING_RADIUS }
+    };
   }
 
   // Smooth circle-vs-AABB obstacle push-out + world square bounds clamp
@@ -645,6 +871,33 @@
     ctx.moveTo(4, H / 2); ctx.lineTo(W - 4, H / 2);
     ctx.stroke();
 
+    // Zones: 象限底色 + 方位名（让雷达本身就能读出"我在哪一区"）
+    if (world.zones) {
+      const zc = world.zones.cfg;
+      const quad = (key, x0, y0, x1, y1) => {
+        ctx.fillStyle = rgba(zc[key].color, 0.2);
+        ctx.fillRect(toX(x0), toY(y0), toX(x1) - toX(x0), toY(y1) - toY(y0));
+      };
+      quad('nw', -half, -half, 0, 0);
+      quad('ne', 0, -half, half, 0);
+      quad('sw', -half, 0, 0, half);
+      quad('se', 0, 0, half, half);
+      ctx.strokeStyle = rgba(zc.core.color, 0.55);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(toX(0), toY(0), Math.max(6, (world.zones.coreRadius / (half * 2)) * (W - 10)), 0, Math.PI * 2);
+      ctx.stroke();
+      if (W >= 110) {
+        ctx.font = '700 10px "PingFang SC","Microsoft YaHei",sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (const z of world.zones.layout) {
+          ctx.fillStyle = rgba(zc[z.key].color, 0.95);
+          ctx.fillText(z.label, toX(z.cx * 0.9), toY(z.cz * 0.9));
+        }
+      }
+    }
+
     // Obstacles
     for (const ob of world.obstacles) {
       const rx = toX(ob.x - ob.hw), ry = toY(ob.z - ob.hd);
@@ -714,5 +967,9 @@
     }
   }
 
-  window.ArmorWorld = { WORLD_HALF, buildWorld, resolveCollision, isPointClear, steerAroundObstacles, findClearSpawn, drawMinimap, updateObstacleOcclusion };
+  window.ArmorWorld = {
+    WORLD_HALF, buildWorld, resolveCollision, isPointClear, steerAroundObstacles,
+    findClearSpawn, drawMinimap, updateObstacleOcclusion,
+    ZONE_LAYOUT, THEME_ZONES, getZoneAt
+  };
 })();

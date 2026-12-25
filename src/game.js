@@ -45,6 +45,11 @@
     return s;
   }
 
+  // 分技能冷却系数（合计封顶 35%）
+  function skillCdFactor(kind) {
+    return 1 - (Upgrades.getCooldownCut ? Upgrades.getCooldownCut(state.build, kind) : 0);
+  }
+
   const save = Base.loadSave();
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -822,19 +827,36 @@
     });
   }
 
-  function spawnLightningBolt(x1, z1, x2, z2, color = '#ffe570', width = 0.24) {
+  // 闪电配色：白芯固定，外沿按英雄五行取色（雪獒金雷、帝皇白金）
+  function heroBoltColor() {
+    const hid = state.emperorActive ? 'emperor' : state.heroId;
+    return ({
+      yanlong: '#ff7a3d',
+      fengying: '#5ff0b4',
+      heixi: '#5cc8ff',
+      dihu: '#f5a623',
+      xueao: '#ffe570',
+      emperor: '#fff3b0'
+    })[hid] || '#ffe570';
+  }
+
+  function spawnLightningBolt(x1, z1, x2, z2, color = null, width = 0.24) {
+    const boltColor = color || heroBoltColor();
     if (Vfx && Vfx.createLightningRibbon) {
-      const bolt = Vfx.createLightningRibbon(x1, z1, x2, z2, color, width);
+      const bolt = Vfx.createLightningRibbon(x1, z1, x2, z2, boltColor, width);
       scene.add(bolt.group);
       vfxList.push({
-        mesh: bolt.group, life: 0.22, maxLife: 0.22, spinSpeed: 0, scaleStart: 1, scaleEnd: 1.03,
-        mats: bolt.mats, geos: bolt.geos
+        mesh: bolt.group, life: 0.26, maxLife: 0.26, spinSpeed: 0, scaleStart: 1.14, scaleEnd: 1.0,
+        mats: bolt.mats, geos: bolt.geos, fadeOpacities: [0.36, 0.92, 1.0]
       });
+      // 命中反馈：落点冲击环 + 白色火花（受击闪白由 damageEnemy 负责）
+      spawnRingVfx(x2, z2, 1.15, boltColor, 0.2);
+      spawnSparks(x2, z2, '#ffffff', 4);
       return;
     }
     const pts = [new T.Vector3(x1, 1.05, z1), new T.Vector3(x2, 1.05, z2)];
     const geo = new T.BufferGeometry().setFromPoints(pts);
-    const mat = new T.LineBasicMaterial({ color, transparent: true, opacity: 1 });
+    const mat = new T.LineBasicMaterial({ color: boltColor, transparent: true, opacity: 1 });
     const line = new T.Line(geo, mat);
     scene.add(line);
     vfxList.push({
@@ -863,7 +885,10 @@
       curX = best.x; curZ = best.z;
       jumped++;
     }
-    if (jumped > 0) playTone(980, 420, 0.11, 'sawtooth', 0.05);
+    if (jumped > 0) {
+      playTone(980, 420, 0.11, 'sawtooth', 0.05);
+      state.shake = Math.max(state.shake, 0.08 + Math.min(0.12, jumped * 0.03));
+    }
   }
 
   function triggerEarthQuake(x, z, forceRank = 0) {
@@ -4092,8 +4117,14 @@
     const effAttackCd = cfg.attackCd * s.haste;
     const passive = Combat ? Combat.getHeroPassive(state.heroId, state.level) : null;
 
+    const cs = Upgrades.getCooldownSummary ? Upgrades.getCooldownSummary(state.build) : null;
+    const cdrText = cs
+      ? `E -${Math.round(cs.e * 100)}% Q -${Math.round(cs.q * 100)}% R -${Math.round(cs.r * 100)}% 闪 -${Math.round(cs.dash * 100)}%`
+      : '—';
+
     return [
       { label: '铠甲强度', value: `${Math.ceil(state.hp)} / ${state.maxHp}`, capped: false },
+      { label: '冷却缩减', value: cdrText, capped: !!(cs && cs.capped), capNote: '合计上限35%' },
       { label: '全局力量', value: `${s.power.toFixed(2)}×`, capped: s.powerCapped, capNote: `上限${COMBAT_CAPS.power.toFixed(2)}×` },
       { label: '挥斩速率', value: `${(1 / effAttackCd).toFixed(2)} 次/秒`, capped: s.hasteCapped, capNote: '攻速已满' },
       { label: '太阳光影', value: s.isOverclocked ? `${Math.round(state.solar)}% 超频` : `${Math.round(state.solar)}%`, capped: s.isOverclocked, capNote: '+10%伤' },
@@ -5253,6 +5284,7 @@
     p.windStacks = 0; p.windStackTimer = 0; p.ultFreezeTimer = 0;
     p.sealChainTimer = 0; p.qSealBoost = 1; p.qSealEnergyGranted = false;
     p.qStanceTimer = 0; p.qBlastDone = false; p.dashCleaveTimer = 0; state.auraHits = 0;
+    p.eHitCount = 0; p.qHitCount = 0; state.surgeCount = 0;
     state.camFocus.x = 0; state.camFocus.z = 0; state.camFocus.softTimer = 0;
 
     studioDummy.root.visible = false;
@@ -6115,6 +6147,22 @@
     const hid = state.heroId;
     const pTier = stats.passiveTier || 1;
     const srcKey = source || (fromUltimate ? 'skillR' : fromChain ? 'element' : 'basic');
+    if ((srcKey === 'skillE' || srcKey === 'skillQ') && !fromChain && b.artFlags && b.artFlags.skillRefund) {
+      const pl = state.player;
+      if (srcKey === 'skillE') {
+        pl.eHitCount = (pl.eHitCount || 0) + 1;
+        if (pl.eHitCount === 3) {
+          pl.boomCd = Math.max(0, (pl.boomCd || 0) * 0.7);
+          spawnFloatText(pl.x, 2.5, pl.z, '副武冷却 -30%', 'is-heal');
+        }
+      } else {
+        pl.qHitCount = (pl.qHitCount || 0) + 1;
+        if (pl.qHitCount === 3) {
+          pl.punchCd = Math.max(0, (pl.punchCd || 0) * 0.7);
+          spawnFloatText(pl.x, 2.5, pl.z, '封印技冷却 -30%', 'is-heal');
+        }
+      }
+    }
     if (srcKey === 'skillQ' && !fromChain) {
       if (b.artFlags && b.artFlags.qBlast && !state.player.qBlastDone) {
         state.player.qBlastDone = true;
@@ -6782,6 +6830,20 @@
     if (artFlags.qStance && (p.qStanceTimer || 0) > 0) {
       spawnSwordWave(p.x, p.z, angle, dmg * 0.5, 1.1, false, cfg.slashColor || '#ffd55e');
     }
+    // 武装进阶【回响】：剑气 / 枪芒 / 斧芒 / 剑芒命中后追加二段回响
+    if (artFlags.waveEcho && (hid === 'heixi' || hid === 'emperor' || b.bladeArc >= 2 || b.evoBlade || artFlags.lanceWave)) {
+      scheduleEvent(0.12, () => {
+        spawnSwordWave(p.x, p.z, angle, dmg * 0.4, 1.05, false, cfg.slashColor || '#ffd55e');
+      });
+    }
+    // 武装终极【烈阳】：太阳光影 >= 70% 时每第 5 刀追加一道剑气
+    if (artFlags.solarSurge && (state.solar || 0) >= 70) {
+      state.surgeCount = (state.surgeCount || 0) + 1;
+      if (state.surgeCount >= 5) {
+        state.surgeCount = 0;
+        spawnSwordWave(p.x, p.z, angle, dmg * 0.5, 1.2, true, '#ffe066');
+      }
+    }
     if (isFinisher && b.wxFire > 0) {
       spawnBurnZone(p.x + Math.cos(angle) * 2.0, p.z + Math.sin(angle) * 2.0, 2.3 + b.wxFire * 0.6, 3.2);
     }
@@ -6829,6 +6891,10 @@
         const knock = hid === 'xueao' ? (isFinisher ? 9.5 : 6.0) : hid === 'dihu' && isFinisher ? -2.2 : (isFinisher ? 6.5 : 3.4);
         damageEnemy(e, dmg, knock, isFinisher || hid === 'xueao');
         if (artFlags.hitVuln) applyEnemyVuln(e, 0.18, 2.5);
+        if (isFinisher && artFlags.finisherBurst) {
+          spawnFirePillarVfx(e.x, e.z, 1.6, cfg.glowColor || '#ff7a3d', '#ffffff');
+          damageEnemy(e, dmg * 0.6, 2.5, false, false, true, 'element');
+        }
         if (hid === 'xueao') {
           // 雪獒震雷斧：每次重劈施加震裂破防 + 【感电】；第 3 段终结斧直接引爆感电连锁天雷！
           applyEnemyVuln(e, b.bladeArc >= 2 ? 0.30 : 0.20, 3.5, '震裂破防!');
@@ -6948,7 +7014,9 @@
     else { p.dashDx = Math.cos(p.aimAngle); p.dashDz = Math.sin(p.aimAngle); }
     if (Math.abs(p.dashDx) > 0.08) p.facingSign = p.dashDx >= 0 ? 1 : -1;
     if (b.artFlags && b.artFlags.dashCleave) p.dashCleaveTimer = 1.5;
-    const fullDashCd = 1.55 * cfg.dashCd * (b.woodWind >= 1 ? 0.85 : 1.0) * Math.max(0.82, (b.hasteMult || 1) * (b.riskCdMult || 1)) * (b.dashCdMult || 1) * (tb.dashCdMult || 1);
+    let fullDashCd = 1.55 * cfg.dashCd * (b.woodWind >= 1 ? 0.85 : 1.0) * Math.max(0.82, (b.hasteMult || 1) * (b.riskCdMult || 1)) * (b.dashCdMult || 1) * (tb.dashCdMult || 1);
+    fullDashCd *= skillCdFactor('dash');
+    if (b.artFlags && b.artFlags.lowHpGuard && state.maxHp > 0 && (state.hp / state.maxHp) < 0.35) fullDashCd *= 0.5;
     if (p.dashMaxCharges > 1) {
       p.dashCharges = Math.max(0, p.dashCharges - 1);
       if (p.dashCd <= 0) p.dashCd = fullDashCd;
@@ -7174,6 +7242,7 @@
     const b = state.build;
     if (state.mode !== 'playing' || p.boomCd > 0 || p.blink || p.leap || p.ramCharge || p.chargePunch || p.kickChain) return;
     const cdFactor = getStats().cdMult;
+    p.eHitCount = 0;
     const angle = getSkillAimAngle();
     p.aimAngle = angle;
     p.facingSign = Math.cos(angle) >= 0 ? 1 : -1;
@@ -7184,7 +7253,7 @@
     if (state.heroId === 'emperor') {
       // 帝皇侠 E：五行极光盾——展开 3D 旋转五行太极极光护盾穹顶（1.25s 霸体无敌），
       // 期间自动吞噬周身弹幕并折射追踪极光激光反轰敌方，收盾时齐射五道五行激光 + 太极震荡波！
-      p.boomCd = 3.6 * cdFactor;
+      p.boomCd = 3.6 * cdFactor * skillCdFactor('e');
       p.pose = 'bow'; p.poseTimer = 0.45;
       p.emperorShieldTimer = 1.25;
       p.emperorShieldBeamCd = 0;
@@ -7207,7 +7276,7 @@
 
     if (state.heroId === 'fengying') {
       // 风鹰侠 E：亲自换手举起「风鹰弩」移动中不减速穿风箭齐射！
-      p.boomCd = (b.boomRank >= 1 ? 2.8 : 3.5) * cdFactor;
+      p.boomCd = (b.boomRank >= 1 ? 2.8 : 3.5) * cdFactor * skillCdFactor('e');
       p.pose = 'bow'; p.poseTimer = 0.42;
       heroGlow.intensity = 6.0;
       const bolts = (b.boomRank >= 2 ? 8 : b.boomRank >= 1 ? 6 : 5) + ((b.artFlags && b.artFlags.multiShot) ? 2 : 0);
@@ -7228,7 +7297,7 @@
     if (state.heroId === 'heixi') {
       // 黑犀侠 E：亲自换手举起「水甲盾」进入 1.2s 主动格挡防反架势！
       // 期间挡下任意敌方攻击或弹幕立即引爆 7.2m 狂瀑反震并回复 25%~30% 必杀能量
-      p.boomCd = (b.boomRank >= 1 ? 3.5 : 4.4) * cdFactor;
+      p.boomCd = (b.boomRank >= 1 ? 3.5 : 4.4) * cdFactor * skillCdFactor('e');
       p.guardTimer = 1.2;
       p.guardTriggered = false;
       p.pose = 'bow'; p.poseTimer = 1.2;
@@ -7241,7 +7310,7 @@
 
     if (state.heroId === 'dihu') {
       // 地虎侠 E：巨幅 X 形双爪撕裂聚怪破甲 + 留【金色地裂纹】 + 强化下一次普攻！
-      p.boomCd = (b.boomRank >= 1 ? 3.0 : 3.8) * cdFactor;
+      p.boomCd = (b.boomRank >= 1 ? 3.0 : 3.8) * cdFactor * skillCdFactor('e');
       p.pose = 'bow'; p.poseTimer = 0.46;
       p.invuln = Math.max(p.invuln, 0.28);
       p.dihuEmpoweredNext = 4.5;
@@ -7311,7 +7380,7 @@
 
     if (state.heroId === 'xueao') {
       // 雪獒侠 E：震雷棍 360° 霸体清弹幕 + 甩出带 3D 闪电锁链的旋转「震雷斧」拉扯聚怪并挂感电！
-      p.boomCd = (b.boomRank >= 1 ? 3.5 : 4.3) * cdFactor;
+      p.boomCd = (b.boomRank >= 1 ? 3.5 : 4.3) * cdFactor * skillCdFactor('e');
       p.whirlTimer = 0.38;
       p.whirlTick = 0.99;
       p.whirlLightningTick = 0.99;
@@ -7347,7 +7416,7 @@
     }
 
     // 炎龙侠 E：真·弧线折返烈焰回旋镖！
-    p.boomCd = (b.boomRank >= 1 ? 3.1 : 3.9) * cdFactor;
+    p.boomCd = (b.boomRank >= 1 ? 3.1 : 3.9) * cdFactor * skillCdFactor('e');
     p.pose = 'attack'; p.poseTimer = 0.28;
     heroGlow.intensity = 5.4;
 
@@ -7540,12 +7609,13 @@
     p.facingSign = dx >= 0 ? 1 : -1;
     p.qSealBoost = b.sealTraining > 0 && p.sealChainTimer > 0 ? (b.sealTraining >= 3 ? 1.5 : 1.25) : 1;
     p.qBlastDone = false;
+    p.qHitCount = 0;
     p.qSealEnergyGranted = false;
     if (p.qSealBoost > 1) p.sealChainTimer = 0;
 
     if (state.heroId === 'emperor') {
       // 帝皇侠 Q：帝皇战戟·天罚——裂空战戟白金光刃破招打断，紧接着五柄 3D 五行圣枪从天贯地爆裂！
-      p.punchCd = 4.0 * cdFactor;
+      p.punchCd = 4.0 * cdFactor * skillCdFactor('q');
       p.pose = 'punch'; p.poseTimer = 0.55;
       p.invuln = Math.max(p.invuln, 0.55);
       executeEmperorHalberdSkyfall(p.x, p.z, angle, false);
@@ -7554,7 +7624,7 @@
 
     if (state.heroId === 'fengying') {
       // 风鹰侠 Q：原作封印技「风鹰腿」——3~5 段极速折返穿梭踢击（锚定战区中心防镜头猛甩！）
-      p.punchCd = (b.punchRank >= 1 ? 4.2 : 5.2) * cdFactor;
+      p.punchCd = (b.punchRank >= 1 ? 4.2 : 5.2) * cdFactor * skillCdFactor('q');
       const steps = b.punchRank >= 3 ? 6 : b.punchRank >= 2 ? 5 : b.punchRank >= 1 ? 4 : 3;
       p.kickChain = { stepsLeft: steps, timer: 0, visited: new Set(), camX: p.x, camZ: p.z };
       executeFengyingKickStep();
@@ -7563,7 +7633,7 @@
 
     if (state.heroId === 'heixi') {
       // 黑犀侠 Q：还原剧版「双手平举流星枪冲刺贯阵」！霸体螺旋水钻穿刺推怪并炸裂狂瀑水柱
-      p.punchCd = (b.punchRank >= 1 ? 4.4 : 5.4) * cdFactor;
+      p.punchCd = (b.punchRank >= 1 ? 4.4 : 5.4) * cdFactor * skillCdFactor('q');
       p.pose = 'punch'; p.poseTimer = 0.62;
       p.ramCharge = {
         timer: 0.44 + (b.punchRank >= 3 ? 0.1 : 0),
@@ -7577,7 +7647,7 @@
 
     if (state.heroId === 'dihu') {
       // 地虎侠 Q：还原剧版「扎马双掌轰地 · 裂地掌」！完全不再跳跃，正面连续涌出 3~5 段金岩尖刺地裂波！
-      p.punchCd = (b.punchRank >= 1 ? 4.4 : 5.4) * cdFactor;
+      p.punchCd = (b.punchRank >= 1 ? 4.4 : 5.4) * cdFactor * skillCdFactor('q');
       p.pose = 'punch'; p.poseTimer = 0.46;
       p.invuln = Math.max(p.invuln, 0.34);
       heroGlow.intensity = 8.4;
@@ -7649,7 +7719,7 @@
 
     if (state.heroId === 'xueao') {
       // 雪獒侠 Q：短蓄势霸体前冲「震雷破空拳」——不再原地罚站，0.12s 霸体蓄势后猛冲轰爆并引爆感电！
-      p.punchCd = (b.punchRank >= 1 ? 4.2 : 5.0) * cdFactor;
+      p.punchCd = (b.punchRank >= 1 ? 4.2 : 5.0) * cdFactor * skillCdFactor('q');
       p.chargePunch = { timer: 0.12, angle };
       p.invuln = Math.max(p.invuln, 0.44);
       p.pose = 'punch'; p.poseTimer = 0.46;
@@ -7659,7 +7729,7 @@
     }
 
     // 炎龙侠 Q：原作封印技「火焰拳」——直线破招突进 + 冲天爆炎火柱！
-    p.punchCd = (b.punchRank >= 1 ? 4.3 : 5.2) * cdFactor;
+    p.punchCd = (b.punchRank >= 1 ? 4.3 : 5.2) * cdFactor * skillCdFactor('q');
     p.pose = 'punch'; p.poseTimer = 0.44;
     p.invuln = Math.max(p.invuln, 0.36);
 
@@ -7736,7 +7806,7 @@
       return;
     }
     state.energy = 0;
-    p.ultCd = state.heroId === 'emperor' ? 14 : 18;
+    p.ultCd = (state.heroId === 'emperor' ? 14 : 18) * skillCdFactor('r');
     p.guardTimer = 0; p.whirlTimer = 0; p.blink = null; p.chargePunch = null; p.ramCharge = null; p.kickChain = null;
     p.pose = 'ult'; p.poseTimer = 0.85; p.invuln = 1.25;
     state.slowMoTimer = 0.36;
@@ -8660,6 +8730,15 @@
             const target = alive[k % alive.length];
             spawnFlameArrow(bx, bz, target, b.bowRank >= 3 ? 1 : 0);
           }
+          if (b.artFlags && b.artFlags.volleyEcho) {
+            const echoCount = Math.max(1, Math.floor(count / 2));
+            scheduleEvent(0.15, () => {
+              const alive2 = enemies.filter(e => e.hp > 0);
+              for (let k = 0; k < echoCount && alive2.length > 0; k++) {
+                spawnFlameArrow(bx, bz, alive2[k % alive2.length], 0);
+              }
+            });
+          }
         }
       }
     }
@@ -8677,6 +8756,9 @@
           launchBoomerang(p.x, p.z, angle, 1, false, true);
         }
         if (b.artFlags && b.artFlags.multiShot) launchBoomerang(p.x, p.z, angle, 1, false, true);
+        if (b.artFlags && b.artFlags.volleyEcho) {
+          scheduleEvent(0.15, () => launchBoomerang(p.x, p.z, angle, -1, false, true));
+        }
         sfx.boomerangThrow();
       }
     }
@@ -11273,6 +11355,44 @@
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
+
+  // ---- 自适应分辨率：连续掉帧就降渲染像素比，连续流畅再缓慢回升（移动端优先保帧率） ----
+  const perf = (() => {
+    const hard = Math.min(_isCoarsePtr ? 1.5 : 2, window.devicePixelRatio || 1);
+    return { acc: 0, frames: 0, bad: 0, good: 0, ratio: hard, cap: hard, hardCap: hard, min: Math.min(0.7, hard) };
+  })();
+  function applyPixelRatio(next) {
+    perf.ratio = next;
+    renderer.setPixelRatio(next);
+    handleResize();
+  }
+  function frameGovernor(rawDt) {
+    if (rawDt > 0.25 || state.mode !== 'playing') { perf.acc = 0; perf.frames = 0; return; }
+    perf.acc += rawDt; perf.frames++;
+    if (perf.acc < 1) return;
+    const avg = perf.acc / perf.frames;
+    perf.acc = 0; perf.frames = 0;
+    if (avg > 1 / 48) {
+      perf.good = 0;
+      if (++perf.bad >= 2 && perf.ratio > perf.min + 0.01) {
+        perf.cap = Math.max(perf.min, perf.ratio - 0.15);
+        applyPixelRatio(perf.cap);
+        perf.bad = 0;
+      }
+    } else {
+      perf.bad = 0;
+      if (avg < 1 / 57) {
+        if (++perf.good >= 12) {
+          perf.good = 0;
+          // 每 12 秒流畅才尝试回升一档，且不超过硬上限
+          const up = Math.min(perf.hardCap, perf.ratio + 0.1);
+          if (up > perf.ratio + 0.01) applyPixelRatio(up);
+        }
+      } else {
+        perf.good = 0;
+      }
+    }
+  }
   window.addEventListener('resize', handleResize);
   handleResize();
 
@@ -11327,8 +11447,10 @@
 
   let lastTs = performance.now();
   function tick(ts) {
-    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    const rawDt = (ts - lastTs) / 1000;
+    const dt = Math.min(0.05, rawDt);
     lastTs = ts;
+    frameGovernor(rawDt);
     if (state.mode === 'playing') {
       updateCombat(dt);
       syncHud();
