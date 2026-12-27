@@ -445,12 +445,14 @@
   border: 2px solid rgba(148, 179, 214, 0.22) !important;
 }
 
+#base-overlay #base-panel-add[hidden],
 #base-overlay #base-panel-talents[hidden],
 #base-overlay #base-panel-bestiary[hidden],
 #base-overlay #base-panel-arenas[hidden] {
   display: none !important;
 }
 
+#base-panel-add.skill-tree-panel:not([hidden]),
 #base-panel-talents.skill-tree-panel:not([hidden]) {
   display: flex !important;
   flex-direction: column !important;
@@ -614,7 +616,7 @@
 .st-split-v2 {
   display: grid;
   grid-template-columns: minmax(0, 1.85fr) minmax(290px, 0.95fr);
-  gap: 14px;
+  gap: 10px;
   flex: 1;
   min-height: 0;
 }
@@ -624,8 +626,8 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
-  padding: 16px 18px;
+  gap: 8px;
+  padding: 12px 14px;
   background:
     radial-gradient(circle at 18% 22%, rgba(56, 189, 248, 0.10), transparent 42%),
     radial-gradient(circle at 50% 25%, rgba(251, 146, 60, 0.10), transparent 42%),
@@ -689,7 +691,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 11px;
+  padding: 7px 10px;
   background: linear-gradient(180deg, rgba(20, 31, 52, 0.92), rgba(11, 18, 32, 0.96));
   border: 1.5px solid rgba(148, 179, 214, 0.20);
   clip-path: var(--clip-sm);
@@ -780,7 +782,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 14px;
+  padding: 7px 12px;
   background: rgba(15, 23, 42, 0.84);
   border: 1px solid rgba(250, 204, 21, 0.26);
   clip-path: var(--clip-xs);
@@ -1422,6 +1424,9 @@ body[data-bp="mobile-portrait"] #base-overlay .base-records-bar {
   gap: 6px 10px !important;
 }
 
+body[data-input="touch"] #base-panel-add.skill-tree-panel:not([hidden]),
+body.is-compact-ui #base-panel-add.skill-tree-panel:not([hidden]),
+body[data-bp="mobile-portrait"] #base-panel-add.skill-tree-panel:not([hidden]),
 body[data-input="touch"] #base-panel-talents.skill-tree-panel:not([hidden]),
 body.is-compact-ui #base-panel-talents.skill-tree-panel:not([hidden]),
 body[data-bp="mobile-portrait"] #base-panel-talents.skill-tree-panel:not([hidden]),

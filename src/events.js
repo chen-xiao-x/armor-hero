@@ -4,8 +4,6 @@
   const T = window.THREE;
   if (!T) throw new Error('ArmorFieldEvents requires window.THREE');
 
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-
   const PROP_SPECS = {
     plaza: {
       id: 'crystal_pillar',
@@ -42,25 +40,17 @@
   function createFieldEvents(ctx) {
     const {
       scene, World, getArena, getArenaId, getState, getEnemies, getProjectiles,
-      spawnRingVfx, spawnSparks, spawnBurnZone, spawnCrystal, spawnFloatText,
-      triggerChainLightning, damageEnemy, spawnEnemy, spawnSwarmCluster,
-      spawnShadowRift, addEnergy, showToast, triggerBanner, grantWheelCharge,
-      showErpComm, grantStone, sfx
+      spawnRingVfx, spawnSparks, spawnBurnZone, spawnFloatText,
+      triggerChainLightning, damageEnemy, addEnergy, showToast, triggerBanner,
+      grantWheelCharge, sfx
     } = ctx;
 
     const props = [];
-    let beacon = null;       // Active 3D ERP Light-Shadow Beacon
     let shrine = null;       // Active 3D 神山老人试炼碑
-    let activeMission = null;
-    let missionDeck = [];
-    let missionMarks = [26, 92];
-    let missionIdx = 0;
     let shrineSpawned = false;
     let propTimer = 11;
-    let overloadTimer = 0;   // 12s ERP 光影过载 (+35% 全伤, +15% 移速)
+    let overloadTimer = 0;   // 保留给后续事件扩展：光影过载 (+35% 全伤, +15% 移速)
     let hasteBoostTimer = 0; // 6s 影界极速狂潮 (+25% 攻速/移速)
-
-    const $ = id => document.getElementById(id);
 
     function disposeGroup(g, geos, mats) {
       if (g) scene.remove(g);
@@ -71,16 +61,11 @@
     function clearAll() {
       for (const pr of props) disposeGroup(pr.group, pr.geos, pr.mats);
       props.length = 0;
-      if (beacon) { disposeGroup(beacon.group, beacon.geos, beacon.mats); beacon = null; }
       if (shrine) { disposeGroup(shrine.group, shrine.geos, shrine.mats); shrine = null; }
-      activeMission = null;
-      missionDeck = ['beacon', 'rift_hunt', 'combo_trial'].sort(() => Math.random() - 0.5);
-      missionIdx = 0;
       shrineSpawned = false;
       propTimer = 11;
       overloadTimer = 0;
       hasteBoostTimer = 0;
-      syncMissionHud();
     }
 
     function getBuffs() {
@@ -212,125 +197,7 @@
       return hit;
     }
 
-    // ---- 2. Mei Zhen ERP Emergency Side Missions ----
-    function startErpMission(kind) {
-      const state = getState();
-      const arena = getArena();
-      if (activeMission || state.bossSpawned || state.runMode === 'bossrush' || state.runMode === 'trial') return;
-
-      if (kind === 'beacon') {
-        const pt = World.findClearSpawn(state.player.x, state.player.z, 9, 17, 2.4, arena);
-        const group = new T.Group();
-        group.position.set(pt.x, 0, pt.z);
-        const pillarGeo = new T.CylinderGeometry(0.28, 0.42, 2.8, 12);
-        const pillarMat = new T.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 1.4, metalness: 0.4, roughness: 0.2 });
-        const pillar = new T.Mesh(pillarGeo, pillarMat);
-        pillar.position.y = 1.4;
-        group.add(pillar);
-
-        const zoneGeo = new T.RingGeometry(4.95, 5.3, 40);
-        const zoneMat = new T.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.84, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false });
-        const zone = new T.Mesh(zoneGeo, zoneMat);
-        zone.rotation.x = -Math.PI / 2;
-        zone.position.y = 0.08;
-        group.add(zone);
-
-        const fillGeo = new T.CircleGeometry(5.1, 36);
-        const fillMat = new T.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.14, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false });
-        const fill = new T.Mesh(fillGeo, fillMat);
-        fill.rotation.x = -Math.PI / 2;
-        fill.position.y = 0.05;
-        group.add(fill);
-
-        scene.add(group);
-        beacon = { x: pt.x, z: pt.z, radius: 5.2, group, zone, fill, geos: [pillarGeo, zoneGeo, fillGeo], mats: [pillarMat, zoneMat, fillMat] };
-        activeMission = {
-          kind: 'beacon',
-          title: 'ERP 指令 · 坚守光影信标',
-          desc: '进入青色光圈坚守 10 秒',
-          rewardText: '满能量 + 1 颗光影晶能',
-          progress: 0, target: 10.0, timeLeft: 28.0
-        };
-        if (showErpComm) showErpComm('美真 · ERP卫星', '光影信标已投放！站入青色光圈坚守 10 秒直充 +1 颗腰带晶能！');
-        else showToast('美真通讯：光影信标已投放！站入青色光圈坚守 10 秒赢取满能量与 +1 光影晶能！', 3.6);
-      } else if (kind === 'rift_hunt') {
-        spawnShadowRift();
-        spawnShadowRift();
-        activeMission = {
-          kind: 'rift_hunt',
-          title: 'ERP 指令 · 紧急净化裂隙',
-          desc: '限时击碎 2 座影界裂隙',
-          rewardText: '+1 魔灵石 + 1 颗光影晶能',
-          progress: 0, target: 2, timeLeft: 25.0
-        };
-        if (showErpComm) showErpComm('美真 · ERP卫星', '侦测到 2 座影界裂隙！25 秒内击碎直奖魔灵石与腰带晶能！');
-        else showToast('美真通讯：侦测到 2 座高能影界裂隙！25 秒内击碎赢取魔灵石与光影晶能！', 3.6);
-      } else {
-        activeMission = {
-          kind: 'combo_trial',
-          title: 'ERP 指令 · 光影极限连斩',
-          desc: '22 秒内累计命中 45 次',
-          rewardText: '12秒过载(+35%伤) + 1 晶能',
-          progress: 0, target: 45, timeLeft: 22.0
-        };
-        if (showErpComm) showErpComm('美真 · ERP卫星', '连斩校准启动！22 秒内命中 45 次激活光影过载与腰带晶能！');
-        else showToast('美真通讯：启动连斩测试！22 秒内累计命中 45 次解锁 12 秒光影过载！', 3.4);
-      }
-      sfx.levelUp();
-      syncMissionHud();
-    }
-
-    function completeMission(success) {
-      if (!activeMission) return;
-      const m = activeMission;
-      activeMission = null;
-      if (beacon) { disposeGroup(beacon.group, beacon.geos, beacon.mats); beacon = null; }
-      syncMissionHud();
-
-      const state = getState();
-      if (!success) {
-        showToast(`ERP 指令「${m.title.replace('ERP 指令 · ', '')}」超时未完成。`, 2.4);
-        return;
-      }
-
-      sfx.evolution();
-      triggerBanner('E R P 支 线 达 成 ！', 1.25);
-      spawnRingVfx(state.player.x, state.player.z, 5.5, '#6df5eb', 0.5);
-
-      if (m.kind === 'beacon') {
-        state.hp = Math.min(state.maxHp, state.hp + 25);
-        addEnergy(100);
-        if (grantWheelCharge) grantWheelCharge(1, 'ERP 光影信标达成');
-      } else if (m.kind === 'rift_hunt') {
-        grantStone(1);
-        if (grantWheelCharge) grantWheelCharge(1, 'ERP 裂隙净化达成 (+1 魔灵石)');
-      } else if (m.kind === 'combo_trial') {
-        overloadTimer = 12.0;
-        addEnergy(100);
-        spawnCrystal(state.player.x, state.player.z, 8, 3, 2.0);
-        if (grantWheelCharge) grantWheelCharge(1, '极限连斩达标 · 光影过载 12s');
-      }
-    }
-
-    function onEnemyHit() {
-      if (activeMission && activeMission.kind === 'combo_trial') {
-        activeMission.progress = Math.min(activeMission.target, activeMission.progress + 1);
-        if (activeMission.progress >= activeMission.target) completeMission(true);
-      }
-    }
-
-    function onRiftDestroyed(isTurret) {
-      if (!isTurret && activeMission && activeMission.kind === 'rift_hunt') {
-        activeMission.progress++;
-        if (activeMission.progress >= activeMission.target) completeMission(true);
-      }
-    }
-
-    function onEnemyKilled() {
-      // Reserved hook for future enemy-kill side missions
-    }
-
-    // ---- 3. 神山老人「光影洗礼碑」（0 弹窗即时靠近领受）----
+    // ---- 2. 神山老人「光影洗礼碑」（0 弹窗即时靠近领受）----
     function spawnShrine() {
       const state = getState();
       const arena = getArena();
@@ -370,7 +237,7 @@
         geos: [baseGeo, slabGeo, haloGeo, beamGeo],
         mats: [baseMat, slabMat, haloMat, beamMat]
       };
-      showToast('神山老人「光影洗礼碑」降临战场！靠近即可领受回血、充能与额外光影晶能！', 4.0);
+      showToast('神山「光影洗礼碑」降临！靠近领受回血、充能与光影晶能', 2.6);
       sfx.levelUp();
     }
 
@@ -392,28 +259,8 @@
       if (grantWheelCharge) grantWheelCharge(1, '神山光影碑');
       triggerBanner('神 山 光 影 洗 礼 ！', 1.2);
       spawnRingVfx(state.player.x, state.player.z, 5.0, '#6df5eb', 0.48);
-      if (showErpComm) showErpComm('神山老人 · 光影共鸣', `领受神山洗礼：恢复 ${healAmt} 强度、必杀充能并直充 +1 光影晶能！`, 4.4, true);
-      else showToast(`领受神山洗礼：恢复 ${healAmt} 强度与必杀充能！`, 3.4);
+      showToast(`神山洗礼：恢复 ${healAmt} 强度 + 必杀充能 + 1 光影晶能`, 2.6);
       sfx.evolution();
-    }
-
-    function syncMissionHud() {
-      const host = $('erp-mission-bar');
-      if (!host) return;
-      if (!activeMission) {
-        host.hidden = true;
-        return;
-      }
-      host.hidden = false;
-      const pct = clamp((activeMission.progress / Math.max(1, activeMission.target)) * 100, 0, 100);
-      const progStr = activeMission.kind === 'beacon'
-        ? `${activeMission.progress.toFixed(1)}s / ${activeMission.target}s`
-        : `${Math.floor(activeMission.progress)} / ${activeMission.target}`;
-      if ($('erp-m-title')) $('erp-m-title').textContent = activeMission.title;
-      if ($('erp-m-timer')) $('erp-m-timer').textContent = `${Math.ceil(activeMission.timeLeft)}s`;
-      if ($('erp-m-desc')) $('erp-m-desc').textContent = `${activeMission.desc} · 奖：${activeMission.rewardText}`;
-      if ($('erp-m-prog')) $('erp-m-prog').textContent = progStr;
-      if ($('erp-m-fill')) $('erp-m-fill').style.width = `${pct.toFixed(1)}%`;
     }
 
     function update(dt) {
@@ -424,13 +271,6 @@
       if (hasteBoostTimer > 0) hasteBoostTimer = Math.max(0, hasteBoostTimer - dt);
 
       if (state.runMode !== 'bossrush' && state.runMode !== 'trial') {
-        // Trigger 2 ERP Missions per run (~26s and ~92s) — 100% 0-popup, directly grants Wheel Charges!
-        if (missionIdx < missionMarks.length && state.elapsed >= missionMarks[missionIdx] && !activeMission && !state.bossSpawned) {
-          const kind = missionDeck[missionIdx % missionDeck.length] || 'beacon';
-          missionIdx++;
-          startErpMission(kind);
-        }
-
         // Trigger 神山光影洗礼碑 once mid-run (~58s)
         if (!shrineSpawned && state.elapsed >= 58 && !state.bossSpawned) {
           spawnShrine();
@@ -460,34 +300,10 @@
           return;
         }
       }
-
-      // Update active ERP / Shrine mission
-      if (activeMission) {
-        activeMission.timeLeft -= dt;
-        if (activeMission.kind === 'beacon' && beacon) {
-          beacon.zone.rotation.z += dt * 1.5;
-          const inside = Math.hypot(p.x - beacon.x, p.z - beacon.z) <= beacon.radius;
-          beacon.mats[1].color.set(inside ? '#6df5eb' : '#38bdf8');
-          beacon.mats[2].opacity = inside ? 0.26 : 0.11;
-          if (inside) {
-            activeMission.progress += dt;
-            if (activeMission.progress >= activeMission.target) {
-              completeMission(true);
-              return;
-            }
-          }
-        }
-        if (activeMission && activeMission.timeLeft <= 0) {
-          completeMission(false);
-          return;
-        }
-        syncMissionHud();
-      }
     }
 
     function getEdgeMarkers() {
       const list = [];
-      if (beacon) list.push({ x: beacon.x, z: beacon.z, label: '信标', cls: 'ep-item' });
       if (shrine && !shrine.used) list.push({ x: shrine.x, z: shrine.z, label: '洗礼碑', cls: 'ep-gold' });
       return list;
     }
@@ -506,10 +322,6 @@
       clearAll,
       update,
       hitPropsInRadius,
-      onEnemyHit,
-      onRiftDestroyed,
-      onEnemyKilled,
-      chooseShrineOption,
       getBuffs,
       getEdgeMarkers,
       getHpBars

@@ -883,17 +883,23 @@
     const nextRank = rank + 1;
     const effectText = Array.isArray(card.ranks) ? (card.ranks[Math.min(nextRank, card.ranks.length) - 1] || card.effect) : card.effect;
     let synergyHint = '';
+    let shortHint = '';
     if (line === 'art') {
       synergyHint = card.tier === 1
         ? `互斥流派 · 选后定型「${card.styleLabel}」`
         : card.tier === 3 ? '流派终极质变' : '流派进阶';
+      if (card.tier === 1) shortHint = `互斥 · 定型「${card.styleLabel}」`;
     } else if (line === 'wuxing') {
       const owned = getOwnedElements(card.heroId || build.wuxingSeededFor || 'yanlong', build);
       const unlock = WUXING_RESONANCES.find(r => !build[r.resonanceKey] && r.requires.includes(card.element)
         && r.requires.some(el => el !== card.element && owned.has(el)));
-      synergyHint = unlock
-        ? `与已有${ELEMENTS[unlock.requires.find(el => el !== card.element)].name}行相生 → 觉醒【${unlock.name}】`
-        : `五行调谐 ${nextRank}/${card.maxRank} 阶`;
+      if (unlock) {
+        const elName = ELEMENTS[unlock.requires.find(el => el !== card.element)].name;
+        synergyHint = `与已有${elName}行相生 → 觉醒【${unlock.name}】`;
+        shortHint = `与${elName}行相生 → 觉醒【${unlock.name}】`;
+      } else {
+        synergyHint = `五行调谐 ${nextRank}/${card.maxRank} 阶`;
+      }
     } else if (card.isRisk) {
       synergyHint = '明码契约 · 收益与代价同时生效';
     } else if (card.isSupply) {
@@ -912,6 +918,7 @@
       nextRank,
       effectText,
       synergyHint,
+      shortHint,
       isStyleLock: line === 'art' && card.tier === 1,
       isFull: false
     });

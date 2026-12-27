@@ -23,10 +23,16 @@
   const vfxTex = Vfx ? Vfx.getTextures() : null;
   const spatialGrid = Combat ? new Combat.SpatialHashGrid(3.4) : null;
   const neighborScratch = [];
+  const dueEventsScratch = [];
   const dmgTracker = Combat ? Combat.createDamageTracker() : null;
   let fieldEvents = null;
 
+  // 同一帧内复用属性结果：避免 getStats() 每帧被多处调用反复新建对象
+  let frameStamp = 0;
+  let _statsCacheStamp = -1;
+  let _statsCacheValue = null;
   function getStats() {
+    if (_statsCacheStamp === frameStamp && _statsCacheValue) return _statsCacheValue;
     const s = Combat
       ? Combat.computeStats(heroCfg(), state.build, state, Base.getTalentBonuses(save, state.heroId), getComboTier())
       : {
@@ -42,6 +48,8 @@
       if (fb.moveMult !== 1) s.moveSpeed *= fb.moveMult;
       if (fb.hasteMult !== 1) s.haste = Math.max(0.45, s.haste * fb.hasteMult);
     }
+    _statsCacheStamp = frameStamp;
+    _statsCacheValue = s;
     return s;
   }
 
@@ -50,11 +58,18 @@
     return 1 - (Upgrades.getCooldownCut ? Upgrades.getCooldownCut(state.build, kind) : 0);
   }
 
+  function invalidateStatsCache() { _statsCacheStamp = -1; }
+
   const save = Base.loadSave();
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ARENA_RADIUS = World.WORLD_HALF;
   const BOSS_SPAWN_TIME = 150;
+  // 极端战况兜底上限（正常波次远达不到，仅防长局/叠层异常膨胀）
+  const ENEMY_HARD_CAP = 48;
+  const MAX_ENEMY_PROJECTILES = 90;
+  const MAX_HAZARDS = 6;
+  const MAX_BURN_ZONES = 10;
 
   // ---- 统一从 ArmorCombat.CAPS 读取数值上限，避免多套上限冲突 ----
   const COMBAT_CAPS = (Combat && Combat.CAPS) || {
@@ -135,7 +150,7 @@
     if (hpRatio <= 0.30) return 'crisis';
     const aliveCount = enemies.length;
     const hasElite = enemies.some(e => e.isElite && e.hp > 0);
-    if (state.eclipseTimer > 0 || state.radarJamTimer > 0 || hasElite || aliveCount >= 18) return 'intense';
+    if (state.eclipseTimer > 0 || hasElite || aliveCount >= 18) return 'intense';
     return 'combat';
   }
 
@@ -682,63 +697,76 @@
   function spawnSlashVfx(x, z, angle, radius = 3.2, arc = 2.0, heavy = false, colorOverride = null, coreOverride = null) {
     const cfg = heroCfg();
     const emperorSlash = state.heroId === 'emperor';
-    const group = new T.Group();
-    group.position.set(x, 0.78, z);
     const swingDir = (state.comboStage % 2 === 0) ? 1 : -1;
-    group.rotation.y = -angle - swingDir * 0.42;
-
     const size = radius * 2.18;
-    const outerGeo = new T.PlaneGeometry(size, size);
-    const outerMat = new T.MeshBasicMaterial({
-      map: vfxTex ? vfxTex.slashArc : null,
-      color: colorOverride || (heavy ? cfg.accentColor : cfg.slashColor),
-      transparent: true, opacity: 0.96, side: T.DoubleSide,
-      blending: emperorSlash ? T.NormalBlending : T.AdditiveBlending, depthWrite: false
-    });
-    const outer = new T.Mesh(outerGeo, outerMat);
-    outer.rotation.x = -Math.PI / 2;
-    if (swingDir < 0) outer.scale.y = -1;
-    group.add(outer);
+    const outerColor = colorOverride || (heavy ? cfg.accentColor : cfg.slashColor);
+    const innerColor = coreOverride || cfg.slashCore;
+    const key = `slash|${outerColor}|${innerColor}|${emperorSlash ? 'n' : 'a'}`;
+    const fx = acquirePooledFx(key, () => {
+      const group = new T.Group();
+      const outerMat = new T.MeshBasicMaterial({
+        map: vfxTex ? vfxTex.slashArc : null,
+        color: outerColor,
+        transparent: true, opacity: 0.96, side: T.DoubleSide,
+        blending: emperorSlash ? T.NormalBlending : T.AdditiveBlending, depthWrite: false
+      });
+      const outer = new T.Mesh(sharedFxQuadGeo, outerMat);
+      outer.rotation.x = -Math.PI / 2;
+      group.add(outer);
 
-    const innerGeo = new T.PlaneGeometry(size * 0.96, size * 0.96);
-    const innerMat = new T.MeshBasicMaterial({
-      map: vfxTex ? vfxTex.slashArc : null,
-      color: coreOverride || cfg.slashCore,
-      transparent: true, opacity: heavy ? 0.98 : 0.84, side: T.DoubleSide,
-      blending: emperorSlash ? T.NormalBlending : T.AdditiveBlending, depthWrite: false
+      const innerMat = new T.MeshBasicMaterial({
+        map: vfxTex ? vfxTex.slashArc : null,
+        color: innerColor,
+        transparent: true, opacity: heavy ? 0.98 : 0.84, side: T.DoubleSide,
+        blending: emperorSlash ? T.NormalBlending : T.AdditiveBlending, depthWrite: false
+      });
+      const inner = new T.Mesh(sharedFxQuadGeo, innerMat);
+      inner.rotation.x = -Math.PI / 2;
+      inner.position.y = 0.05;
+      group.add(inner);
+      return { mesh: group, mats: [outerMat, innerMat], outer, inner };
     });
-    const inner = new T.Mesh(innerGeo, innerMat);
-    inner.rotation.x = -Math.PI / 2;
-    inner.rotation.z = swingDir * 0.1;
-    if (swingDir < 0) inner.scale.y = -1;
-    inner.position.y = 0.05;
-    group.add(inner);
+    const group = fx.mesh;
+    group.position.set(x, 0.78, z);
+    group.rotation.y = -angle - swingDir * 0.42;
+    group.scale.setScalar(0.72);
+    fx.outer.scale.set(size, swingDir < 0 ? -size : size, 1);
+    fx.inner.scale.set(size * 0.96, swingDir < 0 ? -size * 0.96 : size * 0.96, 1);
+    fx.inner.rotation.z = swingDir * 0.1;
+    fx.inner.position.y = 0.05;
 
     scene.add(group);
     vfxList.push({
       mesh: group, life: heavy ? 0.25 : 0.18, maxLife: heavy ? 0.25 : 0.18,
       spinSpeed: swingDir * (heavy ? 6.2 : 5.2), scaleStart: 0.72, scaleEnd: 1.16,
       fadeOpacities: emperorSlash ? [0.8, 0.5] : undefined,
-      mats: [outerMat, innerMat], geos: [outerGeo, innerGeo]
+      mats: fx.mats, geos: [], poolKey: key
     });
   }
 
   function spawnRingVfx(x, z, radius, color, life = 0.34, y = 0.08) {
     const emperorRing = state.heroId === 'emperor';
-    const geo = new T.PlaneGeometry(radius * 2.15, radius * 2.15);
-    const mat = new T.MeshBasicMaterial({
-      map: vfxTex ? vfxTex.shockRing : null,
-      color, transparent: true, opacity: emperorRing ? 0.68 : 0.8, side: T.DoubleSide,
-      blending: emperorRing ? T.NormalBlending : T.AdditiveBlending, depthWrite: false
+    const size = radius * 2.15;
+    const key = `ring|${color}|${emperorRing ? 'n' : 'a'}`;
+    const fx = acquirePooledFx(key, () => {
+      const mat = new T.MeshBasicMaterial({
+        map: vfxTex ? vfxTex.shockRing : null,
+        color, transparent: true, opacity: emperorRing ? 0.68 : 0.8, side: T.DoubleSide,
+        blending: emperorRing ? T.NormalBlending : T.AdditiveBlending, depthWrite: false
+      });
+      const mesh = new T.Mesh(sharedFxQuadGeo, mat);
+      mesh.rotation.x = -Math.PI / 2;
+      return { mesh, mats: [mat] };
     });
-    const mesh = new T.Mesh(geo, mat);
-    mesh.rotation.x = -Math.PI / 2;
+    const mesh = fx.mesh;
     mesh.rotation.z = Math.random() * Math.PI * 2;
     mesh.position.set(x, y, z);
+    mesh.scale.setScalar(size * 0.3);
     scene.add(mesh);
     vfxList.push({
-      mesh, life, maxLife: life, spinSpeed: 0, spinZ: 1.8, scaleStart: 0.3, scaleEnd: 1.08,
-      fadeOpacity: emperorRing ? 0.68 : 0.8, mats: [mat], geos: [geo]
+      mesh, life, maxLife: life, spinSpeed: 0, spinZ: 1.8,
+      scaleStart: 0.3 * size, scaleEnd: 1.08 * size,
+      fadeOpacity: emperorRing ? 0.68 : 0.8, mats: fx.mats, geos: [], poolKey: key
     });
   }
 
@@ -1030,7 +1058,6 @@
       scene.remove(r.group);
       r.geos.forEach(g => g.dispose());
       r.mats.forEach(m => m.dispose());
-      if (fieldEvents) fieldEvents.onRiftDestroyed(!!r.isTurret);
     }
   }
 
@@ -2464,6 +2491,10 @@
   }
 
   function spawnBurnZone(x, z, radius = 2.6, duration = 3.2) {
+    if (burnZones.length >= MAX_BURN_ZONES) {
+      const old = burnZones.shift();
+      scene.remove(old.mesh); old.geo.dispose(); old.mat.dispose();
+    }
     const geo = new T.PlaneGeometry(radius * 2.15, radius * 2.15);
     const mat = new T.MeshBasicMaterial({
       map: vfxTex ? vfxTex.burnZone : null,
@@ -2659,11 +2690,29 @@
 
   // ---- Shared Reusable Geometries & Pooled DOM Layers (60 FPS under Heavy Swarms!) ----
   const sharedSparkGeo = new T.PlaneGeometry(0.46, 0.46);
+  const sharedFxQuadGeo = new T.PlaneGeometry(1, 1);
   const sharedAfterimageGeo = new T.PlaneGeometry(1, 1);
   sharedAfterimageGeo.translate(0, 0.44, 0);
   const MAX_ACTIVE_VFX = 145;
   const MAX_FLOATERS = 32;
   const floaterPool = [];
+
+  // 高频 VFX 对象池：按外观键复用 mesh + material（配合共享几何体），挥刀/受击/火花不再每次新建销毁
+  const vfxPool = new Map();
+  const VFX_POOL_LIMIT = 28;
+  function acquirePooledFx(key, factory) {
+    const bucket = vfxPool.get(key);
+    if (bucket && bucket.length > 0) return bucket.pop();
+    return factory();
+  }
+  function releasePooledFx(v) {
+    const bucket = vfxPool.get(v.poolKey);
+    if (bucket && bucket.length < VFX_POOL_LIMIT) {
+      bucket.push({ mesh: v.mesh, mats: v.mats, outer: v.outer, inner: v.inner });
+    } else if (v.mats) {
+      v.mats.forEach(m => m.dispose());
+    }
+  }
 
   function acquireFloaterEl() {
     if (floaterPool.length > 0) {
@@ -2724,14 +2773,23 @@
     if (lowHpVignette) lowHpVignette.hidden = true;
   }
 
+  function acquireSparkFx(color) {
+    const key = `spark|${color}`;
+    const fx = acquirePooledFx(key, () => {
+      const mat = new T.MeshBasicMaterial({
+        map: vfxTex ? vfxTex.sparkStar : null,
+        color, transparent: true, opacity: 1, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
+      });
+      return { mesh: new T.Mesh(sharedSparkGeo, mat), mats: [mat] };
+    });
+    return { fx, key };
+  }
+
   function spawnFootstepDust(x, z, color = '#ffbe42') {
     if (vfxList.length >= MAX_ACTIVE_VFX - 6) return;
     for (let i = 0; i < 2; i++) {
-      const mat = new T.MeshBasicMaterial({
-        map: vfxTex ? vfxTex.sparkStar : null,
-        color, transparent: true, opacity: 0.58, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
-      });
-      const mesh = new T.Mesh(sharedSparkGeo, mat);
+      const { fx, key } = acquireSparkFx(color);
+      const mesh = fx.mesh;
       const offX = (Math.random() - 0.5) * 0.45;
       const offZ = (Math.random() - 0.5) * 0.28;
       mesh.position.set(x + offX, 0.14 + Math.random() * 0.12, z + offZ);
@@ -2741,7 +2799,7 @@
       vfxList.push({
         mesh, vx: offX * 2.1, vy: 1.15 + Math.random() * 1.1, vz: offZ * 2.1,
         gravity: 4.5, life: 0.24 + Math.random() * 0.1, maxLife: 0.34, isStarSpark: true,
-        mats: [mat], geos: []
+        mats: fx.mats, geos: [], poolKey: key
       });
     }
   }
@@ -2750,11 +2808,8 @@
     if (vfxList.length >= MAX_ACTIVE_VFX) return;
     const allowed = Math.min(count, Math.max(1, MAX_ACTIVE_VFX - vfxList.length));
     for (let i = 0; i < allowed; i++) {
-      const mat = new T.MeshBasicMaterial({
-        map: vfxTex ? vfxTex.sparkStar : null,
-        color, transparent: true, opacity: 1, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false
-      });
-      const mesh = new T.Mesh(sharedSparkGeo, mat);
+      const { fx, key } = acquireSparkFx(color);
+      const mesh = fx.mesh;
       mesh.position.set(x, 0.85 + Math.random() * 0.48, z);
       mesh.rotation.set(-0.55, 0, Math.random() * Math.PI);
       const sc = 0.65 + Math.random() * 0.75;
@@ -2765,22 +2820,28 @@
       vfxList.push({
         mesh, vx: Math.cos(a) * sp, vy: 3.4 + Math.random() * 3.6, vz: Math.sin(a) * sp,
         gravity: 15, life: 0.28 + Math.random() * 0.15, maxLife: 0.42, isStarSpark: true,
-        mats: [mat], geos: []
+        mats: fx.mats, geos: [], poolKey: key
       });
     }
   }
 
   function spawnAfterimage(x, z, facingSign, tex) {
-    const mat = new T.MeshBasicMaterial({
-      map: tex, color: heroCfg().afterimageColor, transparent: true, opacity: 0.58, blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false, toneMapped: false, fog: false
+    const color = heroCfg().afterimageColor;
+    const key = `after|${color}|${tex ? tex.id : 0}`;
+    const fx = acquirePooledFx(key, () => {
+      const mat = new T.MeshBasicMaterial({
+        map: tex, color, transparent: true, opacity: 0.58, blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false, toneMapped: false, fog: false
+      });
+      const mesh = new T.Mesh(sharedAfterimageGeo, mat);
+      mesh.rotation.x = -0.36;
+      return { mesh, mats: [mat] };
     });
-    const mesh = new T.Mesh(sharedAfterimageGeo, mat);
+    const mesh = fx.mesh;
     mesh.position.set(x, 0.02, z);
-    mesh.rotation.x = -0.36;
     const h = heroRig.baseHeight * state.heroScale;
     mesh.scale.set(facingSign * h, h, 1);
     scene.add(mesh);
-    afterimages.push({ mesh, geo: null, mat, life: 0.24, maxLife: 0.24 });
+    afterimages.push({ mesh, mat: fx.mats[0], life: 0.24, maxLife: 0.24, poolKey: key });
   }
 
   function spawnFloatText(worldX, worldY, worldZ, text, cls = '') {
@@ -3027,7 +3088,6 @@
     maxEnergy: 150,
     solar: 50,
     solarDecayDelay: 0,
-    erpCommTimer: 0,
     kills: 0,
     sealedStones: 0,
     evades: 0,
@@ -3063,7 +3123,6 @@
     eventMarks: [35, 75, 115],
     eventIdx: 0,
     eclipseTimer: 0,
-    radarJamTimer: 0,
     bossRushIdx: 0,
     passiveTier: 1,
     fyHitCounter: 0,
@@ -3715,11 +3774,11 @@
       rb.innerHTML = `<span>神山境界 <b>${tierLabel}</b></span><span>武学已投 <b>${save.skillTreeSpent || 0} 石</b></span><span>累计封印 <b>${save.totalSealed || 0} 石</b></span><span>最高连击 <b>${save.bestCombo || 0} HIT</b></span><span>车轮最快 <b>${brStr}</b></span><span>无尽最长 <b>${tStr}</b></span>`;
     }
 
-    // 1. Floating Five-Element Light-Shadow Stones Altar + Constellation Star-Map Skill Tree
+    // 1. 「铠甲」页：悬浮五行光影石血脉共鸣祭坛（6 槽）
     const tHost = $('base-panel-talents');
     if (tHost) {
       tHost.replaceChildren();
-      // ---- 顶部紧凑悬浮光影石祭坛（6槽横向悬浮条，不挤占星图空间） ----
+      // ---- 紧凑悬浮光影石祭坛（6槽横向悬浮条） ----
       if (Base.getBloodlineMilestoneState && Base.BLOODLINES) {
         const ms = Base.getBloodlineMilestoneState(save);
         const altar = document.createElement('section');
@@ -3771,7 +3830,7 @@
               ? `点击进入虚拟战斗室 1v1 镜像考核，觉醒【${bl.name}】`
               : hasBl
                 ? `已觉醒${bl.name}，前往【${bl.arenaName}】击败守护精英夺回${bl.stoneName}`
-                : (trialCheck.reason || `继续点亮下方星图技能树达到里程碑即可开启试炼`);
+                : (trialCheck.reason || `继续在「加点」页点亮星图达到里程碑即可开启试炼`);
 
           slot.innerHTML = `
             <span class="ls-mini-gem"><span>${bl.elementLabel}</span></span>
@@ -3793,7 +3852,7 @@
               showToast(`前往【${bl.arenaName}】击败守护精英，即可夺回${bl.stoneName}！`, 2.8);
               sfx.crystal(2);
             } else {
-              showToast(trialCheck.reason || `继续在下方星图投入魔灵石达 ${ms.nextMilestone || 36} 石，开启${bl.name}试炼！`, 2.6);
+              showToast(trialCheck.reason || `继续在「加点」页星图投入魔灵石达 ${ms.nextMilestone || 36} 石，开启${bl.name}试炼！`, 2.6);
               sfx.crystal(1);
             }
           });
@@ -3836,7 +3895,12 @@
         altar.appendChild(row);
         tHost.appendChild(altar);
       }
+    }
 
+    // 2. 「加点」页：神山星图技能树 + 武学详情（独立页签，打开即可见，无需下滑）
+    const addHost = $('base-panel-add');
+    if (addHost) {
+      addHost.replaceChildren();
       const allNodes = Base.SKILL_TREE || [];
       if (!allNodes.some(n => n.id === state.selectedSkillNodeId)) {
         state.selectedSkillNodeId = (allNodes[0] && allNodes[0].id) || 'qk_t1';
@@ -4017,10 +4081,10 @@
       }
 
       layout.append(board, inspector);
-      tHost.appendChild(layout);
+      addHost.appendChild(layout);
     }
 
-    // 2. Bestiary (魔灵石图鉴)
+    // 3. Bestiary (魔灵石图鉴)
     const bHost = $('base-panel-bestiary');
     if (bHost) {
       bHost.replaceChildren();
@@ -4088,7 +4152,7 @@
     }
   }
 
-  function openBaseModal(initialTab = 'talents') {
+  function openBaseModal(initialTab = 'add') {
     if (state.mode !== 'base') modeBeforeBase = state.mode;
     state.mode = 'base';
     keys.clear(); mouse.down = false;
@@ -4106,13 +4170,15 @@
   }
 
   function setBaseTab(tab) {
-    const key = tab === 'armor' ? 'talents' : tab === 'trials' ? 'arenas' : tab;
+    const raw = tab === 'armor' ? 'talents' : tab === 'trials' ? 'arenas' : tab;
+    const key = ['add', 'talents', 'bestiary', 'arenas'].includes(raw) ? raw : 'add';
     document.querySelectorAll('[data-base-tab]').forEach(b => {
       const active = b.dataset.baseTab === key;
       b.classList.toggle('is-active', active);
       b.classList.toggle('is-selected', active);
       b.setAttribute('aria-selected', active ? 'true' : 'false');
     });
+    if ($('base-panel-add')) $('base-panel-add').hidden = key !== 'add';
     if ($('base-panel-talents')) $('base-panel-talents').hidden = key !== 'talents';
     if ($('base-panel-bestiary')) $('base-panel-bestiary').hidden = key !== 'bestiary';
     if ($('base-panel-arenas')) $('base-panel-arenas').hidden = key !== 'arenas';
@@ -4243,39 +4309,130 @@
     canvas.focus({ preventScroll: true });
   }
 
-  let toastTimer = 0;
-  function showToast(msg, duration = 2.8) {
+  // ---- Two-tier run messaging: bottom short toast (pickups/rewards) + center banner (key beats) ----
+  // 短提示：同屏 1 条，排队最多 3 条，默认 2.2s 消失，相同文案去重
+  const TOAST_DEFAULT_DURATION = 2.2;
+  const TOAST_QUEUE_MAX = 3;
+  const toastState = { text: '', remain: 0 };
+  const toastQueue = [];
+
+  function paintToast(text, duration) {
+    toastState.text = text;
+    toastState.remain = duration;
     const el = $('toast-banner');
-    el.textContent = msg;
+    if (!el) return;
+    el.textContent = text;
     el.classList.remove('is-hidden');
-    toastTimer = duration;
   }
 
-  function showErpComm(speaker, text, duration = 4.4, isShenshan = false) {
-    const bar = $('erp-comm-bar');
-    if (!bar) { showToast(`${speaker}：${text}`, duration); return; }
-    $('erp-comm-speaker').textContent = speaker;
-    $('erp-comm-text').textContent = text;
-    bar.classList.toggle('is-shenshan', !!isShenshan);
-    bar.hidden = false;
-    state.erpCommTimer = duration;
+  function showToast(msg, duration = TOAST_DEFAULT_DURATION) {
+    if (!msg) return;
+    const text = String(msg);
+    const dur = clamp(duration, 1.2, 2.8);
+    if (toastState.remain > 0 && toastState.text === text) {
+      toastState.remain = Math.max(toastState.remain, dur);
+      return;
+    }
+    for (let i = 0; i < toastQueue.length; i++) {
+      if (toastQueue[i].text === text) return;
+    }
+    if (toastState.remain <= 0) {
+      paintToast(text, dur);
+      return;
+    }
+    if (toastQueue.length >= TOAST_QUEUE_MAX) toastQueue.shift();
+    toastQueue.push({ text, duration: dur });
   }
+
+  function updateToastQueue(dt) {
+    if (toastState.remain > 0) {
+      toastState.remain -= dt;
+      if (toastState.remain <= 0) {
+        toastState.remain = 0;
+        toastState.text = '';
+        const el = $('toast-banner');
+        if (el) el.classList.add('is-hidden');
+      }
+    }
+    if (toastState.remain <= 0 && toastQueue.length > 0) {
+      const next = toastQueue.shift();
+      paintToast(next.text, next.duration);
+    }
+  }
+  window.ArmorToast = showToast;
 
   function addSolar(amount) {
     state.solar = clamp((state.solar || 0) + amount, 0, 100);
     if (amount > 0) state.solarDecayDelay = 2.8;
   }
 
-  let bannerTimerId = null;
-  function triggerBanner(text, duration = 0.9) {
+  // 中央横幅：单通道 + 优先级（3 关键节点 / 2 常规事件 / 1 必杀字样等即时反馈）
+  // 同屏 1 条；高级打断低级（低级退回队首），低级不排队直接丢弃，避免刷屏
+  const bannerState = { active: null, queue: [], timer: null };
+  const BANNER_QUEUE_MAX = 3;
+
+  function paintBanner(entry) {
     const el = $('ult-callout');
-    el.textContent = text;
+    if (!el) return;
+    bannerState.active = entry;
+    el.textContent = entry.text;
+    el.classList.remove('is-visible');
+    void el.offsetWidth;
     el.classList.add('is-visible');
-    if (bannerTimerId !== null) clearTimeout(bannerTimerId);
-    bannerTimerId = setTimeout(() => {
+    bannerState.timer = setTimeout(() => {
+      bannerState.timer = null;
+      bannerState.active = null;
       el.classList.remove('is-visible');
-      bannerTimerId = null;
-    }, duration * 1000);
+      flushBannerQueue();
+    }, entry.duration * 1000);
+  }
+
+  function flushBannerQueue() {
+    if (bannerState.active || bannerState.queue.length === 0) return;
+    bannerState.queue.sort((a, b) => b.priority - a.priority);
+    paintBanner(bannerState.queue.shift());
+  }
+
+  function clearBanner() {
+    if (bannerState.timer !== null) {
+      clearTimeout(bannerState.timer);
+      bannerState.timer = null;
+    }
+    bannerState.active = null;
+    bannerState.queue.length = 0;
+    const el = $('ult-callout');
+    if (el) el.classList.remove('is-visible');
+  }
+
+  function triggerBanner(text, duration = 0.9, priority = 2) {
+    if (!text) return;
+    const entry = { text: String(text), duration, priority };
+    const active = bannerState.active;
+    if (active) {
+      if (active.text === entry.text) {
+        if (bannerState.timer !== null) clearTimeout(bannerState.timer);
+        paintBanner(entry);
+        return;
+      }
+      if (priority > active.priority) {
+        if (active.priority >= 2) {
+          bannerState.queue.unshift(active);
+          if (bannerState.queue.length > BANNER_QUEUE_MAX) bannerState.queue.pop();
+        }
+        if (bannerState.timer !== null) clearTimeout(bannerState.timer);
+        paintBanner(entry);
+        return;
+      }
+      if (priority <= 1) return;
+      if (bannerState.queue.some(q => q.text === entry.text)) return;
+      bannerState.queue.push(entry);
+      if (bannerState.queue.length > BANNER_QUEUE_MAX) {
+        bannerState.queue.sort((a, b) => a.priority - b.priority);
+        bannerState.queue.shift();
+      }
+      return;
+    }
+    paintBanner(entry);
   }
 
   // ---- Module 1: High-Contrast 3-Slot Roguelite Card Modal (1/2/3 Quick-Pick + 2 Rerolls) ----
@@ -4402,6 +4559,10 @@
                 : c.isSupply ? '支援 · 补给'
                   : '支援 · 机制';
 
+        // 卡面只保留核心效果；作用对象 / 相生 / 冷却等次要词条收进长按（桌面悬停）详情浮层
+        const tipParts = [];
+        if (c.hook) tipParts.push(`作用：${c.hook}`);
+        if (c.synergyHint) tipParts.push(c.synergyHint);
         btn.innerHTML = `
           <div class="rc-slot-bar">
             <span class="rc-slot-label"><span class="rc-key">${idx + 1}</span>${lineLabel}</span>
@@ -4412,14 +4573,11 @@
             <h3 class="rc-name">${c.name}</h3>
           </div>
           <p class="rc-effect">${c.effectText || c.effect || ''}</p>
-          ${c.hook ? `<p class="rc-hook">改变：${c.hook}</p>` : ''}
-          ${c.synergyHint ? `<p class="rc-synergy">${c.synergyHint}</p>` : ''}
+          ${c.shortHint ? `<p class="rc-hint">${c.shortHint}</p>` : ''}
         `;
-        if (c.synergyHint) {
-          btn.dataset.tipTitle = c.name;
-          btn.dataset.tipMeta = lineLabel;
-          btn.dataset.tip = c.synergyHint;
-        }
+        btn.dataset.tipTitle = c.name;
+        btn.dataset.tipMeta = lineLabel;
+        btn.dataset.tip = `${c.effectText || c.effect || ''}${tipParts.length ? ` · ${tipParts.join(' · ')}` : ''}`;
         btn.addEventListener('click', () => {
           ensureAudio();
           chooseUpgradeCard(idx);
@@ -4434,6 +4592,35 @@
     const maxR = (state.build && state.build.rerollsMax) || Upgrades.MAX_REROLLS;
     if (rerollCount) rerollCount.textContent = `${left}/${maxR}`;
     if (rerollBtn) rerollBtn.disabled = left <= 0;
+    scheduleUpgradeCardFit();
+  }
+
+  // 选卡零滚动兜底：渲染后实测是否溢出，仅溢出时逐级收紧（先间距/内边距，最后才降字号）
+  let upgradeFitRaf = 0;
+  function fitUpgradeCards() {
+    upgradeFitRaf = 0;
+    const modal = document.querySelector('#upgrade-overlay .rc-modal');
+    const host = $('upgrade-cards');
+    if (!modal || !host || modal.offsetParent === null) return;
+    modal.classList.add('cards-measuring');
+    modal.classList.remove('cards-tight', 'cards-tighter');
+    const overflow = () => {
+      if (host.scrollHeight > host.clientHeight + 1 || host.scrollWidth > host.clientWidth + 1) return true;
+      for (const card of host.children) {
+        if (card.scrollHeight > card.clientHeight + 1 || card.scrollWidth > card.clientWidth + 1) return true;
+      }
+      return false;
+    };
+    if (overflow()) {
+      modal.classList.add('cards-tight');
+      if (overflow()) modal.classList.add('cards-tighter');
+    }
+    modal.classList.remove('cards-measuring');
+  }
+
+  function scheduleUpgradeCardFit() {
+    if (upgradeFitRaf) cancelAnimationFrame(upgradeFitRaf);
+    upgradeFitRaf = requestAnimationFrame(fitUpgradeCards);
   }
 
   function closeUpgradeModalToPlay() {
@@ -4483,6 +4670,7 @@
 
     renderUpgradeModal();
     $('upgrade-overlay').hidden = false;
+    scheduleUpgradeCardFit();
     syncBgmState();
     if (req.source === 'evo_box') sfx.evolution();
     else sfx.levelUp();
@@ -4549,6 +4737,7 @@
       if (res.reason === 'maxed') showToast('该强化已满级', 1.4);
       return;
     }
+    invalidateStatsCache();
 
     const p = state.player;
     p.invuln = Math.max(p.invuln, 0.45);
@@ -4579,7 +4768,7 @@
     if (res.activatedResonances && res.activatedResonances.length > 0) {
       for (const r of res.activatedResonances) {
         triggerBanner(`五行共鸣觉醒 · ${r.name}！`, 1.45);
-        showErpComm('神山老人 · 五行相生', `${r.cycleLabel}共鸣【${r.name}】已觉醒！${r.effect}`, 4.6, true);
+        showToast(`${r.cycleLabel}共鸣【${r.name}】觉醒：${r.effect}`, 2.6);
         spawnRingVfx(p.x, p.z, 6.2, r.color || '#38e8ff', 0.56);
       }
       sfx.evolution();
@@ -4654,8 +4843,8 @@
     projectiles.length = 0;
     state.shake = 0.78;
     state.hitstop = 0.09;
-    triggerBanner('光 影 汇 聚 · 帝 皇 侠 降 临 ！', 1.8);
-    showErpComm('美真 · 五行共鸣', '五行光影石共振达到极限！终极光之帝皇铠甲合体——以「五圣必杀 · 帝皇降魔歼灭斩」终结黑魔兽！', 5.6, true);
+    triggerBanner('光 影 汇 聚 · 帝 皇 侠 降 临 ！', 1.8, 3);
+    showToast('终极必杀「五圣必杀 · 帝皇降魔歼灭斩」已就绪', 2.8);
     sfx.emperorFinalSlash();
     sfx.victory();
     renderBuildStrip();
@@ -4736,12 +4925,18 @@
     scene.add(pillarGroup);
 
     const guardian = spawnEliteEnemy('brute', bl.guardianName);
-    if (guardian) {
-      guardian.x = px;
-      guardian.z = pz;
-      guardian.rig.root.position.set(px, 0, pz);
-      guardian.isStoneGuardian = true;
+    if (!guardian) {
+      scene.remove(pillarGroup);
+      pillarGroup.traverse(obj => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
+      });
+      return;
     }
+    guardian.x = px;
+    guardian.z = pz;
+    guardian.rig.root.position.set(px, 0, pz);
+    guardian.isStoneGuardian = true;
 
     state.stoneContest = {
       bl,
@@ -4756,8 +4951,8 @@
       active: true
     };
     spawnRingVfx(px, pz, 8.5, '#ffd866', 0.75);
-    triggerBanner(`光 影 石 争 夺 · 夺 回 【${bl.stoneName}】！`, 1.55);
-    showErpComm('美真 · 光影石信号', `侦测到【${bl.stoneName}】金色光柱地标！30 秒内击败【${bl.guardianName}】即可永久入库并解锁【${bl.armorName}】！`, 5.4, true);
+    triggerBanner(`光 影 石 争 夺 · 夺 回 【${bl.stoneName}】！`, 1.55, 3);
+    showToast(`30 秒内击败【${bl.guardianName}】夺回${bl.stoneName}，解锁${bl.armorName}`, 2.8);
     sfx.bossSpawn();
   }
 
@@ -4786,8 +4981,7 @@
       renderHeroStrip();
       syncLobbyStartCta();
       spawnRingVfx(sc.x, sc.z, 10.0, '#ffd866', 0.85);
-      triggerBanner(`【${sc.bl.stoneName}】永 久 入 库 ！正 式 解 锁 ${sc.bl.armorName} ！`, 1.8);
-      showErpComm('美真 · 光影石归位', `成功夺回【${sc.bl.stoneName}】并永久入库！双锁全解，【${sc.bl.armorName}】现已正式解锁！`, 5.6, true);
+      triggerBanner(`【${sc.bl.stoneName}】永 久 入 库 ！正 式 解 锁 ${sc.bl.armorName} ！`, 1.8, 3);
       sfx.evolution();
       clearStoneContestPillar();
       state.stoneContest = null;
@@ -4818,7 +5012,7 @@
       clearStoneContestPillar();
       state.stoneContest = null;
       if ($('erp-mission-bar')) $('erp-mission-bar').hidden = true;
-      showErpComm('美真 · 争夺超时', `30 秒倒计时结束，【${sc.bl.stoneName}】被影界带离！下次出击【${sc.bl.arenaName}】可再次争夺。`, 4.8);
+      showToast(`30 秒倒计时结束，【${sc.bl.stoneName}】被影界带离，下次出击可再争夺`, 2.8);
     }
   }
 
@@ -4911,13 +5105,15 @@
 
     for (const v of vfxList) {
       scene.remove(v.mesh);
-      if (v.geos) v.geos.forEach(g => { if (g && g !== sharedSparkGeo) g.dispose(); });
+      if (v.poolKey) { releasePooledFx(v); continue; }
+      if (v.geos) v.geos.forEach(g => { if (g && g !== sharedSparkGeo && g !== sharedFxQuadGeo) g.dispose(); });
       if (v.mats) v.mats.forEach(m => { if (m) m.dispose(); });
     }
     vfxList.length = 0;
 
     for (const a of afterimages) {
       scene.remove(a.mesh);
+      if (a.poolKey) { releasePooledFx(a); continue; }
       if (a.geo && a.geo !== sharedAfterimageGeo) a.geo.dispose();
       if (a.mat) a.mat.dispose();
     }
@@ -4970,11 +5166,7 @@
     floaters.length = 0;
     if (fieldEvents) fieldEvents.clearAll();
     hideWorldHudPools();
-    if (bannerTimerId !== null) {
-      clearTimeout(bannerTimerId);
-      bannerTimerId = null;
-      $('ult-callout').classList.remove('is-visible');
-    }
+    clearBanner();
   }
 
   function launchBloodlineTrial(elementId) {
@@ -5010,15 +5202,7 @@
     const title = isEmperor ? '帝皇侠终极试炼 · 五行合一' : `${bl ? bl.name : '血脉'}试炼 · 1v1 镜像考核`;
     const color = isEmperor ? '#ffd866' : (bl ? bl.color : '#ff5232');
     spawnRingVfx(0, -14.0, 6.8, color, 0.7);
-    triggerBanner(title, 1.55);
-    showErpComm(
-      '虚拟战斗室 · 血脉考核',
-      isEmperor
-        ? '五血脉与五光影石已共鸣！1v1 击败【帝皇镜像宗师】即可常驻解锁帝皇侠！'
-        : `1v1 镜像考核开始！击败【${bl ? bl.trialBossName : '血脉镜像'}】即可获得【${bl ? bl.name : ''}】资格！`,
-      5.4,
-      true
-    );
+    triggerBanner(title, 1.55, 3);
     // 血脉试炼 Boss 与所属血脉一一对应：木→风鹰幻影 / 水→黑犀幻影 / 土→地虎幻影 / 金→雪獒幻影（火血脉开局已觉醒不触发试炼，沿用黑暗炎龙）
     const bossKind = isEmperor ? 'shenshan_master' : ((Base.getTrialBossKind && Base.getTrialBossKind(elementId)) || 'dark_yanlong');
     const mirror = spawnBoss(bossKind, false);
@@ -5048,8 +5232,7 @@
       // 第一境 · 禅定身法：躲避光阵与高速幻影突袭，精准闪避或存活 22 秒
       state.trialStageTimer = 22.0;
       state.trialStageGoal = 22.0;
-      triggerBanner('第一境 · 禅定身法', 1.4);
-      showErpComm('神山老人 · 虚拟战斗室', '第一境【禅定身法】：在高速幻影与虚拟弹幕中存活 22 秒，完美闪避每次缩短 3 秒进度！', 5.2, true);
+      triggerBanner('第一境 · 禅定身法', 1.4, 3);
       spawnRingVfx(p.x, p.z, 7.5, '#38bdf8', 0.55);
       for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI * 2;
@@ -5063,8 +5246,7 @@
       state.trialStageGoal = 6 + tr.tier * 2;
       state.hp = Math.min(state.maxHp, state.hp + Math.round(state.maxHp * 0.35));
       grantWheelCharge(1, '第一境通过');
-      triggerBanner('第二境 · 乾坤破势', 1.4);
-      showErpComm('神山老人 · 虚拟战斗室', `第二境【乾坤破势】：用 Q 破招打断蓄力并歼灭 ${state.trialStageGoal} 个重甲虚拟幻影！`, 5.2, true);
+      triggerBanner('第二境 · 乾坤破势', 1.4, 3);
       spawnRingVfx(p.x, p.z, 8.0, '#fde047', 0.55);
       const count = 4 + tr.tier;
       for (let i = 0; i < count; i++) {
@@ -5082,8 +5264,7 @@
       grantWheelCharge(1, '第二境通过');
       if (shenshanNpcRig) shenshanNpcRig.root.visible = false;
       spawnRingVfx(0, -23.5, 6.5, '#fde047', 0.65);
-      triggerBanner('第三境 · 宗师印证', 1.5);
-      showErpComm('神山老人 · 亲身印证', '不错！老夫便亲自下台一试你的身手——破招反打并以 R 必杀完成武学印证！', 5.5, true);
+      triggerBanner('第三境 · 宗师印证', 1.5, 3);
       const master = spawnBoss('shenshan_master', false);
       if (master) {
         master.x = 0; master.z = -15.5;
@@ -5224,8 +5405,6 @@
     state.energy = Math.min(state.maxEnergy, 15 + bonuses.bonusStartEnergy);
     state.solar = 50;
     state.solarDecayDelay = 0;
-    state.erpCommTimer = 0;
-    if ($('erp-comm-bar')) $('erp-comm-bar').hidden = true;
     state.kills = 0;
     state.sealedStones = 0;
     state.runStonesBanked = 0;
@@ -5258,7 +5437,6 @@
     state.eliteIdx = 0;
     state.eventIdx = 0;
     state.eclipseTimer = 0;
-    state.radarJamTimer = 0;
     state.bossRushIdx = 0;
     state.trialStage = 0;
     state.trialStageTimer = 0;
@@ -5273,9 +5451,13 @@
     state.pendingVictoryTimer = 0;
     state.pendingVictorySeq = -1;
     state.build = Upgrades.createEmptyBuild();
+    invalidateStatsCache();
     if (dmgTracker) dmgTracker.reset();
-    if ($('radar-jam-mask')) $('radar-jam-mask').hidden = true;
     if ($('erp-mission-bar')) $('erp-mission-bar').hidden = true;
+    toastQueue.length = 0;
+    toastState.text = '';
+    toastState.remain = 0;
+    if ($('toast-banner')) $('toast-banner').classList.add('is-hidden');
 
     const p = state.player;
     p.x = 0; p.z = 0; p.vx = 0; p.vz = 0; p.facingSign = 1; p.visualFlip = 1;
@@ -5348,9 +5530,8 @@
         state.xpNeed = 9999;
         state.energy = Math.min(state.maxEnergy, 50 + bonuses.bonusStartEnergy);
         renderBuildStrip();
-        triggerBanner('Boss 车轮战 · 战前配装！', 1.3);
+        triggerBanner('Boss 车轮战 · 战前配装！', 1.3, 2);
         spawnRingVfx(0, 0, 5.0, cfg.glowColor, 0.55);
-        showErpComm('美真 · ERP卫星', '已空投 3 次光影进化三选一！配装完成后迎战黑暗炎龙 → 界王兽 → 黑魔兽！', 5.0);
         for (let k = 0; k < 3; k++) enqueueUpgrade('evo_box', `车轮战前进化 (${k + 1}/3)`);
         const seq = state.runSeq;
         scheduleEvent(1.8, () => {
@@ -5360,9 +5541,8 @@
         for (let i = 0; i < 4; i++) spawnEnemy('grunt', (i / 4) * Math.PI * 2 + 0.3);
         spawnSwarmCluster(7);
         const ar = arenaCfg();
-        triggerBanner(`${cfg.shortTitle} · ${ar.chapterName || '合体！'}`, 1.15);
+        triggerBanner(`${cfg.shortTitle} · ${ar.chapterName || '合体！'}`, 1.15, 2);
         spawnRingVfx(0, 0, 4.5, cfg.glowColor, 0.55);
-        showErpComm('美真 · ERP卫星', `${ar.chapterName || '突围'}开始！150s 后迎战「${ar.finalBossName || '黑魔兽'}」，升级或拾取补给箱强化武装！`, 4.8);
         if (bonuses.startCharges > 0) {
           spawnSupplyChest({ x: 3.4, z: 0 }, '开局光影补给箱');
         }
@@ -5404,6 +5584,7 @@
   function spawnEnemy(kind, angle = Math.random() * Math.PI * 2, overridePos = null) {
     const p = state.player;
     const isBoss = isBossKind(kind);
+    if (!isBoss && enemies.length >= ENEMY_HARD_CAP) return null;
     let x, z;
     if (overridePos) {
       x = clamp(overridePos.x, -ARENA_RADIUS + 1.2, ARENA_RADIUS - 1.2);
@@ -5515,16 +5696,13 @@
     const p = state.player;
     const ar = arenaCfg();
     if (idx === 0) {
-      // 35s: Chapter-themed early wave event + ERP Short Comm
+      // 35s: Chapter-themed early wave event
       if (ar.id === 'harbor') {
         triggerBanner('魔 蛛 围 猎 · 界 王 伏 兵 ！', 1.35);
-        showErpComm('美真 · ERP卫星', '第 2 章警戒：港口集装箱区出现魔蛛兽包围网，利用走位与副武装突围！', 4.6);
       } else if (ar.id === 'shadow_realm') {
         triggerBanner('暗 影 侵 蚀 · 护 法 威 压 ！', 1.35);
-        showErpComm('美真 · ERP卫星', '第 3 章警戒：暗影五护法现身！保持连击拉高太阳光能进入强光状态！', 4.4);
       } else {
         triggerBanner('土 影 石 波 动 · 魔 牛 先 锋 ！', 1.35);
-        showErpComm('美真 · ERP卫星', '第 1 章警报：土影石波动引来影霸先锋围猎，按 1/2/3 随时拧转腰带升阶！', 4.6);
       }
       sfx.bossSpawn();
       const ringN = (isTouchDevice || document.body.classList.contains('is-touch-ui')) ? 8 : 11;
@@ -5538,22 +5716,10 @@
       spawnRingVfx(p.x, p.z, 12.5, '#d946ef', 0.65);
     } else if (idx === 1) {
       // 75s: Chapter-Specific Signature Mid-Game Event!
-      if (ar.midEventKind === 'erp_jam') {
-        state.radarJamTimer = 10.0;
-        if ($('radar-jam-mask')) $('radar-jam-mask').hidden = false;
-        triggerBanner('E R P 卫 星 遭 界 王 篡 改 ！', 1.45);
-        showErpComm('美真 · 信号受扰', '界王篡改了 ERP 卫星！雷达失灵 10 秒，立刻拆毁 2 座干扰炮塔恢复支援！', 5.0);
-        sfx.bossSpawn();
-        spawnShadowTurret(p.x + 8.5, p.z - 5.5);
-        spawnShadowTurret(p.x - 8.5, p.z + 5.5);
-        for (let i = 0; i < 2; i++) spawnEnemy('shielder');
-        spawnSwarmCluster(8);
-      } else if (ar.midEventKind === 'mid_boss_jiewang') {
-        showErpComm('神山老人 · 暗影结界', '远古恶兽威压降临！先锋首领「界王兽」附带护盾，用 Q 破招打断后封印赢取晶能！', 5.2, true);
+      if (ar.midEventKind === 'mid_boss_jiewang') {
         spawnBoss('jiewang', true);
       } else {
         triggerBanner('全 城 短 暂 停 电 · 繁 殖 穴 暴 走 ！', 1.45);
-        showErpComm('美真 · ERP卫星', '影界繁殖穴耗尽周边电力导致全城短暂停电！摧毁 2 座裂隙即可恢复光照并直充晶能！', 5.0);
         state.eclipseTimer = Math.max(state.eclipseTimer, 10.0);
         spawnShadowRift();
         spawnShadowRift();
@@ -5565,7 +5731,6 @@
       // 115s: Dark Eclipse (20s high-pressure speed & swarm surge before Chapter Boss!)
       state.eclipseTimer = 20.0;
       triggerBanner('暗 影 日 蚀 · 极 速 狂 潮 ！', 1.5);
-      showErpComm('美真 · ERP卫星', `20 秒暗影日蚀：敌潮加速但晶石经验 +35%！全力充能迎接关底「${ar.finalBossName || '黑魔兽'}」！`, 5.0);
       sfx.bossSpawn();
       spawnSwarmCluster(9, 0.4);
       spawnSwarmCluster(9, Math.PI + 0.4);
@@ -5584,6 +5749,7 @@
 
   function spawnEliteEnemy(kind, label) {
     const e = spawnEnemy(kind);
+    if (!e) return null;
     e.isElite = true;
     const diff = diffCfg();
     const affixCount = diff.id === 'standard' ? 1 : 2;
@@ -5618,7 +5784,7 @@
     e.eliteHalo = { mesh: halo, geo: haloGeo, mat: haloMat };
 
     triggerBanner(`${e.eliteName} 现身！`, 1.25);
-    showErpComm('美真 · 魔灵石侦测', `${e.eliteName}现身！压至虚弱后须以 Q 封印技或 R 必杀终结，直充 +1 颗光影晶能！`, 4.6);
+    showToast('压至虚弱后按 Q 封印或 R 必杀终结 · +1 光影晶能', 2.6);
     sfx.bossSpawn();
     return e;
   }
@@ -5726,7 +5892,7 @@
     $('boss-hud').hidden = false;
     $('boss-hud').classList.remove('is-weakened', 'is-staggered', 'is-warn-gold', 'is-warn-red');
     $('boss-state-tag').textContent = bs.introTip || '首领降临 · 区分红光闪避与金光 Q 破招！';
-    triggerBanner(isMidBoss ? `先锋首领 · ${bs.name}！` : bs.banner, 1.45);
+    triggerBanner(isMidBoss ? `先锋首领 · ${bs.name}！` : bs.banner, 1.45, 3);
     spawnRingVfx(boss.x, boss.z, 6.5, bs.glowColor || '#ff2e63', 0.65);
     state.shake = 0.55;
     syncBgmState();
@@ -5747,6 +5913,7 @@
   }
 
   function spawnEnemyBolt(x, z, dirX, dirZ, speed = 7.6) {
+    if (projectiles.length >= MAX_ENEMY_PROJECTILES) return;
     const group = new T.Group();
     group.add(new T.Mesh(orbGeo, orbMat));
     group.add(new T.Mesh(orbCoreGeo, orbCoreMat));
@@ -5786,6 +5953,10 @@
 
   function spawnEnemyHazard(x, z, radius = 2.6, duration = 4.6, color = '#84cc16') {
     // 界王兽专属：蛇口毒液残留腐蚀地带（逼迫玩家走位换区！）
+    if (enemyHazards.length >= MAX_HAZARDS) {
+      const old = enemyHazards.shift();
+      scene.remove(old.mesh); old.geo.dispose(); old.mat.dispose();
+    }
     const hx = clamp(x, -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5);
     const hz = clamp(z, -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5);
     const geo = new T.PlaneGeometry(radius * 2.1, radius * 2.1);
@@ -6286,7 +6457,6 @@
     state.comboHits++;
     state.comboTimer = 3.2;
     if (state.comboHits > state.maxCombo) state.maxCombo = state.comboHits;
-    if (fieldEvents && !fromChain) fieldEvents.onEnemyHit();
     const dx = e.x - state.player.x;
     const dz = e.z - state.player.z;
     const len = Math.hypot(dx, dz) || 1;
@@ -6357,7 +6527,6 @@
       if (state.runMode === 'trial' && state.trialStage === 2) {
         state.trialStageProgress++;
       }
-      if (fieldEvents) fieldEvents.onEnemyKilled(e);
       const ex = e.x, ez = e.z, ekind = e.kind;
       if (b.wxFirePyre && (wasBurning || e.burnTimer > 0)) {
         const pyreRad = 3.0 * stats.area;
@@ -6484,7 +6653,7 @@
     syncStoneDisplays();
     spawnRingVfx(bx, bz, 7.5, '#6ef5eb', 0.7);
     spawnSparks(bx, bz, '#ffe570', 22);
-    triggerBanner(`${bName} · 魔 灵 石 封 印 ！`, 1.35);
+    triggerBanner(`${bName} · 魔 灵 石 封 印 ！`, 1.35, 3);
 
     // Clear leftover turrets/projectiles cleanly on boss seal
     for (let i = rifts.length - 1; i >= 0; i--) {
@@ -6504,14 +6673,12 @@
         if (elId === 'emperor') {
           Base.grantEmperorUnlock(save);
           state.trialRewardNote = '【帝皇侠终极试炼】通关！帝皇侠已永久常驻解锁，可在选人界面直接出战！';
-          showErpComm('神山老人 · 五行终极印证', state.trialRewardNote, 5.8, true);
         } else {
           const res = Base.grantBloodline(save, elId);
           const bl = res.bloodline;
           state.trialRewardNote = bl
             ? `已觉醒【${bl.name}】资格！前往【${bl.arenaName}】实战触发「光影石争夺事件」夺回【${bl.stoneName}】，即可正式解锁【${bl.armorName}】！`
             : '血脉试炼通关！';
-          showErpComm('神山老人 · 血脉觉醒', state.trialRewardNote, 5.8, true);
         }
         renderHeroStrip();
         syncLobbyStartCta();
@@ -6527,7 +6694,6 @@
       Base.writeSave(save);
       syncStoneDisplays();
       state.trialRewardNote = `${firstClear ? '首次' : '重复'}通过【${tr.name}】！奖励 +${gainStones} 颗魔灵石${firstClear && tr.unlockNote ? `（${tr.unlockNote}）` : ''}！`;
-      showErpComm('神山老人 · 印证圆满', state.trialRewardNote, 5.5, true);
       schedulePendingVictory(0.9, seq);
       return;
     }
@@ -6538,7 +6704,7 @@
       addSolar(40);
       syncBgmState();
       grantWheelCharge(1, `封印先锋「${bName}」`);
-      showErpComm('美真 · ERP卫星', `先锋首领「${bName}」已封印！+${stoneReward} 魔灵石与 +1 光影晶能，准备迎接关底决战！`, 4.8);
+      showToast(`先锋首领「${bName}」已封印 · +${stoneReward} 魔灵石 · +1 光影晶能`, 2.6);
       return;
     }
 
@@ -6553,7 +6719,7 @@
         syncBgmState();
         const nextName = bossSpec(rushOrder[state.bossRushIdx]).name;
         grantWheelCharge(2, `封印「${bName}」`);
-        showErpComm('美真 · 车轮战播报', `已封印「${bName}」！+2 颗光影晶能，2.5 秒后下一位强敌「${nextName}」降临！`, 4.8);
+        showToast(`已封印「${bName}」· 2.5 秒后迎战「${nextName}」`, 2.4);
         scheduleEvent(2.5, () => {
           if (state.runSeq === seq && state.mode === 'playing') spawnBoss(rushOrder[state.bossRushIdx], false);
         });
@@ -6576,7 +6742,7 @@
       addSolar(45);
       syncBgmState();
       grantWheelCharge(1, `无尽封印「${bName}」`);
-      showErpComm('美真 · 无尽影潮', `已封印「${bName}」+${stoneReward} 魔灵石与 +1 晶能！75 秒后下一位强敌降临！`, 4.6);
+      showToast(`已封印「${bName}」· +${stoneReward} 魔灵石 · +1 晶能`, 2.6);
     } else {
       schedulePendingVictory(0.85, seq);
     }
@@ -7831,14 +7997,14 @@
       p.invuln = 1.9;
       p.poseTimer = 1.5;
       spawnRingVfx(p.x, p.z, 5.2, '#ffd94a', 0.42);
-      triggerBanner(state.bossSealMode ? `${cfg.ultName} · 终 极 封 印 ！` : cfg.ultName, 1.45);
+      triggerBanner(state.bossSealMode ? `${cfg.ultName} · 终 极 封 印 ！` : cfg.ultName, 1.45, 1);
       sfx.ultCharge();
       return;
     }
     spawnSealFloorVfx(p.x, p.z, 10.8);
     spawnSealCardVfx(p.x, p.z, p.facingSign);
     spawnRingVfx(p.x, p.z, 3.8, cfg.glowColor, 0.48);
-    triggerBanner(state.bossSealMode ? `${cfg.ultName} · 封 印 ！` : cfg.ultName, 0.95);
+    triggerBanner(state.bossSealMode ? `${cfg.ultName} · 封 印 ！` : cfg.ultName, 0.95, 1);
     sfx.ultCharge();
   }
 
@@ -8092,7 +8258,6 @@
     $('upgrade-overlay').hidden = true;
     state.activeUpgrade = null;
     state.pendingUpgrades = [];
-    if ($('erp-comm-bar')) $('erp-comm-bar').hidden = true;
     if ($('erp-mission-bar')) $('erp-mission-bar').hidden = true;
     hideWorldHudPools();
     syncBgmState();
@@ -8311,10 +8476,6 @@
         $('zen-overlay').hidden = state.zenTimer <= 0 && state.zenSlowTimer <= 0;
       }
     }
-    if (state.erpCommTimer > 0) {
-      state.erpCommTimer = Math.max(0, state.erpCommTimer - rawDt);
-      if (state.erpCommTimer <= 0 && $('erp-comm-bar')) $('erp-comm-bar').hidden = true;
-    }
     // Solar Overclock smooth decay (never punishes/de-transforms!)
     if (state.emperorActive) {
       state.solar = 100;
@@ -8375,15 +8536,15 @@
     }
 
     // 帧同步延时事件队列（多段必杀、地虎三层地裂波、雪獒锁敌落雷、帝皇五圣必杀等）
-    const dueEvents = [];
+    dueEventsScratch.length = 0;
     for (let i = delayedEvents.length - 1; i >= 0; i--) {
       delayedEvents[i].timer -= delayedEvents[i].realTime ? rawDt : dt;
       if (delayedEvents[i].timer <= 0) {
-        dueEvents.push(delayedEvents[i].fn);
+        dueEventsScratch.push(delayedEvents[i].fn);
         delayedEvents.splice(i, 1);
       }
     }
-    for (const fn of dueEvents) {
+    for (const fn of dueEventsScratch) {
       if (state.mode === 'playing') fn();
     }
 
@@ -8803,14 +8964,10 @@
       }
     }
 
-    // Pack B: ERP Tactical Side Missions, 神山老人试炼碑 & Arena Destructible Props!
+    // Pack B: 神山老人试炼碑 & Arena Destructible Props!
     if (fieldEvents) fieldEvents.update(dt);
 
     // Timed Events, Chests, Rifts, Elites & Horde Wave Director (skipped in Boss Rush pure duel mode!)
-    if (state.radarJamTimer > 0) {
-      state.radarJamTimer = Math.max(0, state.radarJamTimer - rawDt);
-      if (state.radarJamTimer <= 0 && $('radar-jam-mask')) $('radar-jam-mask').hidden = true;
-    }
     if (state.eclipseTimer > 0) {
       state.eclipseTimer = Math.max(0, state.eclipseTimer - dt);
     }
@@ -9248,12 +9405,12 @@
           state.zenTimer = 4.2;
           $('zen-overlay').hidden = false;
           syncBgmState();
-          triggerBanner('禅 定 印 · 时 间 静 止', 1.15);
+          triggerBanner('禅 定 印 · 时 间 静 止', 1.15, 1);
           spawnRingVfx(p.x, p.z, 14, '#72e6ff', 0.6);
           sfx.evolution();
         } else {
           state.vacuumTimer = 3.2;
-          triggerBanner('光 影 磁 吸 · 全 图 晶 石', 1.0);
+          triggerBanner('光 影 磁 吸 · 全 图 晶 石', 1.0, 1);
           spawnRingVfx(p.x, p.z, 12, '#6df5eb', 0.52);
           sfx.levelUp();
         }
@@ -9586,7 +9743,7 @@
       e.phase2 = true;
       e.phase2ShieldMax = Math.round(e.maxHp * 0.16);
       e.phase2ShieldHp = e.phase2ShieldMax;
-      triggerBanner(`${bs.name} · 二阶段转场护盾！`, 1.45);
+      triggerBanner(`${bs.name} · 二阶段转场护盾！`, 1.45, 3);
       $('boss-state-tag').textContent = `${bs.name}开启 50% 转场护盾！Q/重击加速破盾`;
       spawnRingVfx(e.x, e.z, 8.6, '#38bdf8', 0.65);
       spawnRingVfx(e.x, e.z, 6.2, bs.glowColor || '#ff2e63', 0.55);
@@ -10308,6 +10465,49 @@
   let minimapAcc = 1;
   let visFrameIdx = 0;
 
+  // 世界血条 / 屏外指针改为模块级函数（避免 updateVisuals 每帧新建闭包）
+  const hpBarView = { idx: 0, vw: 0, vh: 0 };
+  function drawWorldHpBar(wx, wy, wz, ratio, cls, tagText) {
+    if (hpBarView.idx >= 12) return;
+    projVec.set(wx, wy, wz).project(camera);
+    if (projVec.z > 1 || Math.abs(projVec.x) > 1.04 || Math.abs(projVec.y) > 1.04) return;
+    const sx = (projVec.x * 0.5 + 0.5) * hpBarView.vw;
+    const sy = (-projVec.y * 0.5 + 0.5) * hpBarView.vh;
+    const node = ensureHpBarNode(hpBarView.idx++);
+    node.el.hidden = false;
+    node.el.className = 'world-hpbar ' + cls;
+    node.el.style.left = `${sx}px`;
+    node.el.style.top = `${sy}px`;
+    node.fill.style.width = `${clamp(ratio, 0, 1) * 100}%`;
+    node.tag.textContent = tagText || '';
+    node.tag.hidden = !tagText;
+  }
+
+  const ptrView = { idx: 0, vw: 0, vh: 0, cx: 0, cy: 0, halfW: 0, halfH: 0, padX: 0, padTop: 0, padBot: 0, px: 0, pz: 0 };
+  function drawOffscreenPointer(wx, wz, label, cls) {
+    if (ptrView.idx >= 8) return;
+    projVec.set(wx, 1.1, wz).project(camera);
+    const behind = projVec.z > 1;
+    const nx = behind ? -projVec.x : projVec.x;
+    const ny = behind ? -projVec.y : projVec.y;
+    if (!behind && Math.abs(nx) <= 0.94 && Math.abs(ny) <= 0.92) return; // already visible on screen
+    const dx = nx * (ptrView.vw * 0.5);
+    const dy = -ny * (ptrView.vh * 0.5);
+    const scale = Math.max(Math.abs(dx) / ptrView.halfW, Math.abs(dy) / ptrView.halfH, 0.001);
+    const ex = clamp(ptrView.cx + dx / scale, ptrView.padX, ptrView.vw - ptrView.padX);
+    const ey = clamp(ptrView.cy + dy / scale, ptrView.padTop, ptrView.vh - ptrView.padBot);
+    const angDeg = Math.atan2(dy, dx) * (180 / Math.PI);
+    const distM = Math.round(Math.hypot(wx - ptrView.px, wz - ptrView.pz));
+    const node = ensureOffscreenNode(ptrView.idx++);
+    node.el.hidden = false;
+    node.el.className = 'edge-pointer ' + cls;
+    node.el.style.left = `${ex}px`;
+    node.el.style.top = `${ey}px`;
+    node.arrow.style.transform = `rotate(${angDeg.toFixed(1)}deg)`;
+    node.badge.textContent = label;
+    node.dist.textContent = `${distM}m`;
+  }
+
   function updateVisuals(dt, nowSec) {
     const emberPos = arena.embers.geometry.attributes.position;
     for (let i = 0; i < emberPos.count; i++) {
@@ -10941,7 +11141,13 @@
         }
       }
       if (v.life <= 0) {
-        scene.remove(v.mesh); v.geos.forEach(g => g.dispose()); v.mats.forEach(m => m.dispose());
+        scene.remove(v.mesh);
+        if (v.poolKey) {
+          releasePooledFx(v);
+        } else {
+          v.geos.forEach(g => g.dispose());
+          v.mats.forEach(m => m.dispose());
+        }
         vfxList.splice(i, 1);
       }
     }
@@ -10952,8 +11158,12 @@
       a.mat.opacity = Math.max(0, (a.life / a.maxLife) * 0.56);
       if (a.life <= 0) {
         scene.remove(a.mesh);
-        if (a.geo && a.geo !== sharedAfterimageGeo) a.geo.dispose();
-        a.mat.dispose();
+        if (a.poolKey) {
+          releasePooledFx(a);
+        } else {
+          if (a.geo && a.geo !== sharedAfterimageGeo) a.geo.dispose();
+          a.mat.dispose();
+        }
         afterimages.splice(i, 1);
       }
     }
@@ -11028,103 +11238,72 @@
     // World-Space Compact HP Bars & Off-Screen Edge Tactical Pointers (隔帧更新，减少每帧 DOM 写入)
     if ((visFrameIdx++ & 1) === 0) {
     if (state.mode === 'playing' || state.mode === 'paused') {
-      let barIdx = 0;
-      const showHpBar = (wx, wy, wz, ratio, cls, tagText) => {
-        if (barIdx >= 12) return;
-        projVec.set(wx, wy, wz).project(camera);
-        if (projVec.z > 1 || Math.abs(projVec.x) > 1.04 || Math.abs(projVec.y) > 1.04) return;
-        const sx = (projVec.x * 0.5 + 0.5) * vw;
-        const sy = (-projVec.y * 0.5 + 0.5) * vh;
-        const node = ensureHpBarNode(barIdx++);
-        node.el.hidden = false;
-        node.el.className = 'world-hpbar ' + cls;
-        node.el.style.left = `${sx}px`;
-        node.el.style.top = `${sy}px`;
-        node.fill.style.width = `${clamp(ratio, 0, 1) * 100}%`;
-        node.tag.textContent = tagText || '';
-        node.tag.hidden = !tagText;
-      };
+      hpBarView.idx = 0;
+      hpBarView.vw = vw;
+      hpBarView.vh = vh;
 
       for (const e of enemies) {
         if (e.hp <= 0 || e.isBoss) continue;
         if (e.isElite) {
-          showHpBar(e.x, e.rig.baseHeight * 1.48, e.z, e.hp / e.maxHp, e.weakened ? 'is-weakened' : 'is-elite', e.weakened ? '虚弱 · 靠近封印' : (e.eliteName || '精英异能兽'));
+          drawWorldHpBar(e.x, e.rig.baseHeight * 1.48, e.z, e.hp / e.maxHp, e.weakened ? 'is-weakened' : 'is-elite', e.weakened ? '虚弱 · 靠近封印' : (e.eliteName || '精英异能兽'));
         } else if (e.kind === 'shielder' && (e.shieldHp > 0 || e.hp < e.maxHp)) {
-          showHpBar(e.x, e.rig.baseHeight * 1.18, e.z, e.hp / e.maxHp, 'is-brute', e.shieldHp > 0 ? '岩盾' : '');
+          drawWorldHpBar(e.x, e.rig.baseHeight * 1.18, e.z, e.hp / e.maxHp, 'is-brute', e.shieldHp > 0 ? '岩盾' : '');
         } else if (e.kind === 'brute' && e.hp < e.maxHp) {
-          showHpBar(e.x, e.rig.baseHeight * 1.15, e.z, e.hp / e.maxHp, 'is-brute', '');
+          drawWorldHpBar(e.x, e.rig.baseHeight * 1.15, e.z, e.hp / e.maxHp, 'is-brute', '');
         }
       }
       for (const r of rifts) {
         if (r.hp <= 0) continue;
-        showHpBar(r.x, r.isTurret ? 2.55 : 3.05, r.z, r.hp / r.maxHp, 'is-rift', r.isTurret ? '暗影炮塔' : '影界裂隙');
+        drawWorldHpBar(r.x, r.isTurret ? 2.55 : 3.05, r.z, r.hp / r.maxHp, 'is-rift', r.isTurret ? '暗影炮塔' : '影界裂隙');
       }
       if (fieldEvents) {
         for (const hb of fieldEvents.getHpBars()) {
-          showHpBar(hb.x, hb.y, hb.z, hb.ratio, hb.cls, hb.tag);
+          drawWorldHpBar(hb.x, hb.y, hb.z, hb.ratio, hb.cls, hb.tag);
         }
       }
-      for (let i = barIdx; i < hpBarPool.length; i++) hpBarPool[i].el.hidden = true;
+      for (let i = hpBarView.idx; i < hpBarPool.length; i++) hpBarPool[i].el.hidden = true;
 
       // Off-Screen Edge Tactical Pointers (Boss > Elite > Rift > Chest > Field Powerup)
-      let ptrIdx = 0;
+      ptrView.idx = 0;
+      ptrView.vw = vw;
+      ptrView.vh = vh;
       const padX = Math.min(54, vw * 0.08);
       const padTop = Math.min(82, vh * 0.14);
       const padBot = Math.min(86, vh * 0.15);
-      const cx = vw * 0.5, cy = vh * 0.5;
-      const halfW = Math.max(40, vw * 0.5 - padX);
-      const halfH = Math.max(40, vh * 0.5 - Math.max(padTop, padBot));
-
-      const tryPointer = (wx, wz, label, cls) => {
-        if (ptrIdx >= 8) return;
-        projVec.set(wx, 1.1, wz).project(camera);
-        const behind = projVec.z > 1;
-        let nx = behind ? -projVec.x : projVec.x;
-        let ny = behind ? -projVec.y : projVec.y;
-        if (!behind && Math.abs(nx) <= 0.94 && Math.abs(ny) <= 0.92) return; // already visible on screen
-
-        const dx = nx * (vw * 0.5);
-        const dy = -ny * (vh * 0.5);
-        const scale = Math.max(Math.abs(dx) / halfW, Math.abs(dy) / halfH, 0.001);
-        const ex = clamp(cx + dx / scale, padX, vw - padX);
-        const ey = clamp(cy + dy / scale, padTop, vh - padBot);
-        const angDeg = Math.atan2(dy, dx) * (180 / Math.PI);
-        const distM = Math.round(Math.hypot(wx - p.x, wz - p.z));
-
-        const node = ensureOffscreenNode(ptrIdx++);
-        node.el.hidden = false;
-        node.el.className = 'edge-pointer ' + cls;
-        node.el.style.left = `${ex}px`;
-        node.el.style.top = `${ey}px`;
-        node.arrow.style.transform = `rotate(${angDeg.toFixed(1)}deg)`;
-        node.badge.textContent = label;
-        node.dist.textContent = `${distM}m`;
-      };
+      ptrView.cx = vw * 0.5;
+      ptrView.cy = vh * 0.5;
+      ptrView.padX = padX;
+      ptrView.padTop = padTop;
+      ptrView.padBot = padBot;
+      ptrView.halfW = Math.max(40, vw * 0.5 - padX);
+      ptrView.halfH = Math.max(40, vh * 0.5 - Math.max(padTop, padBot));
+      ptrView.px = p.x;
+      ptrView.pz = p.z;
 
       if (state.bossRef && state.bossRef.hp > 0) {
         const bTag = state.bossRef.weakened ? '封!' : (state.bossRef.kind === 'jiewang' ? '界王' : state.bossRef.kind === 'dark_yanlong' ? '暗龙' : (state.bossRef.kind.indexOf('trial_') === 0 ? bossSpec(state.bossRef.kind).name.slice(0, 2) : '魔兽'));
-        tryPointer(state.bossRef.x, state.bossRef.z, bTag, state.bossRef.weakened ? 'ep-gold' : 'ep-boss');
+        drawOffscreenPointer(state.bossRef.x, state.bossRef.z, bTag, state.bossRef.weakened ? 'ep-gold' : 'ep-boss');
       }
       for (const e of enemies) {
         if (e.hp > 0 && e.isElite) {
-          tryPointer(e.x, e.z, e.weakened ? '封!' : '精英', e.weakened ? 'ep-gold' : 'ep-elite');
+          drawOffscreenPointer(e.x, e.z, e.weakened ? '封!' : '精英', e.weakened ? 'ep-gold' : 'ep-elite');
         }
       }
       for (const r of rifts) {
-        if (r.hp > 0) tryPointer(r.x, r.z, r.isTurret ? '炮塔' : '裂隙', 'ep-rift');
+        if (r.hp > 0) drawOffscreenPointer(r.x, r.z, r.isTurret ? '炮塔' : '裂隙', 'ep-rift');
       }
       for (const ch of chests) {
-        tryPointer(ch.x, ch.z, '宝箱', 'ep-chest');
+        drawOffscreenPointer(ch.x, ch.z, '宝箱', 'ep-chest');
       }
       for (const fi of fieldItems) {
-        tryPointer(fi.x, fi.z, fi.kind === 'zen' ? '禅定' : '磁吸', 'ep-item');
+        drawOffscreenPointer(fi.x, fi.z, fi.kind === 'zen' ? '禅定' : '磁吸', 'ep-item');
       }
       if (fieldEvents) {
         for (const mk of fieldEvents.getEdgeMarkers()) {
-          tryPointer(mk.x, mk.z, mk.label, mk.cls);
+          drawOffscreenPointer(mk.x, mk.z, mk.label, mk.cls);
         }
       }
-      for (let i = ptrIdx; i < offscreenPool.length; i++) offscreenPool[i].el.hidden = true;
+      for (let i = ptrView.idx; i < offscreenPool.length; i++) offscreenPool[i].el.hidden = true;
     } else {
       for (const bar of hpBarPool) bar.el.hidden = true;
       for (const ptr of offscreenPool) ptr.el.hidden = true;
@@ -11142,10 +11321,7 @@
       if (f.life <= 0) { releaseFloaterEl(f.el); floaters.splice(i, 1); }
     }
 
-    if (toastTimer > 0) {
-      toastTimer -= dt;
-      if (toastTimer <= 0) $('toast-banner').classList.add('is-hidden');
-    }
+    updateToastQueue(dt);
   }
 
   function syncHud() {
@@ -11187,8 +11363,6 @@
           : `${bName}决战 · 杀 ${state.kills}`;
     } else if (state.runMode === 'bossrush') {
       $('clock-meta').textContent = `Boss 车轮战 · 按 1/2/3 配装`;
-    } else if (state.radarJamTimer > 0) {
-      $('clock-meta').textContent = `ERP 卫星干扰 ${Math.ceil(state.radarJamTimer)}s · 杀 ${state.kills}`;
     } else if (state.eclipseTimer > 0) {
       $('clock-meta').textContent = `暗影日蚀 ${Math.ceil(state.eclipseTimer)}s · 经验+35% · 杀 ${state.kills}`;
     } else {
@@ -11390,7 +11564,7 @@
     const lockInfo = Base.getHeroUnlockState ? Base.getHeroUnlockState(save, state.heroId) : { unlocked: true };
     if (!lockInfo.unlocked) {
       showToast(lockInfo.reason || '该铠甲尚未解锁，请先完成血脉试炼与光影石争夺！', 3.0);
-      openBaseModal('talents');
+      openBaseModal('add');
       return;
     }
     const targetArena = save.selectedArena || 'plaza';
@@ -11409,7 +11583,7 @@
     const lockInfo = Base.getHeroUnlockState ? Base.getHeroUnlockState(save, state.heroId) : { unlocked: true };
     if (!lockInfo.unlocked) {
       showToast(lockInfo.reason || '该铠甲尚未解锁，请先完成血脉试炼与光影石争夺！', 3.0);
-      openBaseModal('talents');
+      openBaseModal('add');
       return;
     }
     const mapOv = $('map-select-overlay');
@@ -11441,14 +11615,14 @@
       sfx.crystal(5);
     });
   }
-  if ($('btn-start-skills')) $('btn-start-skills').addEventListener('click', () => { ensureAudio(); openBaseModal('talents'); });
+  if ($('btn-start-skills')) $('btn-start-skills').addEventListener('click', () => { ensureAudio(); openBaseModal('add'); });
   $('btn-start-base').addEventListener('click', () => { ensureAudio(); openBaseModal('bestiary'); });
   $('btn-start-studio').addEventListener('click', () => { ensureAudio(); enterStudio(); });
   $('btn-replay').addEventListener('click', () => { ensureAudio(); resetRun('playing'); });
   if ($('btn-result-menu')) $('btn-result-menu').addEventListener('click', () => { ensureAudio(); resetRun('menu'); });
-  $('btn-result-base').addEventListener('click', () => { ensureAudio(); openBaseModal('talents'); });
+  $('btn-result-base').addEventListener('click', () => { ensureAudio(); openBaseModal('add'); });
   $('btn-result-studio').addEventListener('click', () => { ensureAudio(); enterStudio(); });
-  $('btn-base').addEventListener('click', () => { ensureAudio(); if (state.mode === 'base') closeBaseModal(); else openBaseModal('talents'); });
+  $('btn-base').addEventListener('click', () => { ensureAudio(); if (state.mode === 'base') closeBaseModal(); else openBaseModal('add'); });
   $('btn-base-close').addEventListener('click', closeBaseModal);
   document.querySelectorAll('[data-base-tab]').forEach(btn => {
     btn.addEventListener('click', () => setBaseTab(btn.dataset.baseTab));
@@ -11783,12 +11957,13 @@
     // 刷新缓存的舞台尺寸（软横屏下舞台尺寸与窗口不同，供 HUD 投影/血条定位使用）
     stageSizeCache.w = (stageRoot && stageRoot.clientWidth) || w;
     stageSizeCache.h = (stageRoot && stageRoot.clientHeight) || h;
+    if (state.mode === 'upgrade') scheduleUpgradeCardFit();
   }
 
   window.addEventListener('resize', handleResize);
   handleResize();
 
-  // ---- Initialize Pack B: ERP Tactical Missions & Arena Destructible Props (0-Popup!) ----
+  // ---- Initialize Pack B: 神山试炼碑 & Arena Destructible Props (0-Popup!) ----
   if (window.ArmorFieldEvents) {
     fieldEvents = window.ArmorFieldEvents.createFieldEvents({
       scene, World,
@@ -11801,7 +11976,6 @@
       triggerChainLightning, damageEnemy, spawnEnemy, spawnSwarmCluster,
       spawnShadowRift, addEnergy, showToast, triggerBanner,
       grantWheelCharge,
-      showErpComm,
       grantStone(n = 1) {
         state.sealedStones += n;
         state.runStonesBanked = (state.runStonesBanked || 0) + n;
@@ -11837,6 +12011,41 @@
   }
   syncHud();
 
+  // ---- 可选迷你性能浮层：仅 URL 带 ?perf=1 时显示（默认完全隐藏，方便手机端实测反馈卡顿） ----
+  let perfOverlay = null;
+  let perfState = null;
+  function initPerfOverlay() {
+    let on = false;
+    try { on = new URLSearchParams(window.location.search).get('perf') === '1'; } catch { on = false; }
+    if (!on) return;
+    perfOverlay = document.createElement('div');
+    perfOverlay.id = 'perf-overlay';
+    perfOverlay.style.cssText = 'position:fixed;top:max(6px,env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left));z-index:99999;pointer-events:none;padding:4px 8px;border-radius:6px;background:rgba(4,8,16,0.82);border:1px solid rgba(120,200,255,0.35);color:#c9f3ff;font:700 11px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre;letter-spacing:0;text-align:left;';
+    perfOverlay.textContent = 'perf…';
+    document.body.appendChild(perfOverlay);
+    perfState = { frames: 0, accum: 0, worst: 0, last: performance.now() };
+  }
+  function updatePerfOverlay(ts) {
+    if (!perfOverlay) return;
+    const st = perfState;
+    const d = ts - st.last;
+    st.last = ts;
+    if (d > 250) return; // 切后台/暂停回来不统计异常长帧
+    st.frames++;
+    st.accum += d;
+    if (d > st.worst) st.worst = d;
+    if (st.accum < 500) return;
+    const fps = Math.round((st.frames * 1000) / st.accum);
+    const avg = (st.accum / st.frames).toFixed(1);
+    const worst = st.worst.toFixed(0);
+    st.frames = 0; st.accum = 0; st.worst = 0;
+    const heap = performance.memory && performance.memory.usedJSHeapSize
+      ? ` · 堆 ${Math.round(performance.memory.usedJSHeapSize / 1048576)}MB` : '';
+    const info = renderer.info && renderer.info.render ? renderer.info.render : null;
+    perfOverlay.textContent = `FPS ${fps} · 帧 ${avg}ms (最慢 ${worst}ms)\n敌 ${enemies.length} · 敌方弹 ${projectiles.length} · 地面区 ${enemyHazards.length + burnZones.length}\nVFX ${vfxList.length} · 飘字 ${floaters.length} · 裂隙 ${rifts.length}${heap}\n绘制 ${info ? info.calls : 0} · 三角 ${info ? info.triangles : 0}`;
+  }
+  initPerfOverlay();
+
   let lastTs = performance.now();
   let hudSyncAccumulator = 0;
   function tick(ts) {
@@ -11847,6 +12056,7 @@
     }
     const dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
+    updatePerfOverlay(ts);
     if (state.mode === 'playing') {
       updateCombat(dt);
       // HUD text and class writes are relatively expensive on mobile. Keep
@@ -11860,6 +12070,7 @@
       hudSyncAccumulator = 0;
     }
     updateVisuals(dt, ts / 1000);
+    frameStamp++;
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);

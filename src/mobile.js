@@ -60,6 +60,10 @@
   }
 
   function showMiniToast(msg) {
+    if (typeof window.ArmorToast === 'function') {
+      window.ArmorToast(msg, 2.6);
+      return;
+    }
     const el = $('toast-banner');
     if (!el) return;
     el.textContent = msg;
@@ -71,6 +75,17 @@
   function isFullscreenNow() {
     return !!(document.fullscreenElement || document.webkitFullscreenElement);
   }
+
+  function isStandalonePwa() {
+    if (navigator.standalone) return true;
+    return !!(window.matchMedia && (
+      window.matchMedia('(display-mode: standalone)').matches
+      || window.matchMedia('(display-mode: fullscreen)').matches
+    ));
+  }
+
+  const FS_ICON_EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>';
+  const FS_ICON_EXIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/></svg>';
 
   function canNativeFullscreen() {
     const el = document.documentElement;
@@ -92,7 +107,11 @@
       // Blocked or unsupported (e.g. iOS Safari)
     }
     if (showFallbackHint) {
-      showMiniToast('当前浏览器不支持网页全屏，点分享→「添加到主屏幕」可享真正全屏');
+      if (isStandalonePwa()) {
+        showMiniToast('已以全屏应用方式运行（添加到主屏幕）');
+      } else {
+        showMiniToast('当前浏览器不支持网页全屏，点分享→「添加到主屏幕」可享真正全屏');
+      }
     }
     return false;
   }
@@ -124,8 +143,12 @@
     if (!fsBtn) return;
     fsBtn.hidden = !touchUiEnabled;
     const fs = isFullscreenNow();
-    fsBtn.textContent = fs ? '退全屏' : '全屏';
+    fsBtn.innerHTML = fs ? FS_ICON_EXIT : FS_ICON_EXPAND;
+    const label = fs ? '退出全屏' : '进入全屏';
+    fsBtn.setAttribute('aria-label', label);
+    fsBtn.title = label;
     fsBtn.classList.toggle('is-active', fs);
+    fsBtn.dataset.fullscreen = fs ? 'on' : 'off';
   }
 
   function applyForceLandscapeLayout() {

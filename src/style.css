@@ -1431,38 +1431,6 @@ body.force-landscape .key-grid {
   display: none;
 }
 
-/* ERP Satellite Jamming Glitch Mask over Minimap (Chapter 2 Harbor Event) */
-.radar-jam-mask {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  color: #f5d0fe;
-  text-shadow: 0 0 10px #c026d3;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(24, 8, 42, 0.88) 0px,
-    rgba(24, 8, 42, 0.88) 3px,
-    rgba(168, 85, 247, 0.34) 3px,
-    rgba(168, 85, 247, 0.34) 6px
-  );
-  animation: radarJamPulse 0.35s steps(2) infinite;
-  pointer-events: none;
-}
-
-.radar-jam-mask[hidden] {
-  display: none;
-}
-
-@keyframes radarJamPulse {
-  0% { opacity: 0.92; }
-  50% { opacity: 0.68; }
-  100% { opacity: 0.92; }
-}
-
 .base-records-bar {
   margin-top: 10px;
   display: flex;

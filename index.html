@@ -9,7 +9,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="铠甲勇士">
   <title>铠甲勇士 · 影界突围 | 3D 乾坤转轮动作肉鸽</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23d9262e'/%3E%3Cpolygon points='5,10 16,14 27,10 23,20 16,24 9,20' fill='%231e80ff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/qiankun.css">
@@ -73,11 +76,6 @@
           <strong id="clock-time">00:00</strong>
           <span id="clock-meta">波次 1 · 150s 黑魔兽 · 杀 0</span>
         </div>
-        <!-- ERP Top Short Comm Strip (美真 / 神山老人 剧情短通讯，不挡操作) -->
-        <div id="erp-comm-bar" class="erp-comm-bar" hidden aria-live="polite">
-          <span id="erp-comm-speaker" class="erp-comm-speaker">美真 · ERP</span>
-          <span id="erp-comm-text" class="erp-comm-text"></span>
-        </div>
         <!-- Boss HP + Phase 2 Shield + Stagger Bar (visible when Boss descends) -->
         <div id="boss-hud" class="boss-hud" hidden>
           <div class="boss-row"><strong id="boss-name">黑魔兽 · 终极异能兽</strong><span id="boss-state-tag">降临战场</span></div>
@@ -93,6 +91,10 @@
       </div>
 
       <div class="top-actions" id="top-actions">
+        <!-- 全屏常驻圆钮：位于 ☰ 左侧，退出全屏后可随时再点恢复 -->
+        <button id="btn-fullscreen-toggle" class="hud-btn btn-fullscreen-trigger" type="button" aria-label="进入全屏" title="进入全屏" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>
+        </button>
         <button id="btn-hud-menu" class="hud-menu-trigger" type="button" aria-label="打开战斗菜单" aria-expanded="false" title="菜单 (Esc)">☰</button>
         <div id="hud-menu-pop" class="hud-menu-pop" hidden role="menu">
           <button id="btn-hud-menu-pause" type="button" role="menuitem">暂停战斗</button>
@@ -102,7 +104,6 @@
         </div>
         <!-- 兼容旧脚本绑定的隐藏代理按钮 -->
         <button id="btn-pause-quick" class="hud-btn touch-quick-btn" type="button" hidden>暂停</button>
-        <button id="btn-fullscreen-toggle" class="hud-btn touch-quick-btn" type="button" hidden>全屏</button>
         <button id="btn-landscape-toggle" class="hud-btn touch-quick-btn" type="button" hidden>横屏</button>
         <button id="btn-mobile-menu" class="hud-btn touch-quick-btn" type="button" hidden>菜单</button>
         <div id="top-actions-group" class="top-actions-group">
@@ -137,13 +138,13 @@
       <div><span id="combo-count">24 HIT</span><small id="combo-bonus">充能 +10%</small></div>
     </aside>
 
-    <!-- ERP Tactical Side Mission Tracker (美真紧急通讯指令 / 神山试炼进度) -->
+    <!-- Objective Tracker (神山三境 / 血脉试炼 / 光影石争夺进度) -->
     <aside id="erp-mission-bar" class="erp-mission-bar" hidden aria-live="polite">
       <div class="erp-m-top">
-        <strong id="erp-m-title">ERP 指令 · 坚守光影信标</strong>
+        <strong id="erp-m-title">试炼目标</strong>
         <span id="erp-m-timer">25s</span>
       </div>
-      <div id="erp-m-desc" class="erp-m-desc">进入青色光圈坚守 10 秒 · 奖：满能量 + 额外修炼</div>
+      <div id="erp-m-desc" class="erp-m-desc">完成当前试炼目标</div>
       <div class="erp-m-bar">
         <div class="erp-m-track"><div id="erp-m-fill" class="erp-m-fill"></div></div>
         <small id="erp-m-prog">0 / 10</small>
@@ -202,7 +203,6 @@
     <div id="minimap-wrap" class="minimap-wrap" aria-hidden="true">
       <canvas id="minimap-canvas" width="124" height="124"></canvas>
       <span>战场雷达</span>
-      <div id="radar-jam-mask" class="radar-jam-mask" hidden>ERP 干扰</div>
     </div>
 
     <!-- Start Lobby (Step 1：选择出战铠甲 → 下一步进入全屏战场选择) -->
@@ -603,7 +603,7 @@
         <div class="base-head">
           <div>
             <h2 id="base-title">光影基地</h2>
-            <p class="modal-lead">管理血脉解锁、魔灵石图鉴与神山试炼记录。</p>
+            <p class="modal-lead">星图加点、血脉光影石、魔灵石图鉴与神山试炼记录。</p>
           </div>
           <div class="base-right">
             <button id="btn-dev-unlock-all" class="hud-btn dev-unlock-btn dev-only" type="button" title="开发验收开关：一键解锁/恢复五行血脉、光影石与帝皇侠">测试：一键全解锁</button>
@@ -612,12 +612,14 @@
           </div>
         </div>
         <div class="base-tabs" role="tablist">
-          <button class="tab-pill is-active" type="button" role="tab" data-base-tab="talents" aria-selected="true">铠甲</button>
+          <button class="tab-pill is-active" type="button" role="tab" data-base-tab="add" aria-selected="true">加点</button>
+          <button class="tab-pill" type="button" role="tab" data-base-tab="talents" aria-selected="false">铠甲</button>
           <button class="tab-pill" type="button" role="tab" data-base-tab="bestiary" aria-selected="false">图鉴</button>
           <button class="tab-pill" type="button" role="tab" data-base-tab="arenas" aria-selected="false">试炼</button>
         </div>
         <div id="base-records-bar" class="base-records-bar"></div>
-        <div id="base-panel-talents" class="skill-tree-panel"></div>
+        <div id="base-panel-add" class="skill-tree-panel"></div>
+        <div id="base-panel-talents" class="skill-tree-panel" hidden></div>
         <div id="base-panel-bestiary" class="base-grid bestiary-grid" hidden></div>
         <div id="base-panel-arenas" class="base-grid arenas-grid" hidden></div>
       </div>

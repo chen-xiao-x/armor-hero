@@ -560,12 +560,14 @@ a:focus-visible {
   background: color-mix(in srgb, var(--hero-accent-soft) 50%, var(--ui-surface-strong));
 }
 
+#base-panel-add[hidden],
 #base-panel-talents[hidden],
 #base-panel-bestiary[hidden],
 #base-panel-arenas[hidden] {
   display: none !important;
 }
 
+#base-panel-add,
 #base-panel-talents,
 #base-panel-bestiary,
 #base-panel-arenas {
@@ -644,7 +646,6 @@ body[data-boss="1"] .match-clock {
   display: none !important;
 }
 #btn-pause-quick,
-#btn-fullscreen-toggle,
 #btn-landscape-toggle,
 #btn-mobile-menu {
   display: none !important;
@@ -705,21 +706,6 @@ body[data-boss="1"] .match-clock {
 /* 雷达按 data-radar 控制显示 */
 body[data-radar="0"] #minimap-wrap {
   display: none !important;
-}
-
-/* 事件提示层：通讯不遮挡 Boss 条，最多两行 */
-#erp-comm-bar.erp-comm-bar {
-  max-width: min(520px, 68vw);
-  background: var(--ui-surface-soft);
-  border: 1px solid rgba(97, 212, 238, 0.35);
-  border-radius: var(--ui-radius-sm);
-  padding: 8px 12px;
-}
-#erp-comm-text {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 /* 技能栏：干净聚焦，悬停显示名称 */

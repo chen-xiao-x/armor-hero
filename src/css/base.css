@@ -52,8 +52,7 @@ body {
 
 #toast-banner,
 #ult-callout,
-#combo-badge,
-#erp-comm-bar { z-index: var(--z-toast) !important; }
+#combo-badge { z-index: var(--z-toast) !important; }
 
 #start-overlay,
 #base-overlay,

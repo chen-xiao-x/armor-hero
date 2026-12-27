@@ -19,7 +19,7 @@
   const uiState = {
     screen: 'lobby',          // 'lobby' | 'battle' | 'base' | 'studio'
     overlay: null,            // null | 'upgrade' | 'pause' | 'result' | 'settings' | 'deploy'
-    baseTab: 'armor',         // 'armor' | 'bestiary' | 'trials'
+    baseTab: 'add',           // 'add' | 'armor' | 'bestiary' | 'trials'
     pauseTab: 'build',        // 'build' | 'stats' | 'settings'
     compactMode: false,
     mobileMenuOpen: false,
@@ -163,14 +163,14 @@
   }
 
   function setBaseTab(tab) {
-    // 兼容旧名称映射：talents -> armor, arenas -> trials
+    // 兼容旧名称映射：talents -> armor, arenas -> trials；新独立「加点」页签 add
     let normalized = tab;
     if (tab === 'talents') normalized = 'armor';
     if (tab === 'arenas') normalized = 'trials';
-    if (!['armor', 'bestiary', 'trials'].includes(normalized)) normalized = 'armor';
+    if (!['add', 'armor', 'bestiary', 'trials'].includes(normalized)) normalized = 'add';
     uiState.baseTab = normalized;
 
-    const mapToLegacy = { armor: 'talents', bestiary: 'bestiary', trials: 'arenas' };
+    const mapToLegacy = { add: 'add', armor: 'talents', bestiary: 'bestiary', trials: 'arenas' };
     const legacyKey = mapToLegacy[normalized];
 
     document.querySelectorAll('[data-base-tab]').forEach((btn) => {
@@ -181,9 +181,11 @@
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
     });
 
+    const pAdd = $('base-panel-add');
     const pTalents = $('base-panel-talents');
     const pBestiary = $('base-panel-bestiary');
     const pArenas = $('base-panel-arenas');
+    if (pAdd) pAdd.hidden = normalized !== 'add';
     if (pTalents) pTalents.hidden = normalized !== 'armor';
     if (pBestiary) pBestiary.hidden = normalized !== 'bestiary';
     if (pArenas) pArenas.hidden = normalized !== 'trials';
@@ -608,7 +610,12 @@
       _tipTouchStart = t ? { x: t.clientX, y: t.clientY } : { x: 0, y: 0 };
       if (_tipTimer) clearTimeout(_tipTimer);
       _tipTimer = setTimeout(() => {
-        if (!_tipTouchMoved) showTooltipFor(target);
+        if (_tipTouchMoved) return;
+        showTooltipFor(target);
+        // 长按只为查看详情：吞掉松手时浏览器合成的 click，避免误选卡片/误触按钮
+        const swallowClick = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+        document.addEventListener('click', swallowClick, true);
+        setTimeout(() => document.removeEventListener('click', swallowClick, true), 4000);
       }, 360);
     }, { passive: true });
 
@@ -639,7 +646,7 @@
     bindShellEvents();
     initTooltipController();
     setResponsiveMode({ width: window.innerWidth, height: window.innerHeight });
-    setBaseTab('armor');
+    setBaseTab('add');
     setPauseTab('build');
     syncBodyAttrs();
     setTimeout(updateDeploySummary, 120);

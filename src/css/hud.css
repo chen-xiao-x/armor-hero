@@ -262,25 +262,6 @@ body[data-boss="1"] .match-clock {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
-.erp-comm-bar {
-  padding: 6px 14px !important;
-  background: rgba(11, 17, 29, 0.92) !important;
-  border: 1px solid var(--border-accent) !important;
-  border-radius: 0 !important;
-  clip-path: var(--clip-xs);
-  font-size: 12px !important;
-  color: #f1f5f9 !important;
-  max-width: min(640px, 72vw) !important;
-  width: max-content;
-}
-
-.erp-comm-text {
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: unset !important;
-  color: #f1f5f9 !important;
-}
-
 /* 5. 彻底修复旧样式硬编码的像素偏移（如 top: 214px !important） */
 .erp-mission-bar {
   position: absolute !important;
@@ -319,12 +300,6 @@ body[data-boss="1"] .match-clock {
   color: #ffffff !important;
   font-weight: 700 !important;
   clip-path: var(--clip-sm);
-}
-
-/* 关键战况通告高对比强调（红警/破招/必杀封印） */
-.erp-comm-bar {
-  border-left: 3px solid var(--hero-accent) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52) !important;
 }
 
 .boss-hud.is-warn-gold {
