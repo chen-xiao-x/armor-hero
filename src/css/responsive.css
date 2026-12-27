@@ -685,3 +685,44 @@ body.is-touch-ui #result-overlay .result-footer,
 body.is-compact-ui #result-overlay .result-footer {
   padding-top: 8px !important;
 }
+
+/* ============================================================================
+ * 7. 手机端体检修复（2026-12-27）
+ *    7.1 ERP 通讯条不再溢出屏幕右缘（紧凑横屏 844×390 / 740×360 实测 r=889 > 844）
+ *    7.2 软横屏（force-landscape）时 center-stack 恢复真实宽度，避免时钟被挤到右侧压住连击徽章
+ *    7.3 设置抽屉在矮屏可滚动，最后一项「切换横屏」不再被裁切
+ * ========================================================================== */
+
+/* 7.1 通讯条宽度约束在中列容器内，文本自动换行（原 max-width:72vw 以 center-stack 为中心向右溢出）；
+   收紧宽度后长句会占 3 行，放宽到 3 行并真正裁切（ui.css 原为最多 2 行 + hud.css overflow:visible 导致第三行漏出被切半） */
+body.is-touch-ui .erp-comm-bar,
+body.is-compact-ui .erp-comm-bar {
+  max-width: 100% !important;
+  width: max-content !important;
+  box-sizing: border-box;
+}
+body.is-touch-ui #erp-comm-text,
+body.is-compact-ui #erp-comm-text {
+  -webkit-line-clamp: 3;
+}
+body.is-touch-ui .erp-comm-text,
+body.is-compact-ui .erp-comm-text {
+  overflow: hidden !important;
+}
+
+/* 7.2 软横屏时 vw 仍按竖屏宽度计算（44vw 只剩约 172px），此时 vh 恰好等于舞台宽度，改用它保持 371px */
+body.force-landscape .center-stack {
+  width: min(420px, 44vh) !important;
+}
+body.force-landscape.is-touch-ui .combo-badge {
+  top: 38px !important;
+}
+
+/* 7.3 设置抽屉：screens.css 的 overflow:hidden !important 在矮屏会裁掉底部按钮且无法滚动 */
+body.is-touch-ui #settings-drawer .ui-drawer-panel,
+body.is-compact-ui #settings-drawer .ui-drawer-panel {
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}

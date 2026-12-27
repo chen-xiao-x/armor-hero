@@ -154,7 +154,10 @@
   // ---- Three.js Scene Setup ----
   const _isCoarsePtr = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   const renderer = new T.WebGLRenderer({ canvas, antialias: !_isCoarsePtr, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(_isCoarsePtr ? 1.5 : 2, window.devicePixelRatio || 1));
+  // Keep touch devices within a predictable fill-rate budget. High-DPI phones
+  // otherwise render several million extra pixels every frame with little
+  // visible benefit on a moving game scene.
+  renderer.setPixelRatio(Math.min(_isCoarsePtr ? 1.25 : 2, window.devicePixelRatio || 1));
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -3106,7 +3109,12 @@
   }
 
   function isBossKind(kind) {
-    return kind === 'boss' || kind === 'jiewang' || kind === 'dark_yanlong' || kind === 'shenshan_master';
+    return kind === 'boss' || kind === 'jiewang' || kind === 'dark_yanlong' || kind === 'shenshan_master' || kind.indexOf('trial_') === 0;
+  }
+
+  // 多姿态立绘 Boss（黑暗炎龙 + 血脉试炼四副暗紫幻影）共用出招姿态切换逻辑
+  function isPhantomKind(kind) {
+    return kind === 'dark_yanlong' || kind.indexOf('trial_') === 0;
   }
 
   function trialTierCfg(tier = state.trialTier) {
@@ -5011,7 +5019,8 @@
       5.4,
       true
     );
-    const bossKind = isEmperor ? 'shenshan_master' : 'dark_yanlong';
+    // 血脉试炼 Boss 与所属血脉一一对应：木→风鹰幻影 / 水→黑犀幻影 / 土→地虎幻影 / 金→雪獒幻影（火血脉开局已觉醒不触发试炼，沿用黑暗炎龙）
+    const bossKind = isEmperor ? 'shenshan_master' : ((Base.getTrialBossKind && Base.getTrialBossKind(elementId)) || 'dark_yanlong');
     const mirror = spawnBoss(bossKind, false);
     if (mirror) {
       mirror.x = 0;
@@ -5440,7 +5449,9 @@
     }
 
     const spriteKey = kind === 'bomber' ? 'swarm' : kind === 'priest' ? 'ranger' : kind;
-    const spriteBank = sprites.enemies[spriteKey] || sprites.enemies.grunt;
+    const spriteBank = sprites.enemies[spriteKey]
+      || (typeof sprites.ensurePhantomBank === 'function' ? sprites.ensurePhantomBank(spriteKey) : null)
+      || sprites.enemies.grunt;
     const rig = createBillboardRig(spriteBank.idle, spec.height, spec.shadow, isBoss ? {
       standeeDepth: true,
       rimColor: (bossSpec(kind).glowColor || '#ff3b6b'),
@@ -9542,6 +9553,14 @@
     }
   }
 
+  // 血脉试炼 · 四副幻影的招式表：3 个常规招（2 红 1 金）+ 半血二阶段解锁 1 个专属必杀，20 招机制两两不同
+  const TRIAL_BOSS_PATTERNS = {
+    trial_fengying: { base: ['fy_crossbow', 'fy_blink_strike', 'fy_whirl_kick'], ult: 'fy_pierce' },
+    trial_heixi:    { base: ['hx_sweep', 'hx_shield_burst', 'hx_charge'],   ult: 'hx_whirlpool' },
+    trial_dihu:     { base: ['dh_claw', 'dh_leap', 'dh_palm'],              ult: 'dh_split' },
+    trial_xueao:    { base: ['xa_chain_axe', 'xa_thunder_lock', 'xa_rocket_fist'], ult: 'xa_judgement' }
+  };
+
   function updateBossBehavior(e, dt, dx, dz, dist) {
     const p = state.player;
     const bs = bossSpec(e.kind);
@@ -9596,7 +9615,7 @@
         if (e.telegraph) { e.telegraph.dispose(); e.telegraph = null; }
         e.state = 'recover';
         e.stateTimer = e.phase2 ? 0.5 : 0.78;
-        e.attackCd = e.kind === 'dark_yanlong' ? (e.phase2 ? 0.95 : 1.55) : (e.phase2 ? 1.15 : 1.85);
+        e.attackCd = isPhantomKind(e.kind) ? (e.phase2 ? 0.95 : 1.55) : (e.phase2 ? 1.15 : 1.85);
 
         // ---- 神山太极宗师 独立招式：太极八卦波 / 破势冲掌（可 Q 破招） / 乾坤连环阵 ----
         if (e.bossAttackKind === 'ss_taiji_wave') {
@@ -9739,6 +9758,307 @@
               spawnDelayedBomb(e.x + Math.cos(a) * 6.8, e.z + Math.sin(a) * 6.8, 2.6, 1.15, 24, '#ff2e63', '暗炎地裂!');
             }
           }
+        // ---- 风鹰幻影招式结算：穿风弩 / 瞬移斩 / 折返三连踢 / 穿风幻影刺 ----
+        } else if (e.bossAttackKind === 'fy_crossbow') {
+          e.bossPose = 'bow';
+          e.bossPoseTimer = 0.6;
+          spawnRingVfx(e.x, e.z, 2.2, '#a855f7', 0.3, 1.1);
+          const fyShoot = (wave) => {
+            if (e.hp <= 0 || e.weakened) return;
+            const spread = e.phase2 ? [-0.42, -0.28, -0.14, 0, 0.14, 0.28, 0.42] : [-0.3, -0.15, 0, 0.15, 0.3];
+            const shift = (wave - 1) * 0.08;
+            for (const off of spread) {
+              const a = e.bossAngle + off + shift;
+              spawnEnemyBolt(e.x, e.z, Math.cos(a), Math.sin(a), 10.2);
+            }
+            sfx.bow();
+          };
+          fyShoot(0);
+          scheduleEvent(0.24, () => fyShoot(1));
+          scheduleEvent(0.48, () => fyShoot(2));
+        } else if (e.bossAttackKind === 'fy_blink_strike') {
+          e.bossPose = 'attack';
+          e.bossPoseTimer = 0.45;
+          const doFyBlinkSlash = (tx, tz) => {
+            if (e.hp <= 0 || e.weakened) return;
+            spawnRingVfx(e.x, e.z, 1.8, '#a855f7', 0.28);
+            e.x = tx; e.z = tz;
+            spawnSlashVfx(tx, tz, Math.atan2(p.z - tz, p.x - tx), 3.3, 2.4, true, '#a855f7', '#f3e8ff');
+            state.shake = Math.max(state.shake, 0.3);
+            sfx.slash(2);
+            if (Math.hypot(p.x - tx, p.z - tz) <= 3.3) hurtPlayer(e.phase2 ? 24 : 19);
+          };
+          doFyBlinkSlash(e.blinkX, e.blinkZ);
+          if (e.phase2) {
+            scheduleEvent(0.48, () => {
+              if (e.hp <= 0 || e.weakened) return;
+              const ba = Math.atan2(p.z - e.z, p.x - e.x);
+              const tx = clamp(p.x + Math.cos(ba) * 2.7, -ARENA_RADIUS + 1.8, ARENA_RADIUS - 1.8);
+              const tz = clamp(p.z + Math.sin(ba) * 2.7, -ARENA_RADIUS + 1.8, ARENA_RADIUS - 1.8);
+              spawnDelayedBomb(tx, tz, 3.1, 0.68, 22, '#c026d3', '瞬影二连斩!');
+              scheduleEvent(0.62, () => {
+                if (e.hp <= 0 || e.weakened) return;
+                spawnRingVfx(e.x, e.z, 1.6, '#a855f7', 0.26);
+                e.x = tx; e.z = tz;
+                e.bossPoseTimer = 0.4;
+                spawnSlashVfx(tx, tz, Math.atan2(p.z - tz, p.x - tx), 3.1, 2.4, true, '#a855f7', '#f3e8ff');
+              });
+            });
+          }
+        } else if (e.bossAttackKind === 'fy_whirl_kick') {
+          e.bossPose = 'punch';
+          e.bossPoseTimer = 0.5;
+          const fyLegs = e.phase2 ? 5 : 3;
+          const sX = e.x, sZ = e.z;
+          const fX = clamp(sX + Math.cos(e.bossAngle) * 8.2, -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5);
+          const fZ = clamp(sZ + Math.sin(e.bossAngle) * 8.2, -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5);
+          const fyLeg = (legIdx) => {
+            if (e.hp <= 0 || e.weakened) return;
+            const fromX = e.x, fromZ = e.z;
+            const goFront = legIdx % 2 === 0;
+            const tx = goFront ? fX : sX, tz = goFront ? fZ : sZ;
+            const len = Math.hypot(tx - fromX, tz - fromZ);
+            if (len > 0.4) {
+              const ang = Math.atan2(tz - fromZ, tx - fromX);
+              spawnLinearThrustVfx(fromX, fromZ, ang, len, 1.9, '#a855f7', '#f3e8ff');
+              state.shake = Math.max(state.shake, 0.28);
+              sfx.slash(2);
+              const px = p.x - fromX, pz = p.z - fromZ;
+              const along = px * Math.cos(ang) + pz * Math.sin(ang);
+              const side = Math.abs(-px * Math.sin(ang) + pz * Math.cos(ang));
+              if (along >= -0.4 && along <= len + 0.4 && side <= 1.25) hurtPlayer(e.phase2 ? 16 : 13);
+            }
+            e.x = tx; e.z = tz;
+            e.bossPoseTimer = 0.34;
+            if (legIdx + 1 < fyLegs) scheduleEvent(0.2, () => fyLeg(legIdx + 1));
+          };
+          fyLeg(0);
+        } else if (e.bossAttackKind === 'fy_pierce') {
+          e.bossPose = 'ult';
+          e.bossPoseTimer = 0.8;
+          spawnRingVfx(e.x, e.z, 5.6, '#a855f7', 0.5);
+          state.shake = Math.max(state.shake, 0.5);
+          sfx.ultBoom();
+          if (Math.hypot(p.x - e.x, p.z - e.z) <= 5.6) hurtPlayer(28);
+          const fyPierce = (k) => {
+            if (e.hp <= 0 || e.weakened) return;
+            const tx = clamp(p.x + (p.vx || 0) * 0.18, -ARENA_RADIUS + 1.8, ARENA_RADIUS - 1.8);
+            const tz = clamp(p.z + (p.vz || 0) * 0.18, -ARENA_RADIUS + 1.8, ARENA_RADIUS - 1.8);
+            spawnDelayedBomb(tx, tz, 2.7, 0.62, 22, '#a855f7', '');
+            scheduleEvent(0.6, () => spawnSlashVfx(tx, tz, Math.atan2(p.z - tz, p.x - tx), 2.7, 2.4, true, '#a855f7', '#f3e8ff'));
+            if (k + 1 < 6) scheduleEvent(0.34, () => fyPierce(k + 1));
+            else {
+              scheduleEvent(0.5, () => {
+                if (e.hp <= 0 || e.weakened) return;
+                spawnRingVfx(e.x, e.z, 4.6, '#c084fc', 0.45);
+                for (let i = 0; i < 10; i++) {
+                  const a = e.bossAngle + (i / 10) * Math.PI * 2;
+                  spawnEnemyBolt(e.x, e.z, Math.cos(a), Math.sin(a), 8.6);
+                }
+                sfx.bow();
+              });
+            }
+          };
+          fyPierce(0);
+        // ---- 黑犀幻影招式结算：横扫 / 水甲盾反震环 / 狂瀑顶冲锋 / 狂瀑幻影扎 ----
+        } else if (e.bossAttackKind === 'hx_sweep') {
+          e.bossPose = 'attack';
+          e.bossPoseTimer = 0.5;
+          spawnSlashVfx(e.x, e.z, e.bossAngle, 6.4, 1.9, true, '#a855f7', '#e9d5ff');
+          state.shake = Math.max(state.shake, 0.32);
+          sfx.slash(3);
+          const hd = Math.hypot(p.x - e.x, p.z - e.z);
+          const hdot = ((p.x - e.x) * Math.cos(e.bossAngle) + (p.z - e.z) * Math.sin(e.bossAngle)) / (hd || 1);
+          if (hd <= 6.5 && hdot > Math.cos(0.98)) hurtPlayer(e.phase2 ? 26 : 21);
+          if (e.phase2) {
+            for (let k = 0; k < 4; k++) {
+              const a = e.bossAngle + (k / 4) * Math.PI * 2 + 0.4;
+              spawnEnemyBolt(e.x, e.z, Math.cos(a), Math.sin(a), 8.4);
+            }
+          }
+        } else if (e.bossAttackKind === 'hx_shield_burst') {
+          e.bossPose = 'idle';
+          e.bossPoseTimer = 0.5;
+          spawnRingVfx(e.x, e.z, 5.2, '#a855f7', 0.5);
+          spawnRingVfx(e.x, e.z, 3.2, '#c084fc', 0.36);
+          state.shake = Math.max(state.shake, 0.42);
+          sfx.slam();
+          if (Math.hypot(p.x - e.x, p.z - e.z) <= 5.2) hurtPlayer(e.phase2 ? 28 : 22);
+          if (e.phase2) {
+            for (let k = 0; k < 4; k++) {
+              const a = e.bossAngle + (k / 4) * Math.PI * 2;
+              spawnDelayedBomb(e.x + Math.cos(a) * 6.6, e.z + Math.sin(a) * 6.6, 2.6, 0.95, 20, '#7c3aed', '水爆!');
+            }
+          }
+        } else if (e.bossAttackKind === 'hx_charge') {
+          e.bossPose = 'punch';
+          e.bossPoseTimer = 0.55;
+          const hdx = Math.cos(e.bossAngle), hdz = Math.sin(e.bossAngle);
+          const hsx = e.x, hsz = e.z;
+          spawnLinearThrustVfx(hsx, hsz, e.bossAngle, 11.5, 2.7, '#a855f7', '#e9d5ff');
+          e.x = clamp(hsx + hdx * 10.4, -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5);
+          e.z = clamp(hsz + hdz * 10.4, -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5);
+          state.shake = Math.max(state.shake, 0.45);
+          sfx.flamePunch();
+          const hpx = p.x - hsx, hpz = p.z - hsz;
+          const halong = hpx * hdx + hpz * hdz;
+          const hside = Math.abs(-hpx * hdz + hpz * hdx);
+          if (halong >= -0.5 && halong <= 11.0 && hside <= 1.45) hurtPlayer(e.phase2 ? 30 : 24);
+          spawnRingVfx(e.x, e.z, 3.4, '#a855f7', 0.42);
+          spawnEnemyHazard(e.x, e.z, 2.3, 2.4, '#a855f7');
+        } else if (e.bossAttackKind === 'hx_whirlpool') {
+          e.bossPose = 'ult';
+          e.bossPoseTimer = 0.9;
+          spawnRingVfx(e.x, e.z, 6.0, '#a855f7', 0.52);
+          state.shake = Math.max(state.shake, 0.52);
+          sfx.ultBoom();
+          if (Math.hypot(p.x - e.x, p.z - e.z) <= 6.0) hurtPlayer(32);
+          spawnEnemyHazard(e.x, e.z, 4.6, 3.2, '#a855f7');
+          for (let wv = 0; wv < 3; wv++) {
+            scheduleEvent(0.42 * (wv + 1), () => {
+              if (e.hp <= 0 || e.weakened) return;
+              const baseA = e.bossAngle + wv * 0.52;
+              for (let k = 0; k < 6; k++) {
+                const a = baseA + (k / 6) * Math.PI * 2;
+                spawnEnemyBolt(e.x, e.z, Math.cos(a), Math.sin(a), 8.2);
+              }
+            });
+          }
+          if (e.phase2) {
+            for (let k = 0; k < 4; k++) {
+              const a = e.bossAngle + (k / 4) * Math.PI * 2 + 0.78;
+              spawnDelayedBomb(e.x + Math.cos(a) * 7.6, e.z + Math.sin(a) * 7.6, 2.7, 1.0, 22, '#7c3aed', '水柱喷涌!');
+            }
+          }
+        // ---- 地虎幻影招式结算：裂地双爪 / 腾空虎跃 / 裂地掌岩刺带 / 裂地劈连环裂谷 ----
+        } else if (e.bossAttackKind === 'dh_claw') {
+          e.bossPose = 'attack';
+          e.bossPoseTimer = 0.5;
+          const dhDirX = Math.cos(e.bossAngle), dhDirZ = Math.sin(e.bossAngle);
+          const dhPerpX = -dhDirZ, dhPerpZ = dhDirX;
+          spawnSlashVfx(e.x, e.z, e.bossAngle - 0.28, 5.6, 1.5, true, '#a855f7', '#e9d5ff');
+          scheduleEvent(0.14, () => spawnSlashVfx(e.x, e.z, e.bossAngle + 0.28, 5.6, 1.5, true, '#c084fc', '#f3e8ff'));
+          state.shake = Math.max(state.shake, 0.34);
+          sfx.slam();
+          const dhd = Math.hypot(p.x - e.x, p.z - e.z);
+          const dhdot = ((p.x - e.x) * dhDirX + (p.z - e.z) * dhDirZ) / (dhd || 1);
+          if (dhd <= 5.7 && dhdot > Math.cos(0.99)) hurtPlayer(e.phase2 ? 24 : 19);
+          for (const side of [-1.8, 1.8]) {
+            spawnDelayedBomb(e.x + dhDirX * 3.4 + dhPerpX * side, e.z + dhDirZ * 3.4 + dhPerpZ * side, 2.4, 1.05, 18, '#a855f7', '地裂!');
+          }
+          if (e.phase2) spawnDelayedBomb(e.x + dhDirX * 5.2, e.z + dhDirZ * 5.2, 2.4, 1.1, 18, '#a855f7', '地裂!');
+        } else if (e.bossAttackKind === 'dh_leap') {
+          e.bossPose = 'punch';
+          e.bossPoseTimer = 0.55;
+          spawnRingVfx(e.x, e.z, 2.2, '#a855f7', 0.3);
+          e.x = e.leapX; e.z = e.leapZ;
+          spawnRingVfx(e.x, e.z, 4.4, '#a855f7', 0.48);
+          spawnRingVfx(e.x, e.z, 2.6, '#c084fc', 0.36);
+          state.shake = Math.max(state.shake, 0.52);
+          sfx.slam();
+          if (Math.hypot(p.x - e.x, p.z - e.z) <= 4.4) hurtPlayer(e.phase2 ? 30 : 24);
+          if (e.phase2) {
+            scheduleEvent(0.42, () => {
+              if (e.hp <= 0 || e.weakened) return;
+              spawnDelayedBomb(p.x, p.z, 3.1, 0.82, 20, '#c026d3', '余震!');
+            });
+          }
+        } else if (e.bossAttackKind === 'dh_palm') {
+          e.bossPose = 'attack';
+          e.bossPoseTimer = 0.55;
+          const dpDirX = Math.cos(e.bossAngle), dpDirZ = Math.sin(e.bossAngle);
+          spawnLinearThrustVfx(e.x, e.z, e.bossAngle, 10.5, 2.2, '#a855f7', '#e9d5ff');
+          state.shake = Math.max(state.shake, 0.42);
+          sfx.slam();
+          const dpx = p.x - e.x, dpz = p.z - e.z;
+          const dpAlong = dpx * dpDirX + dpz * dpDirZ;
+          const dpSide = Math.abs(-dpx * dpDirZ + dpz * dpDirX);
+          if (dpAlong >= 0 && dpAlong <= 10.5 && dpSide <= 1.2) hurtPlayer(e.phase2 ? 28 : 22);
+          for (const dist of [2.6, 5.2, 7.8, 10.0]) {
+            spawnEnemyHazard(e.x + dpDirX * dist, e.z + dpDirZ * dist, 1.45, 2.6, '#a855f7');
+          }
+        } else if (e.bossAttackKind === 'dh_split') {
+          e.bossPose = 'ult';
+          e.bossPoseTimer = 0.9;
+          spawnCrossSlashVfx(e.x, e.z, 5.8);
+          spawnRingVfx(e.x, e.z, 5.8, '#a855f7', 0.5);
+          state.shake = Math.max(state.shake, 0.52);
+          sfx.ultBoom();
+          if (Math.hypot(p.x - e.x, p.z - e.z) <= 5.8) hurtPlayer(28);
+          const dhFissure = (k) => {
+            if (e.hp <= 0 || e.weakened) return;
+            if (k < 6) {
+              spawnDelayedBomb(p.x, p.z, 2.9, 0.78, 22, '#a855f7', '熔岩裂谷!');
+              scheduleEvent(0.3, () => dhFissure(k + 1));
+            } else {
+              spawnDelayedBomb(p.x, p.z, 4.3, 1.0, 30, '#c026d3', '终结爆裂!');
+            }
+          };
+          dhFissure(0);
+        // ---- 雪獒幻影招式结算：锁链飞斧拉拽 / 追脚落雷 / 震雷拳 / 九霄天雷锁阵 ----
+        } else if (e.bossAttackKind === 'xa_chain_axe') {
+          e.bossPose = 'attack';
+          e.bossPoseTimer = 0.5;
+          const xdx = Math.cos(e.bossAngle), xdz = Math.sin(e.bossAngle);
+          spawnLinearThrustVfx(e.x, e.z, e.bossAngle, 11.5, 2.0, '#a855f7', '#f3e8ff');
+          state.shake = Math.max(state.shake, 0.34);
+          sfx.slash(2);
+          const xpx = p.x - e.x, xpz = p.z - e.z;
+          const xalong = xpx * xdx + xpz * xdz;
+          const xside = Math.abs(-xpx * xdz + xpz * xdx);
+          if (xalong >= 0 && xalong <= 11.5 && xside <= 1.15) {
+            hurtPlayer(e.phase2 ? 24 : 18);
+            // 锁链生效：把玩家拽到本体面前 3.2 米
+            spawnRingVfx(p.x, p.z, 1.8, '#c084fc', 0.3);
+            p.x = clamp(e.x + xdx * 3.2, -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5);
+            p.z = clamp(e.z + xdz * 3.2, -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5);
+            spawnRingVfx(p.x, p.z, 1.6, '#a855f7', 0.3);
+          }
+        } else if (e.bossAttackKind === 'xa_thunder_lock') {
+          const xaStrike = (k) => {
+            if (e.hp <= 0 || e.weakened) return;
+            spawnDelayedBomb(p.x, p.z, 2.5, 0.62, e.phase2 ? 24 : 19, '#a855f7', '落雷!');
+            if (k < 2) scheduleEvent(0.42, () => xaStrike(k + 1));
+          };
+          xaStrike(0);
+          sfx.slam();
+        } else if (e.bossAttackKind === 'xa_rocket_fist') {
+          e.bossPose = 'punch';
+          e.bossPoseTimer = 0.55;
+          const rdx = Math.cos(e.bossAngle), rdz = Math.sin(e.bossAngle);
+          const rsx = e.x, rsz = e.z;
+          spawnLinearThrustVfx(rsx, rsz, e.bossAngle, 7.8, 2.3, '#a855f7', '#f3e8ff');
+          e.x = clamp(rsx + rdx * 6.8, -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5);
+          e.z = clamp(rsz + rdz * 6.8, -ARENA_RADIUS + 1.5, ARENA_RADIUS - 1.5);
+          state.shake = Math.max(state.shake, 0.44);
+          sfx.flamePunch();
+          const rpx = p.x - rsx, rpz = p.z - rsz;
+          const ralong = rpx * rdx + rpz * rdz;
+          const rside = Math.abs(-rpx * rdz + rpz * rdx);
+          if (ralong >= -0.5 && ralong <= 7.8 && rside <= 1.25) hurtPlayer(e.phase2 ? 30 : 24);
+          spawnDelayedBomb(e.x, e.z, 2.8, 0.6, 18, '#a855f7', '落雷!');
+          if (e.phase2) spawnDelayedBomb(p.x, p.z, 2.4, 0.85, 18, '#c026d3', '追身雷!');
+        } else if (e.bossAttackKind === 'xa_judgement') {
+          e.bossPose = 'ult';
+          e.bossPoseTimer = 0.9;
+          spawnRingVfx(e.x, e.z, 6.0, '#a855f7', 0.52);
+          spawnRingVfx(e.x, e.z, 3.6, '#c084fc', 0.4);
+          state.shake = Math.max(state.shake, 0.52);
+          sfx.ultBoom();
+          if (Math.hypot(p.x - e.x, p.z - e.z) <= 6.0) hurtPlayer(32);
+          const xaBolt = (k) => {
+            if (e.hp <= 0 || e.weakened) return;
+            if (k < 8) {
+              const a = e.bossAngle + (k / 8) * Math.PI * 2;
+              const bx = clamp(e.x + Math.cos(a) * 7.2, -ARENA_RADIUS + 1.8, ARENA_RADIUS - 1.8);
+              const bz = clamp(e.z + Math.sin(a) * 7.2, -ARENA_RADIUS + 1.8, ARENA_RADIUS - 1.8);
+              spawnDelayedBomb(bx, bz, 2.5, 0.66, 20, '#a855f7', '');
+              scheduleEvent(0.25, () => xaBolt(k + 1));
+            } else {
+              spawnDelayedBomb(p.x, p.z, 3.9, 0.95, 30, '#c026d3', '终结天雷!');
+            }
+          };
+          xaBolt(0);
         // ---- 黑魔兽 经典招式：暗影重劈 / 影界冲锋 / 暗影新星 ----
         } else if (e.bossAttackKind === 'cone') {
           spawnSlashVfx(e.x, e.z, e.bossAngle, 6.8, 1.95, true);
@@ -9781,13 +10101,16 @@
       if (e.stateTimer <= 0) e.state = 'move';
     } else {
       if (e.attackCd <= 0 && dist < 13.5) {
+        const trialPatterns = TRIAL_BOSS_PATTERNS[e.kind];
         const patterns = e.kind === 'shenshan_master'
           ? ['ss_palm_dash', 'ss_bagua_fan', 'ss_taiji_wave']
           : e.kind === 'jiewang'
             ? ['jw_venom_beam', 'jw_turret', 'jw_fang_ring']
             : e.kind === 'dark_yanlong'
               ? (e.phase2 ? ['dy_boomerang', 'dy_bow', 'dy_punch', 'dy_ult'] : ['dy_boomerang', 'dy_bow', 'dy_punch'])
-              : ['cone', 'charge', 'nova'];
+              : trialPatterns
+                ? (e.phase2 ? trialPatterns.base.concat(trialPatterns.ult) : trialPatterns.base.slice())
+                : ['cone', 'charge', 'nova'];
         if (e.phase2) {
           let next = patterns[Math.floor(Math.random() * patterns.length)];
           if (next === e.bossAttackKind) next = patterns[(patterns.indexOf(next) + 1) % patterns.length];
@@ -9857,6 +10180,98 @@
           e.telegraph = createCircleTelegraph(e.x, e.z, 6.0, RED);
           spawnSealFloorVfx(e.x, e.z, 6.0);
           setWarn('red', '黑暗炎龙 · 暗影封魔斩');
+        // ---- 风鹰幻影：幻影穿风弩 / 风影瞬移斩 / 折返风鹰腿（金） / 半血·穿风幻影刺 ----
+        } else if (e.bossAttackKind === 'fy_crossbow') {
+          e.bossPose = 'bow';
+          e.windupDuration = 0.78 * haste;
+          e.telegraph = createConeTelegraph(e.x, e.z, e.bossAngle, 9.0, 1.3, RED);
+          setWarn('red', '风鹰幻影 · 幻影穿风弩（三连扇射）');
+        } else if (e.bossAttackKind === 'fy_blink_strike') {
+          e.bossPose = 'attack';
+          e.blinkX = clamp(p.x + Math.cos(e.bossAngle) * 2.9, -ARENA_RADIUS + 1.8, ARENA_RADIUS - 1.8);
+          e.blinkZ = clamp(p.z + Math.sin(e.bossAngle) * 2.9, -ARENA_RADIUS + 1.8, ARENA_RADIUS - 1.8);
+          e.windupDuration = 0.66 * haste;
+          e.telegraph = createCircleTelegraph(e.blinkX, e.blinkZ, 3.3, RED);
+          setWarn('red', '风鹰幻影 · 风影瞬移斩（撤离落点圈）');
+        } else if (e.bossAttackKind === 'fy_whirl_kick') {
+          e.bossPose = 'punch';
+          e.windupDuration = 0.86 * haste;
+          e.telegraph = createRectTelegraph(e.x, e.z, e.bossAngle, 8.6, 2.4, GOLD);
+          setWarn('gold', '风鹰幻影 · 折返风鹰腿（Q 破招打断！）');
+        } else if (e.bossAttackKind === 'fy_pierce') {
+          e.bossPose = 'ult';
+          e.windupDuration = 1.08 * haste;
+          e.telegraph = createCircleTelegraph(e.x, e.z, 5.6, RED);
+          spawnSealFloorVfx(e.x, e.z, 5.6);
+          setWarn('red', '风鹰幻影 · 穿风幻影刺（连续追踪瞬斩）');
+        // ---- 黑犀幻影：流星枪横扫 / 水甲幻影盾 / 狂瀑顶（金） / 半血·狂瀑幻影扎 ----
+        } else if (e.bossAttackKind === 'hx_sweep') {
+          e.bossPose = 'attack';
+          e.windupDuration = 0.85 * haste;
+          e.telegraph = createConeTelegraph(e.x, e.z, e.bossAngle, 6.4, 1.9, RED);
+          setWarn('red', '黑犀幻影 · 流星枪横扫');
+        } else if (e.bossAttackKind === 'hx_shield_burst') {
+          e.bossPose = 'idle';
+          e.windupDuration = 0.96 * haste;
+          e.telegraph = createCircleTelegraph(e.x, e.z, 5.2, RED);
+          setWarn('red', '黑犀幻影 · 水甲幻影盾·反震水环（拉开距离）');
+        } else if (e.bossAttackKind === 'hx_charge') {
+          e.bossPose = 'punch';
+          e.windupDuration = 0.9 * haste;
+          e.telegraph = createRectTelegraph(e.x, e.z, e.bossAngle, 11.5, 2.9, GOLD);
+          setWarn('gold', '黑犀幻影 · 狂瀑顶冲锋（Q 破招打断！）');
+        } else if (e.bossAttackKind === 'hx_whirlpool') {
+          e.bossPose = 'ult';
+          e.windupDuration = 1.1 * haste;
+          e.telegraph = createCircleTelegraph(e.x, e.z, 6.0, RED);
+          spawnSealFloorVfx(e.x, e.z, 6.0);
+          setWarn('red', '黑犀幻影 · 狂瀑幻影扎·水龙卷');
+        // ---- 地虎幻影：裂地双爪 / 腾空虎跃 / 裂地掌（金） / 半血·裂地劈 ----
+        } else if (e.bossAttackKind === 'dh_claw') {
+          e.bossPose = 'attack';
+          e.windupDuration = 0.82 * haste;
+          e.telegraph = createConeTelegraph(e.x, e.z, e.bossAngle, 5.6, 1.9, RED);
+          setWarn('red', '地虎幻影 · 裂地双爪（地面会留延迟地裂）');
+        } else if (e.bossAttackKind === 'dh_leap') {
+          e.bossPose = 'punch';
+          e.leapX = clamp(p.x, -ARENA_RADIUS + 2.2, ARENA_RADIUS - 2.2);
+          e.leapZ = clamp(p.z, -ARENA_RADIUS + 2.2, ARENA_RADIUS - 2.2);
+          e.windupDuration = 0.96 * haste;
+          e.telegraph = createCircleTelegraph(e.leapX, e.leapZ, 4.4, RED);
+          setWarn('red', '地虎幻影 · 腾空虎跃（离开脚下落点圈）');
+        } else if (e.bossAttackKind === 'dh_palm') {
+          e.bossPose = 'attack';
+          e.windupDuration = 0.9 * haste;
+          e.telegraph = createRectTelegraph(e.x, e.z, e.bossAngle, 10.5, 2.4, GOLD);
+          setWarn('gold', '地虎幻影 · 裂地掌·岩刺冲出（Q 破招打断！）');
+        } else if (e.bossAttackKind === 'dh_split') {
+          e.bossPose = 'ult';
+          e.windupDuration = 1.1 * haste;
+          e.telegraph = createCircleTelegraph(e.x, e.z, 5.8, RED);
+          spawnSealFloorVfx(e.x, e.z, 5.8);
+          setWarn('red', '地虎幻影 · 裂地劈·熔岩裂谷连环爆');
+        // ---- 雪獒幻影：震雷锁链斧 / 九霄落雷 / 震雷拳（金） / 半血·震雷削 ----
+        } else if (e.bossAttackKind === 'xa_chain_axe') {
+          e.bossPose = 'attack';
+          e.windupDuration = 0.78 * haste;
+          e.telegraph = createRectTelegraph(e.x, e.z, e.bossAngle, 11.5, 2.2, RED);
+          setWarn('red', '雪獒幻影 · 震雷锁链斧（命中拽向本体·横向闪避）');
+        } else if (e.bossAttackKind === 'xa_thunder_lock') {
+          e.bossPose = 'ult';
+          e.windupDuration = 0.62 * haste;
+          spawnRingVfx(e.x, e.z, 2.6, '#a855f7', 0.4);
+          setWarn('red', '雪獒幻影 · 九霄落雷（连续追脚·别停步）');
+        } else if (e.bossAttackKind === 'xa_rocket_fist') {
+          e.bossPose = 'punch';
+          e.windupDuration = 0.86 * haste;
+          e.telegraph = createRectTelegraph(e.x, e.z, e.bossAngle, 7.8, 2.4, GOLD);
+          setWarn('gold', '雪獒幻影 · 震雷拳·落雷重拳（Q 破招打断！）');
+        } else if (e.bossAttackKind === 'xa_judgement') {
+          e.bossPose = 'ult';
+          e.windupDuration = 1.1 * haste;
+          e.telegraph = createCircleTelegraph(e.x, e.z, 6.0, RED);
+          spawnSealFloorVfx(e.x, e.z, 6.0);
+          setWarn('red', '雪獒幻影 · 震雷削·九霄天雷锁阵');
         } else if (e.bossAttackKind === 'cone') {
           e.windupDuration = 1.05 * haste;
           e.telegraph = createConeTelegraph(e.x, e.z, e.bossAngle, 6.8, 1.95, RED);
@@ -9872,7 +10287,7 @@
         }
         e.stateTimer = e.windupDuration;
       } else {
-        if (e.kind === 'dark_yanlong') {
+        if (isPhantomKind(e.kind)) {
           e.bossPoseTimer = Math.max(0, (e.bossPoseTimer || 0) - dt);
           if (e.bossPoseTimer <= 0) e.bossPose = 'run';
         }
@@ -9887,6 +10302,11 @@
   // ---- Visual Animation, Boomerangs, Camera & HUD Sync ----
   const desiredCamPos = new T.Vector3();
   const projVec = new T.Vector3();
+  // 无损性能优化：缓存舞台尺寸（避免每帧读 clientWidth 触发同步布局）、缓存雷达节点并按 10Hz 重绘、血条/屏外指针隔帧更新
+  const stageSizeCache = { w: window.innerWidth, h: window.innerHeight };
+  let minimapWrapEl = null;
+  let minimapAcc = 1;
+  let visFrameIdx = 0;
 
   function updateVisuals(dt, nowSec) {
     const emberPos = arena.embers.geometry.attributes.position;
@@ -10316,7 +10736,7 @@
       let tex;
       if (e.isBoss) {
         if (e.weakened) tex = bank.weakened || bank.idle;
-        else if (e.kind === 'dark_yanlong' && e.bossPose && bank[e.bossPose]) tex = bank[e.bossPose];
+        else if (isPhantomKind(e.kind) && e.bossPose && bank[e.bossPose]) tex = bank[e.bossPose];
         else tex = e.state === 'windup' ? bank.windup : bank.idle;
       } else {
         tex = e.state === 'windup' ? bank.windup : bank.idle;
@@ -10583,25 +11003,30 @@
 
     renderer.render(scene, camera);
 
-    // Draw Tactical Radar Minimap during gameplay
-    const mmWrap = $('minimap-wrap');
-    if (mmWrap) {
-      mmWrap.hidden = state.mode !== 'playing' && state.mode !== 'paused' && state.mode !== 'upgrade' && state.mode !== 'recipe';
-      if (!mmWrap.hidden) {
+    // Draw Tactical Radar Minimap during gameplay (cached node + 10Hz throttle, change-only hidden write)
+    if (!minimapWrapEl) minimapWrapEl = $('minimap-wrap');
+    if (minimapWrapEl) {
+      const mmHidden = state.mode !== 'playing' && state.mode !== 'paused' && state.mode !== 'upgrade' && state.mode !== 'recipe';
+      if (minimapWrapEl.hidden !== mmHidden) minimapWrapEl.hidden = mmHidden;
+      minimapAcc += dt;
+      if (!mmHidden && minimapAcc >= 0.1) {
+        minimapAcc = 0;
         World.drawMinimap(minimapCanvas, arena, state.player, heroCfg().accentColor, enemies, rifts, chests);
       }
     }
 
-    // Stage viewport size (uses .stage-root so mobile soft-landscape projects accurately!)
-    const vw = (stageRoot && stageRoot.clientWidth) || window.innerWidth;
-    const vh = (stageRoot && stageRoot.clientHeight) || window.innerHeight;
+    // Stage viewport size: cached & refreshed on resize (uses .stage-root so mobile soft-landscape projects accurately!)
+    const vw = stageSizeCache.w || window.innerWidth;
+    const vh = stageSizeCache.h || window.innerHeight;
 
-    // Low-HP Danger Vignette (pulses gently when <= 28% HP during active play)
+    // Low-HP Danger Vignette (pulses gently when <= 28% HP during active play; write only on change)
     if (lowHpVignette) {
-      lowHpVignette.hidden = !(state.mode === 'playing' && state.hp > 0 && state.hp / state.maxHp <= 0.28);
+      const vgHidden = !(state.mode === 'playing' && state.hp > 0 && state.hp / state.maxHp <= 0.28);
+      if (lowHpVignette.hidden !== vgHidden) lowHpVignette.hidden = vgHidden;
     }
 
-    // World-Space Compact HP Bars & Off-Screen Edge Tactical Pointers
+    // World-Space Compact HP Bars & Off-Screen Edge Tactical Pointers (隔帧更新，减少每帧 DOM 写入)
+    if ((visFrameIdx++ & 1) === 0) {
     if (state.mode === 'playing' || state.mode === 'paused') {
       let barIdx = 0;
       const showHpBar = (wx, wy, wz, ratio, cls, tagText) => {
@@ -10677,7 +11102,7 @@
       };
 
       if (state.bossRef && state.bossRef.hp > 0) {
-        const bTag = state.bossRef.weakened ? '封!' : (state.bossRef.kind === 'jiewang' ? '界王' : state.bossRef.kind === 'dark_yanlong' ? '暗龙' : '魔兽');
+        const bTag = state.bossRef.weakened ? '封!' : (state.bossRef.kind === 'jiewang' ? '界王' : state.bossRef.kind === 'dark_yanlong' ? '暗龙' : (state.bossRef.kind.indexOf('trial_') === 0 ? bossSpec(state.bossRef.kind).name.slice(0, 2) : '魔兽'));
         tryPointer(state.bossRef.x, state.bossRef.z, bTag, state.bossRef.weakened ? 'ep-gold' : 'ep-boss');
       }
       for (const e of enemies) {
@@ -10703,6 +11128,7 @@
     } else {
       for (const bar of hpBarPool) bar.el.hidden = true;
       for (const ptr of offscreenPool) ptr.el.hidden = true;
+    }
     }
 
     // Floating Damage Text Projection (Pooled DOM nodes!)
@@ -11354,6 +11780,9 @@
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    // 刷新缓存的舞台尺寸（软横屏下舞台尺寸与窗口不同，供 HUD 投影/血条定位使用）
+    stageSizeCache.w = (stageRoot && stageRoot.clientWidth) || w;
+    stageSizeCache.h = (stageRoot && stageRoot.clientHeight) || h;
   }
 
   window.addEventListener('resize', handleResize);
@@ -11409,12 +11838,26 @@
   syncHud();
 
   let lastTs = performance.now();
+  let hudSyncAccumulator = 0;
   function tick(ts) {
+    if (document.hidden) {
+      lastTs = ts;
+      setTimeout(() => requestAnimationFrame(tick), 200);
+      return;
+    }
     const dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
     if (state.mode === 'playing') {
       updateCombat(dt);
-      syncHud();
+      // HUD text and class writes are relatively expensive on mobile. Keep
+      // the simulation at full frame rate while refreshing the DOM at 15 Hz.
+      hudSyncAccumulator += dt;
+      if (hudSyncAccumulator >= 1 / 15) {
+        hudSyncAccumulator %= 1 / 15;
+        syncHud();
+      }
+    } else {
+      hudSyncAccumulator = 0;
     }
     updateVisuals(dt, ts / 1000);
     requestAnimationFrame(tick);

@@ -515,10 +515,21 @@
       btn.addEventListener('touchstart', e => {
         e.preventDefault();
         e.stopPropagation();
+        // Mobile browsers may synthesize a click after touchstart. Mark the
+        // touch activation so the normal click listener cannot fire twice.
+        btn._lastTouchActivation = performance.now();
         btn.classList.add('is-pressed');
         setTimeout(() => btn.classList.remove('is-pressed'), 140);
+        if (navigator.vibrate) navigator.vibrate(10);
         tapSkillKey(code);
       }, { passive: false });
+      btn.addEventListener('click', e => {
+        if (btn._lastTouchActivation && performance.now() - btn._lastTouchActivation < 450) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          btn._lastTouchActivation = 0;
+        }
+      }, true);
     }
 
     // 锁定开始大厅与战场选择页的竖向手势，彻底杜绝手机浏览器下拉回弹/整页下滑

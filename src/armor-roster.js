@@ -687,5 +687,56 @@
     return { fengying, heixi, sealCards, floorSeals };
   }
 
-  window.ArmorRoster = { HEROES, buildExtraSprites, FENGYING_DEFS, FENGYING_POSES, HEIXI_DEFS, HEIXI_POSES };
+  // =========================================================================
+  // 血脉试炼 · 暗紫幻影涂装（风鹰 / 黑犀）
+  // 复用原版 DEFS + POSES，仅把复眼 / 发光件 / 招式特效换成暗紫色并叠加暗紫幻影气场
+  // =========================================================================
+  const FENGYING_PHANTOM_SWAPS = [
+    ['#ff5e66', '#d8b4fe'], ['#e81522', '#9333ea'], ['#9e0712', '#5b21b6'], ['#5c0309', '#2e1065'], // 复眼渐变 → 暗紫
+    ['#ffc2c7', '#e9d5ff'], ['#8ad0ff', '#c4b5fd'], ['#45b8ff', '#a855f7'], ['#85e0ff', '#d8b4fe'],
+    ['#e8fbff', '#f3e8ff'], ['#38b2ff', '#c084fc']
+  ];
+  const HEIXI_PHANTOM_SWAPS = [
+    ['#ffffad', '#e9d5ff'], ['#e8eb38', '#a855f7'], ['#b8a812', '#7e22ce'], ['#706205', '#3b0764'], // 复眼/胸核黄 → 暗紫
+    ['#45c8ff', '#a855f7'], ['#38b6ff', '#9333ea'], ['#e8fbff', '#f3e8ff'], ['#ffffc2', '#f3e8ff'], ['#ffe866', '#d8b4fe']
+  ];
+
+  function phantomSvg(defs, poses, mode = 'idle', swaps = []) {
+    const isWeak = mode === 'weakened';
+    const isWind = mode === 'windup';
+    const poseKey = isWind ? 'attack' : (poses[mode] ? mode : 'idle');
+    const isHot = isWind || poseKey === 'attack' || poseKey === 'bow' || poseKey === 'punch' || poseKey === 'ult';
+    let d = defs;
+    let body = poses[poseKey] || poses.idle;
+    for (const [a, b] of swaps) { d = d.split(a).join(b); body = body.split(a).join(b); }
+    const aura = `<defs><radialGradient id="phAura" cx="50%" cy="54%" r="52%"><stop offset="0%" stop-color="#6d28d9" stop-opacity="${isHot ? 0.46 : 0.26}"/><stop offset="68%" stop-color="#2e1065" stop-opacity="0.16"/><stop offset="100%" stop-color="#0b0416" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="252" cy="280" r="204" fill="url(#phAura)"/>
+      ${isHot ? `<circle cx="252" cy="276" r="186" fill="none" stroke="#a855f7" stroke-width="8" stroke-dasharray="28 16" opacity="0.62"/>` : ''}
+      ${isWeak ? `<circle cx="252" cy="296" r="164" fill="none" stroke="#ffe266" stroke-width="9" stroke-dasharray="22 14" opacity="0.88"/>` : ''}`;
+    const wrappedBody = isWeak
+      ? `<g transform="translate(0,22) rotate(5 256 320)">${body}</g><text x="256" y="74" text-anchor="middle" font-size="38" font-weight="900" fill="#ffe666" stroke="#180a24" stroke-width="6">虚弱!</text>`
+      : body;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${d}${aura}${wrappedBody}</svg>`;
+  }
+
+  let phantomCache = null;
+  function buildPhantomSprites(T, svgToTexture) {
+    if (phantomCache) return phantomCache;
+    const make = (defs, poses, swaps) => {
+      const bank = {};
+      for (const pose of ['idle', 'run', 'attack', 'bow', 'punch', 'ult']) {
+        bank[pose] = svgToTexture(phantomSvg(defs, poses, pose, swaps), 512).tex;
+      }
+      bank.windup = bank.attack;
+      bank.weakened = svgToTexture(phantomSvg(defs, poses, 'weakened', swaps), 512).tex;
+      return bank;
+    };
+    phantomCache = {
+      fengying: make(FENGYING_DEFS, FENGYING_POSES, FENGYING_PHANTOM_SWAPS),
+      heixi: make(HEIXI_DEFS, HEIXI_POSES, HEIXI_PHANTOM_SWAPS)
+    };
+    return phantomCache;
+  }
+
+  window.ArmorRoster = { HEROES, buildExtraSprites, buildPhantomSprites, FENGYING_DEFS, FENGYING_POSES, HEIXI_DEFS, HEIXI_POSES };
 })();

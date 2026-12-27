@@ -1345,6 +1345,34 @@
     const emp = window.ArmorEmperor ? window.ArmorEmperor.buildEmperorSprites(T, svgToTexture) : null;
     if (more && more.thunderAxe) weapons.thunderAxe = more.thunderAxe;
     if (emp && emp.shenshanMaster) enemies.shenshan_master = emp.shenshanMaster;
+
+    // ---- 血脉试炼 · 四副铠甲的暗紫幻影贴图（trial_fengying / trial_heixi / trial_dihu / trial_xueao）----
+    // 首屏空闲后再生成，不拖慢开局加载；若玩家抢先进入试炼，ensurePhantomBank 会同步补建
+    const phantomKindMap = {
+      trial_fengying: ['roster', 'fengying'],
+      trial_heixi: ['roster', 'heixi'],
+      trial_dihu: ['extra', 'dihu'],
+      trial_xueao: ['extra', 'xueao']
+    };
+    function ensurePhantomBank(kind) {
+      if (enemies[kind]) return enemies[kind];
+      const m = phantomKindMap[kind];
+      if (!m) return null;
+      const built = m[0] === 'roster'
+        ? (window.ArmorRoster && window.ArmorRoster.buildPhantomSprites ? window.ArmorRoster.buildPhantomSprites(T, svgToTexture) : null)
+        : (window.ArmorExtra && window.ArmorExtra.buildMorePhantomSprites ? window.ArmorExtra.buildMorePhantomSprites(T, svgToTexture) : null);
+      if (built && built[m[1]]) enemies[kind] = built[m[1]];
+      return enemies[kind] || null;
+    }
+    let phantomWarmScheduled = false;
+    function warmPhantomBanks() {
+      if (phantomWarmScheduled) return;
+      phantomWarmScheduled = true;
+      const run = () => { for (const k of Object.keys(phantomKindMap)) { try { ensurePhantomBank(k); } catch (e) {} } };
+      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 4000 });
+      else setTimeout(run, 1800);
+    }
+    warmPhantomBanks();
     const heroes = {
       yanlong: hero,
       fengying: extra ? extra.fengying : hero,
@@ -1447,7 +1475,8 @@
     return {
       hero, heroes, heroDefaults, heroArt, enemies, enemyThumbs, weapons,
       sealCard, sealCaptureCard, sealFloor, heroSealCards, heroFloorSeals,
-      riftPortal, boomerang, groundShadow, arenaFloor, arenaFloors, loadCustomHeroPng, resetHeroPose
+      riftPortal, boomerang, groundShadow, arenaFloor, arenaFloors, loadCustomHeroPng, resetHeroPose,
+      ensurePhantomBank, warmPhantomBanks
     };
   }
 

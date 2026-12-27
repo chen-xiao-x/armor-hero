@@ -145,4 +145,27 @@ test('Dev one-click unlock toggle unlocks all heroes and cleanly reverts to real
   assert.equal(B.getHeroUnlockState(save, 'emperor').unlocked, false);
 });
 
+test('Bloodline trial bosses map to their own armor phantom (not always dark_yanlong)', () => {
+  const { B } = makeSandbox();
+  // 火血脉默认觉醒不会触发试炼（沿用黑暗炎龙），其余四系各对应本命铠甲幻影
+  assert.equal(B.getTrialBossKind('fire'), 'dark_yanlong');
+  assert.equal(B.getTrialBossKind('wood'), 'trial_fengying');
+  assert.equal(B.getTrialBossKind('water'), 'trial_heixi');
+  assert.equal(B.getTrialBossKind('earth'), 'trial_dihu');
+  assert.equal(B.getTrialBossKind('metal'), 'trial_xueao');
+  assert.equal(B.getTrialBossKind('unknown'), 'dark_yanlong');
+
+  for (const bl of B.BLOODLINES) {
+    if (bl.id === 'fire') continue;
+    const kind = B.getTrialBossKind(bl.id);
+    const spec = B.BOSS_CATALOG[kind];
+    assert.ok(spec, `${kind} should exist in BOSS_CATALOG`);
+    assert.equal(spec.name, bl.trialBossName, `${bl.id} trial boss should be its own armor phantom`);
+    // 数值与黑暗炎龙基准一致（只差招式机制，不差数值）
+    assert.equal(spec.hpMult, B.BOSS_CATALOG.dark_yanlong.hpMult);
+    assert.equal(spec.speed, B.BOSS_CATALOG.dark_yanlong.speed);
+    assert.equal(spec.radius, B.BOSS_CATALOG.dark_yanlong.radius);
+  }
+});
+
 console.log(`All ${passed} tests passed!`);

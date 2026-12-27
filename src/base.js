@@ -131,8 +131,74 @@
       glowColor: '#ffd866',
       banner: '神 山 宗 师 · 武 学 印 证 ！',
       introTip: '神山老人虚拟幻影！看清蓄力红圈用 Q 破招、以精准闪避破局，最后用 R 必杀印证！'
+    },
+    // ---- 血脉试炼 · 四副铠甲的暗紫幻影镜像（数值完全沿用黑暗炎龙基准，差异只来自招式机制）----
+    trial_fengying: {
+      id: 'trial_fengying',
+      name: '风鹰幻影',
+      subtitle: '风鹰铠甲 · 暗紫幻影镜像',
+      hpMult: 0.88,
+      speed: 3.15,
+      height: 2.72,
+      shadow: 0.92,
+      radius: 1.05,
+      glowColor: '#a855f7',
+      banner: '风 鹰 幻 影 · 镜 像 降 临 ！',
+      introTip: '幻影三连弩封走位、瞬移侧斩贴脸——用闪避穿过箭雨，金光折返踢用 Q 破招打断！'
+    },
+    trial_heixi: {
+      id: 'trial_heixi',
+      name: '黑犀幻影',
+      subtitle: '黑犀铠甲 · 暗紫幻影镜像',
+      hpMult: 0.88,
+      speed: 3.15,
+      height: 2.72,
+      shadow: 0.92,
+      radius: 1.05,
+      glowColor: '#a855f7',
+      banner: '黑 犀 幻 影 · 镜 像 降 临 ！',
+      introTip: '横扫千军贴身、立盾反震水环逼退——金光狂瀑顶冲锋用 Q 破招打断，半血后远离中央水龙卷！'
+    },
+    trial_dihu: {
+      id: 'trial_dihu',
+      name: '地虎幻影',
+      subtitle: '地虎铠甲 · 暗紫幻影镜像',
+      hpMult: 0.88,
+      speed: 3.15,
+      height: 2.72,
+      shadow: 0.92,
+      radius: 1.05,
+      glowColor: '#a855f7',
+      banner: '地 虎 幻 影 · 镜 像 降 临 ！',
+      introTip: '裂地双爪留下延迟地裂、腾空虎跃砸你落点——金光裂地掌岩刺用 Q 破招打断，别在裂谷里站桩！'
+    },
+    trial_xueao: {
+      id: 'trial_xueao',
+      name: '雪獒幻影',
+      subtitle: '雪獒铠甲 · 暗紫幻影镜像',
+      hpMult: 0.88,
+      speed: 3.15,
+      height: 2.72,
+      shadow: 0.92,
+      radius: 1.05,
+      glowColor: '#a855f7',
+      banner: '雪 獒 幻 影 · 镜 像 降 临 ！',
+      introTip: '锁链飞斧命中会把你拽向 Boss、落雷追脚——金光震雷拳用 Q 破招打断，半血后全场天雷按序落下！'
     }
   };
+
+  // 血脉试炼 1v1 镜像考核的 Boss 映射：火血脉开局已觉醒不会触发试炼，炎龙沿用黑暗炎龙；其余四系各对应自己的幻影
+  const TRIAL_BOSS_BY_ELEMENT = {
+    fire: 'dark_yanlong',
+    wood: 'trial_fengying',
+    water: 'trial_heixi',
+    earth: 'trial_dihu',
+    metal: 'trial_xueao'
+  };
+
+  function getTrialBossKind(elementId) {
+    return TRIAL_BOSS_BY_ELEMENT[elementId] || 'dark_yanlong';
+  }
 
   const BOSS_RUSH_ORDER = ['dark_yanlong', 'jiewang', 'boss'];
 
@@ -762,6 +828,8 @@
     ARENAS,
     BOSS_CATALOG,
     BOSS_RUSH_ORDER,
+    TRIAL_BOSS_BY_ELEMENT,
+    getTrialBossKind,
     DIFFICULTIES,
     TRIAL_TIERS,
     SKILL_BRANCHES,
